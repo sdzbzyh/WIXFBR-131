@@ -5,8 +5,7 @@ on:
     branches:
       - arena/c11ac337-wixfbr-131
     paths-ignore:
-      - analysis/actions-probe/**
-      - analysis/rootfs/**
+      - analysis/**
   workflow_dispatch:
 
 permissions:

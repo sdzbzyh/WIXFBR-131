@@ -1,14 +1,14 @@
 # 启动与处理器协作架构（从固件脚本静态重建）
 
-**边界：** 本文来自 U7/U9 的 rootfs、内核字符串和脚本静态阅读；未执行固件，也没有板级原理图、串口实机日志或 U-Boot 环境转储。`NP`/`WP` 是固件命名的两个 Linux 启动角色，不据此臆断 SoC 核数/封装或物理总线细节。
+**边界：** 本文来自 U7/U9 的 rootfs、内核字符串和脚本静态阅读，并结合用户提供的板上顶标 `BCS5350-2`、`RT3050F`、`AR8236-AL1A`、`39E2527A`；未执行固件，也没有板级原理图、芯片近照、串口实机日志或 U-Boot 环境转储。`NP`/`WP` 是固件命名的两个 Linux 启动角色，不据此臆断 SoC 核数/封装或物理总线细节。芯片识别与置信度见 [`board-hardware.md`](board-hardware.md)。
 
 ## 直接观察到的事实
 
 - 有独立的 `/boot/uImageNP` 和 `/boot/uImageWP`，分别对应两套 2.6.29.4 内核（镜像内核版本、日期等见 `README.md`）。根文件系统有 `/init_np`、`/init_wp`；`/etc/inittab` 把系统初始化入口配置为 `/setup_np.msh`。
 - `/setup_np.msh` 从 `/proc/cmdline` 解析 `init=/init_np` 或 `init=/init_wp` 以设置 `cpuid`，并通过 `fw_printenv` 读取 `factory`、`product`、`conshell`、`mid` 等 U-Boot 环境值。
-- 两侧通过 Beceem 模块构造 `veosm0` 虚拟链路，固件脚本使用 `169.254.0.1`（WP）与 `169.254.0.2`（NP）；NP 侧加载 `bcm_gdma.ko`、`veosm_np.ko`，WP 侧加载 `veosm_wp.ko`。WP 启动 NFS 服务，NP 等待后通过该链路挂载 WP 导出的 `/var/log`、`/tmp/share`、`/mnt/jffs2`。模块元数据将 `veosm` 描述为 “BCS5350 virtual ethernet over shm driver”。这是两个软件执行域协作的强证据，但共享内存的地址、硬件拓扑和各自处理器型号仍待确认。
+- 两侧通过 Beceem 模块构造 `veosm0` 虚拟链路，固件脚本使用 `169.254.0.1`（WP）与 `169.254.0.2`（NP）；NP 侧加载 `bcm_gdma.ko`、`veosm_np.ko`，WP 侧加载 `veosm_wp.ko`。WP 启动 NFS 服务，NP 等待后通过该链路挂载 WP 导出的 `/var/log`、`/tmp/share`、`/mnt/jffs2`。模块元数据将 `veosm` 描述为 “BCS5350 virtual ethernet over shm driver”。这是两个软件执行域协作的强证据；它们在物理上的实现（核、协处理器、双镜像系统或其它）仍待硬件资料/实机日志确认。
 - NP 侧另加载 `drxvi314_np.ko`、`bcmlan.ko`、`watchdog.ko`；WP 侧加载 `drxvi314_wp.ko`。用户空间由 `msg_center`（NP）和 `wmx_mgr`（WP）分别启动。脚本显式跳过 WIXFBR-131 的 VOIP 模块加载。
-- 硬件相关接口名为 `bcmeth`（WiMAX）、`bcmlan`（LAN）、`ra0`（Wi-Fi）、`veosm0`（NP/WP 私有互联）。配置将 Wi-Fi 设为 RT3052 iNIC，并在 rootfs 中包含 Ralink `RT3052_iNIC.ko` 和 iNIC 固件。`BCS5350` 与 Beceem 元数据/文件名有关；尚不能据此把具体处理器料号或主 SoC 系列定论。
+- 硬件相关接口名为 `bcmeth`（WiMAX）、`bcmlan`（LAN）、`ra0`（Wi-Fi）、`veosm0`（NP/WP 私有互联）。用户报告板上有 `BCS5350-2` 和 `RT3050F`；固件有 Ralink `RT3052_iNIC.ko`、iNIC 固件，并包含其构建路径 `/home/daniel_juang/BCS5350/.../ralink_iNIC/module-v2.4.0.0/`。这显著支持“Beceem BCS5350 为运行固件的主平台、RT3050F 用作 iNIC/Wi-Fi 子系统”的工作假设，而不是把 RT3050F 直接当作整机主 CPU。证据矩阵及主线 target 风险见 [`board-hardware.md`](board-hardware.md)。
 
 ## 启动顺序（从 `/setup_np.msh` 重建）
 
@@ -28,4 +28,4 @@
 
 这不是单一 Linux rootfs 直接换内核的普通路由器场景：至少有双镜像/双启动角色、NP/WP 间的私有共享内存虚拟以太网、NFS 协调、厂商 WiMAX 驱动和专用 LED/Flash/boot-count 接口。主线支持的最小可行目标应先明确哪一个 CPU/处理器域实际承载可启动的 OpenWrt，以及断开/替换 WiMAX WP 后 NP 是否仍可独立启动。若主线只替换其中一侧，必须保留另一个角色所需接口或提供兼容层；若目标是单一主线系统，则需证明硬件能够单侧运行并重建 MTD、网络、Wi-Fi、GPIO、看门狗和恢复流程。
 
-建议下一阶段先对两份 raw kernel 做有针对性的 MIPS32R2 big-endian 反汇编，抽取内核配置（若存在 IKCONFIG）、启动参数与可恢复的设备/寄存器线索；并整理 `setup_np.msh`、设备配置及模块符号/重定位证据。分区布局和准确芯片识别在取得设备侧证据前保持“未知”。
+用户提供的芯片顶标已将 `BCS5350-2`、`RT3050F`、`AR8236-AL1A` 确认为板级调查重点；`39E2527A` 仍未识别。下一阶段对两份 raw kernel 做有针对性的 MIPS32R2 big-endian 反汇编，提取启动参数、内核初始化和设备/寄存器线索，优先评估 BCS5350 平台支持所需工作；并继续分析 `RT3052_iNIC.ko` 的固件上传与 MII 路径。MTD 分区偏移/大小、RAM/Flash 型号及 GPIO/MDIO 接线，在取得实机证据前仍保持未知。
