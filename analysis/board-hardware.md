@@ -15,7 +15,7 @@
 
 U7/U9 的 `bin/fwupgrade` 字节完全相同（SHA-256 `94cc36a33d30a9d7b7d74b62163f3764de3d29d87c0b3b0a1e65b8d9308d95a0`）。其静态反汇编显示 updater 按 `/proc/mtd` 标签定位设备，并包含擦除及原始写入路径；这不能证明任何特定 MTD 标签/编号所代表的功能。`adjust_power` 对 `/dev/mtd5` 的引用也不足以确定其分区用途。行为细节与安全边界见 [`flash-update-analysis.md`](flash-update-analysis.md)。
 
-RT3052 iNIC 模块的符号/重定位进一步确认 `miimaster` 主设备查找、MII skb 收发、VLAN/in-band 控制帧和 RaCfg 固件/profile 上传之间的私有耦合。选取的 18 个关键函数在 U7/U9 的指令码与重定位目标一致；详见 [`inic-driver-analysis.md`](inic-driver-analysis.md) 和逐函数静态反汇编 [`inic-driver-disassembly.txt`](inic-driver-disassembly.txt)。Beceem GDMA 模块的静态反汇编则揭示硬编码寄存器地址、GDMA descriptor/FIFO、私有 IRQ/tasklet、共享内存锁及 cache-maintenance 接口；适配限制见 [`beceem-platform-analysis.md`](beceem-platform-analysis.md)。
+RT3052 iNIC 模块的符号/重定位进一步确认 `miimaster` 主设备查找、MII skb 收发、VLAN/in-band 控制帧和 RaCfg 固件/profile 上传之间的私有耦合。选取的 18 个关键函数在 U7/U9 的指令码与重定位目标一致；详见 [`inic-driver-analysis.md`](inic-driver-analysis.md) 和逐函数静态反汇编 [`inic-driver-disassembly.txt`](inic-driver-disassembly.txt)。Beceem GDMA 与 WiMAX NP/WP 模块的静态反汇编揭示 GDMA/SHM 私有 API、固件文件下载与 read-back 检查，以及 Flash2.x/DSD 头部字段和 NVM checksum 校验。它们依赖 Beceem raw Flash/cache/SHM 接口；未能由此映射 Linux MTD 分区或还原 PA1/PA2 物理接线。适配限制见 [`beceem-platform-analysis.md`](beceem-platform-analysis.md)。
 
 ## 为什么“看见 RT3050”不能直接得出 ramips 主机
 

@@ -24,6 +24,18 @@ U7/U9 rootfs 内包含 Beceem `bcm_gdma.ko` 和 `veosm_{np,wp}.ko`。本轮对 U
 
 `veosm` 的符号导入进一步连接 `bcm_memcpy_gdma`、`bcm_irq_cnxt`、`bcm_do_mirror_for_veosm`、`bcm_do_mirror_for_wimax`、`register_shm_func_handler`、`shm_lock`/`shm_unlock` 和 Linux `netif_rx` 等网络路径。结合固件的 NP/WP 启动脚本，可确认共享内存虚拟 Ethernet 在厂商架构中承载跨角色数据面；其 ring/doorbell/中断协议、缓存一致性约束和真实物理映射仍未还原。
 
+## WiMAX NP/WP 私有驱动：固件下载与 DSD/NVM
+
+对 U7/U9 的 `drxvi314_{np,wp}.ko` 另选 17 个关键函数进行函数级静态比较，复现脚本 [`disassemble_beceem_wimax.py`](disassemble_beceem_wimax.py)，反汇编/比较结果见 [`beceem-wimax-disassembly.txt`](beceem-wimax-disassembly.txt)。四个模块的整体哈希各不相同，但所选 17 个函数的指令字节、重定位目标及引用字符串全部一致。未加载或执行模块。
+
+- 初始化路径 `InitCardAndDownloadFirmware` 调用 target 参数解析、NVM 初始化和网卡注册；条件分支还会调用 `PropagateCalParamsFromFlashToMemory`。函数并不能据此证明 NP/WP 的完整启动先后或校准内容含义。
+- `open_firmware_file` 通过内核文件接口打开调用方传入的路径；`BcmFileDownload` 记录路径、文件长度与目标地址，并包含下载和读回检查分支。驱动静态字符串含 `/lib/firmware/macxvi.cfg`。rootfs 中此路径是指向 `/mnt/jffs2/conf/app/macxvi.cfg` 的符号链接；该配置为 144 字节二进制，文件名、blob 与配置的具体映射尚未从本次代码确认。不能把它当成文本配置或把它等同于 `macxvi350.bin`。
+- `bcm_ioctl_cfg_download` 接受经 ioctl 传入的固件/config 数据，检查结构长度和设备状态，再分配/复制缓存；遇到 Flexi-Config/ACP 分支时调用 `capture_and_merge_acp`，之后解析 target struct。即下载接口包含配置处理和结构解析，不只是把任意文件写入某固定地址。
+- 模块的 NVM API 依赖外部 `bcmflash_raw_read`、`bcmflash_raw_write`、`bcmflash_raw_writenoerase`，并使用 Beceem 私有 Flash/NVM abstraction。它还导入 cache-maintenance helper、`register_shm_func`、GDMA/SHM 相关接口；因此不能把它当作独立的通用 WiMAX PCI/USB 驱动移植。
+- 驱动有 Flash2.x control-structure 与 DSD 处理：字符串及 `BcmGetFlashCSInfo`、`ReadDSDHeader`、`ReadDSDSignature`、`BcmGetActiveDSD` 函数可见 Flash layout version、总容量/sector size、base address、DSD start/end 与 DSD1/DSD2 区间等运行时字段；DSD header 记录 magic、size、CRC、priority，active DSD 由优先级逻辑选择。`ValidateDSDParamsChecksum` 通过 NVM read 比较参数区 checksum。
+- 这些是驱动理解内部 Flash/DSD 结构的证据，不是本机分区表：没有从这些字段确定 Linux `/dev/mtdN` 与 Flash2.x section/DSD 的映射，也没有找到可安全使用的偏移/大小。用户空间 `adjust_power` 的 `/dev/mtd5` 引用不能单凭名称与此私有 DSD 机制画等号。该模块包含 raw Flash 写、sector erase、DSD priority 更新等能力，因此校准/Flash 区域必须视为高风险、设备关键数据。
+- `doPowerAutoCorrection` 的反汇编是若干状态位与 PMU/寄存器字段读改写逻辑；没有证据证明它就是 WiMAX PA 功率校准算法，也不提供 `MGFS39E2527A-01` 的 PA1/PA2 映射或物理单位。
+
 ## 对 BCS5350 平台移植的实际含义
 
 1. **不能从目前材料安全地产生可工作的 SoC DTS 或 driver。** 固定地址和若干 descriptor/FIFO 算术已知，但缺少 register map、物理到 MIPS virtual mapping、IRQ number/trigger、DMA address width、clock/reset、memory region 与 cache policy。
