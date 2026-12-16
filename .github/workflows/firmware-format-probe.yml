@@ -17,17 +17,37 @@ jobs:
       - name: Check out the current branch
         uses: actions/checkout@v4
 
+      - name: Prepare diagnostics
+        run: mkdir -p probe/logs probe/extracted
+
       - name: Install standard SquashFS reader
+        shell: bash
         run: |
-          sudo apt-get update
-          sudo apt-get install --yes squashfs-tools
-          unsquashfs -version
+          set +e
+          sudo apt-get update > probe/logs/package-install.txt 2>&1
+          update_status=$?
+          echo "apt-get update exit=$update_status" >> probe/logs/package-install.txt
+          if [ "$update_status" -eq 0 ]; then
+            sudo apt-get install --yes squashfs-tools >> probe/logs/package-install.txt 2>&1
+            echo "apt-get install exit=$?" >> probe/logs/package-install.txt
+          fi
+          if command -v unsquashfs >/dev/null 2>&1; then
+            unsquashfs -version >> probe/logs/package-install.txt 2>&1
+            echo "unsquashfs_available=yes" >> probe/logs/package-install.txt
+          else
+            echo "unsquashfs_available=no" >> probe/logs/package-install.txt
+          fi
+          exit 0
 
       - name: Probe images without executing firmware
         shell: bash
         run: |
-          mkdir -p probe/logs probe/extracted
           set +e
+          if ! command -v unsquashfs >/dev/null 2>&1; then
+            echo "Skipped: unsquashfs was not installed; see package-install.txt" \
+              > probe/logs/probe-skipped.txt
+            exit 0
+          fi
           for image in U7.bin U9.bin; do
             base="${image%.bin}"
             unsquashfs -s "$image" >"probe/logs/${base}-summary.txt" 2>&1
