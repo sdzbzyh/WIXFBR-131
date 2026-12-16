@@ -52,9 +52,9 @@ jobs:
           fi
           for image in U7.bin U9.bin; do
             base="${image%.bin}"
-            unsquashfs -s "$image" >"probe/logs/${base}-summary.txt" 2>&1
+            sudo unsquashfs -s "$image" >"probe/logs/${base}-summary.txt" 2>&1
             echo "$?" >"probe/logs/${base}-summary.exit"
-            unsquashfs -no-progress -no-xattrs -d "probe/extracted/${base}" "$image" \
+            sudo unsquashfs -no-progress -no-xattrs -d "probe/extracted/${base}" "$image" \
               >"probe/logs/${base}-extract.txt" 2>&1
             echo "$?" >"probe/logs/${base}-extract.exit"
             sudo find "probe/extracted/${base}" -maxdepth 3 -type f -printf '%P %s bytes\n' \
@@ -63,9 +63,11 @@ jobs:
           sudo chown -R "$(id -u):$(id -g)" probe/extracted
           sudo chmod -R u+rwX probe/extracted
           if [ -d probe/extracted/U7 ] && [ -d probe/extracted/U9 ]; then
-            sudo tar --numeric-owner -czf probe/rootfs.tar.gz -C probe/extracted .
-            sudo chown "$(id -u):$(id -g)" probe/rootfs.tar.gz
-            chmod u+rw probe/rootfs.tar.gz
+            for base in U7 U9; do
+              sudo find "probe/extracted/${base}" -type f -printf '%s\n' \
+                | awk -v name="$base" '{bytes += $1; files += 1} END {printf "%s regular_files=%d regular_file_bytes=%d\n", name, files, bytes}' \
+                >> probe/logs/tree-stats.txt
+            done
           fi
           python3 analysis/extract_uimages.py > probe/logs/uimage-carve.txt 2>&1
           cp analysis/extracted/manifest.json probe/logs/uimage-manifest.json
@@ -77,9 +79,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: firmware-format-probe
-          path: |
-            probe/logs/
-            probe/rootfs.tar.gz
+          path: probe/logs/
           if-no-files-found: error
           retention-days: 7
 
@@ -98,11 +98,7 @@ jobs:
               printf '%s listed_files=' "$image"
               wc -l < "probe/logs/${image}-files.txt" 2>/dev/null || echo 0
             done
-            if [ -f probe/rootfs.tar.gz ]; then
-              printf 'rootfs_archive_bytes='
-              wc -c < probe/rootfs.tar.gz
-              sha256sum probe/rootfs.tar.gz
-            fi
+            cat probe/logs/tree-stats.txt 2>/dev/null || true
           } > analysis/actions-probe/overview.txt
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

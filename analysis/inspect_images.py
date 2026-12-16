@@ -56,7 +56,13 @@ def squashfs_fields(data: bytes) -> dict:
     except (OverflowError, OSError, ValueError):
         timestamp = None
     root_ref = u64(32)
+    # SquashFS inode references are packed: high bits are the metadata block
+    # offset and low 16 bits are the offset inside that uncompressed block.
+    root_block = root_ref >> 16
+    root_metadata_offset = root_ref & 0xFFFF
     bytes_used = u64(40)
+    compression_id = u16(20)
+    compression_names = {1: "gzip", 2: "lzma", 3: "lzo", 4: "xz", 5: "lz4", 6: "zstd"}
     return {
         "magic": data[:4].decode("ascii"),
         "inodes_field": u32(4),
@@ -64,15 +70,18 @@ def squashfs_fields(data: bytes) -> dict:
         "timestamp_utc_if_unix": timestamp,
         "block_size": u32(12),
         "fragment_count": u32(16),
-        "compression_id": u16(20),
+        "compression_id": compression_id,
+        "compression_name": compression_names.get(compression_id, "unknown"),
         "block_log": u16(22),
         "flags": u16(24),
         "uid_gid_count": u16(26),
         "major": u16(28),
         "minor": u16(30),
-        "root_inode_reference": root_ref,
+        "root_inode_reference_packed": root_ref,
+        "root_inode_metadata_block_offset": root_block,
+        "root_inode_offset_within_metadata_block": root_metadata_offset,
+        "root_inode_block_exceeds_bytes_used": root_block >= bytes_used,
         "bytes_used": bytes_used,
-        "root_reference_exceeds_bytes_used": root_ref >= bytes_used,
         "superblock_claimed_data_fits_file": bytes_used <= len(data),
     }
 
