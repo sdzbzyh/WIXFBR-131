@@ -98,4 +98,4 @@ python3 analysis/extract_jffs2.py
 
 这些脚本处理归档/镜像中的数据，不执行任何固件二进制或模块。完整 SquashFS 提取用 Actions workflow 完成；没有启动模拟器或加载固件模块。
 
-第三方固件可行性评估见 [`third-party-firmware-assessment.md`](third-party-firmware-assessment.md)。
+双启动角色、NP/WP 私有链路及当前无法由镜像确定的 MTD 布局见 [`boot-architecture.md`](boot-architecture.md)。第三方固件可行性评估见 [`third-party-firmware-assessment.md`](third-party-firmware-assessment.md)。
