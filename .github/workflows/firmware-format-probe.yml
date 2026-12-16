@@ -60,6 +60,11 @@ jobs:
           done
           sudo chown -R "$(id -u):$(id -g)" probe/extracted
           sudo chmod -R u+rwX probe/extracted
+          if [ -d probe/extracted/U7 ] && [ -d probe/extracted/U9 ]; then
+            sudo tar --numeric-owner -czf probe/rootfs.tar.gz -C probe/extracted .
+            sudo chown "$(id -u):$(id -g)" probe/rootfs.tar.gz
+            chmod u+rw probe/rootfs.tar.gz
+          fi
           python3 analysis/extract_uimages.py > probe/logs/uimage-carve.txt 2>&1
           cp analysis/extracted/manifest.json probe/logs/uimage-manifest.json
           sha256sum U7.bin U9.bin > probe/logs/input-sha256.txt
@@ -70,6 +75,8 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: firmware-format-probe
-          path: probe/
+          path: |
+            probe/logs/
+            probe/rootfs.tar.gz
           if-no-files-found: error
           retention-days: 7
