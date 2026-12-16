@@ -13,7 +13,7 @@
 
 ### 1. 先被动抓取启动输出（但先排除启动写入风险）
 
-1. **不要为了抓日志马上重启。** `setup_np.msh` 静态代码表明：仅当 `factory=1` 且 `write_jffs2=1` 时，NP 启动路径会执行 `/bin/mtd write`，将内置 Spanish/MXIC JFFS2 镜像写入由脚本动态选出的 `jffs2` MTD 标签。若设备当前能提供 Linux shell，先只读查询 `fw_printenv factory write_jffs2`；若不能确认这些值为非写入状态，暂停受控重启。不要尝试修正环境值来配合采集。
+1. **不要为了抓日志马上重启。** `setup_np.msh` 静态代码表明：仅当 `factory=1` 且 `write_jffs2=1` 时，NP 启动路径会执行 `/bin/mtd write`，将内置 Spanish/MXIC JFFS2 镜像写入由脚本动态选出的 `jffs2` MTD 标签。另在普通 NP 服务路径中，启动脚本会运行 `msg_center`；其 Wi-Fi enable handler 含 `/bin/wifi_eeprom load` 调用。若该 handler 被触发且 `WifiCalData` 不存在/为空，脚本会把 default E2P blob 写回名为 `WifiCalData` 的配置项。后端尚未确认，但这属于潜在持久化校准写入。仅确认 `factory`/`write_jffs2` 不足以证明启动完全无写入。若设备当前能提供 Linux shell，先只读核查 `fw_printenv factory write_jffs2`；`WifiCalData` 位于 `b64tool`/配置存储路径，当前没有验证过的无副作用存在性查询。若无法确认该项已有值且启动不会走写入分支，暂停受控重启。不要尝试修正环境值或 Wi-Fi 配置来配合采集。
 2. 使用已有、已确认的板载串口接口/线序；只接共地和 TTL TX/RX，**不要把 USB-TTL 的 VCC 接到板上**。必须确认逻辑电平与引脚后再连线；不使用 RS-232 电平转接到 TTL 引脚，也不通过猜测针脚试接。
 3. 若既有资料没有波特率，先用终端被动监听；115200 8N1 可作为候选值（来自 RemoteProxy 配置，但尚未确认是启动 console 参数），无流控。若乱码，仅尝试常见波特率扫描，不发送控制字符。
 4. 只有确认下次启动不会走写入分支、且电源循环本身已获准时，才从上电前开始记录完整时间戳输出，覆盖 U-Boot、NP/WP kernel handoff、rootfs init 与服务启动；暂不按键打断启动。注明所接串口位置、波特率、设备状态，以及输出是否出现 `NP #`/`WP #` 或仅为日志。

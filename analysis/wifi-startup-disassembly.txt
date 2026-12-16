@@ -1,0 +1,434 @@
+# Static MIPS32 big-endian disassembly: /bin/msg_center Wi-Fi startup path
+# U7 and U9 msg_center files are byte-identical; executable was never run.
+# SHA-256: 33874ea83fa52f9786904f2552497368be9a69b7233b67aa66ce6f040c03dab5
+# Strings are annotated when a function constructs a pointer into an ELF data section.
+
+## do_wifi_proc — VA 0x0041117c, 1012 bytes, SHA-256 2e37636223d21f13f9e0f3f76cbb310e12c82fafa0871afdeb19ef103d6c9f9e
+0041117c: addiu     $sp, $sp, -0x130
+00411180: sw        $ra, 0x12c($sp)
+00411184: sw        $fp, 0x128($sp)
+00411188: move      $fp, $sp
+0041118c: lui       $gp, 0x43
+00411190: addiu     $gp, $gp, 0x5390
+00411194: sw        $gp, 0x18($sp)
+00411198: sw        $a0, 0x130($fp)
+0041119c: lui       $v0, 0x42
+004111a0: addiu     $a0, $v0, -0x4150    # string @ 0x0041beb0: 'wifi_led'
+004111a4: lui       $v0, 0x42
+004111a8: addiu     $a1, $v0, -0x5b8c    # string @ 0x0041a474: '0'
+004111ac: addiu     $a2, $zero, 2
+004111b0: lw        $t9, -0x7db8($gp)
+004111b4: nop
+004111b8: jalr      $t9
+004111bc: nop
+004111c0: lw        $gp, 0x18($fp)
+004111c4: jal       0x410d50
+004111c8: nop
+004111cc: lw        $gp, 0x18($fp)
+004111d0: beqz      $v0, 0x411558
+004111d4: nop
+004111d8: lui       $v0, 0x42
+004111dc: addiu     $a0, $v0, -0x45ac    # string @ 0x0041ba54: 'wifi_Mssid'
+004111e0: lw        $t9, -0x7f60($gp)
+004111e4: nop
+004111e8: jalr      $t9
+004111ec: nop
+004111f0: lw        $gp, 0x18($fp)
+004111f4: move      $a0, $v0
+004111f8: move      $a1, $zero
+004111fc: addiu     $a2, $zero, 0xa
+00411200: lw        $t9, -0x7d30($gp)
+00411204: nop
+00411208: jalr      $t9
+0041120c: nop
+00411210: lw        $gp, 0x18($fp)
+00411214: sw        $v0, 0x20($fp)
+00411218: lui       $v0, 0x42
+0041121c: addiu     $v0, $v0, -0x4128    # string @ 0x0041bed8: 'wifi device down.'
+00411220: sw        $v0, 0x10($sp)
+00411224: lui       $v0, 0x42
+00411228: addiu     $a0, $v0, -0x4144
+0041122c: addiu     $a1, $zero, 0x627
+00411230: lui       $v0, 0x42
+00411234: addiu     $a2, $v0, -0x5c34    # string @ 0x0041a3cc: 'fun_event.c'
+00411238: lui       $v0, 0x42
+0041123c: addiu     $a3, $v0, -0x4160    # string @ 0x0041bea0: 'do_wifi_proc'
+00411240: lw        $t9, -0x7f74($gp)
+00411244: nop
+00411248: jalr      $t9
+0041124c: nop
+00411250: lw        $gp, 0x18($fp)
+00411254: lui       $v0, 0x42
+00411258: addiu     $v0, $v0, -0x4160    # string @ 0x0041bea0: 'do_wifi_proc'
+0041125c: sw        $v0, 0x10($sp)
+00411260: lui       $v0, 0x42
+00411264: addiu     $v0, $v0, -0x4128    # string @ 0x0041bed8: 'wifi device down.'
+00411268: sw        $v0, 0x14($sp)
+0041126c: addiu     $a0, $zero, 6
+00411270: lui       $v0, 0x42
+00411274: addiu     $a1, $v0, -0x4144
+00411278: addiu     $a2, $zero, 0x627
+0041127c: lui       $v0, 0x42
+00411280: addiu     $a3, $v0, -0x5c34    # string @ 0x0041a3cc: 'fun_event.c'
+00411284: lw        $t9, -0x7ebc($gp)
+00411288: nop
+0041128c: jalr      $t9
+00411290: nop
+00411294: lw        $gp, 0x18($fp)
+00411298: lui       $v0, 0x42
+0041129c: addiu     $a0, $v0, -0x4114    # string @ 0x0041beec: 'killall -9 rt2860apd 2> /dev/null;'
+004112a0: lw        $t9, -0x7ca8($gp)
+004112a4: nop
+004112a8: jalr      $t9
+004112ac: nop
+004112b0: lw        $gp, 0x18($fp)
+004112b4: lui       $v0, 0x42
+004112b8: addiu     $a0, $v0, -0x40f0    # string @ 0x0041bf10: 'ifconfig ra1 down 2> /dev/null;'
+004112bc: lw        $t9, -0x7ca8($gp)
+004112c0: nop
+004112c4: jalr      $t9
+004112c8: nop
+004112cc: lw        $gp, 0x18($fp)
+004112d0: lui       $v0, 0x42
+004112d4: addiu     $a0, $v0, -0x40d0    # string @ 0x0041bf30: 'ifconfig ra0 down 2> /dev/null;'
+004112d8: lw        $t9, -0x7ca8($gp)
+004112dc: nop
+004112e0: jalr      $t9
+004112e4: nop
+004112e8: lw        $gp, 0x18($fp)
+004112ec: addiu     $v1, $fp, 0x24
+004112f0: lw        $a0, 0x20($fp)
+004112f4: lui       $v0, 0x42
+004112f8: addiu     $a1, $v0, -0x4474    # string @ 0x0041bb8c: 'wifi_Enable'
+004112fc: move      $a2, $v1
+00411300: jal       0x410f0c
+00411304: nop
+00411308: lw        $gp, 0x18($fp)
+0041130c: addiu     $v0, $fp, 0x24
+00411310: move      $a0, $v0
+00411314: lui       $v0, 0x42
+00411318: addiu     $a1, $v0, -0x5b40    # string @ 0x0041a4c0: '1'
+0041131c: lw        $t9, -0x7f18($gp)
+00411320: nop
+00411324: jalr      $t9
+00411328: nop
+0041132c: lw        $gp, 0x18($fp)
+00411330: bnez      $v0, 0x411558
+00411334: nop
+00411338: lui       $v0, 0x42
+0041133c: addiu     $v0, $v0, -0x40b0    # string @ 0x0041bf50: 'wifi device up.'
+00411340: sw        $v0, 0x10($sp)
+00411344: lui       $v0, 0x42
+00411348: addiu     $a0, $v0, -0x4144
+0041134c: addiu     $a1, $zero, 0x63a
+00411350: lui       $v0, 0x42
+00411354: addiu     $a2, $v0, -0x5c34    # string @ 0x0041a3cc: 'fun_event.c'
+00411358: lui       $v0, 0x42
+0041135c: addiu     $a3, $v0, -0x4160    # string @ 0x0041bea0: 'do_wifi_proc'
+00411360: lw        $t9, -0x7f74($gp)
+00411364: nop
+00411368: jalr      $t9
+0041136c: nop
+00411370: lw        $gp, 0x18($fp)
+00411374: lui       $v0, 0x42
+00411378: addiu     $v0, $v0, -0x4160    # string @ 0x0041bea0: 'do_wifi_proc'
+0041137c: sw        $v0, 0x10($sp)
+00411380: lui       $v0, 0x42
+00411384: addiu     $v0, $v0, -0x40b0    # string @ 0x0041bf50: 'wifi device up.'
+00411388: sw        $v0, 0x14($sp)
+0041138c: addiu     $a0, $zero, 6
+00411390: lui       $v0, 0x42
+00411394: addiu     $a1, $v0, -0x4144
+00411398: addiu     $a2, $zero, 0x63a
+0041139c: lui       $v0, 0x42
+004113a0: addiu     $a3, $v0, -0x5c34    # string @ 0x0041a3cc: 'fun_event.c'
+004113a4: lw        $t9, -0x7ebc($gp)
+004113a8: nop
+004113ac: jalr      $t9
+004113b0: nop
+004113b4: lw        $gp, 0x18($fp)
+004113b8: lui       $v0, 0x42
+004113bc: addiu     $a0, $v0, -0x40a0    # string @ 0x0041bf60: 'mkdir -p /tmp/etc/Wireless/RT3052;echo "Default" > /tmp/etc/Wireless/RT3052/iNIC_ap.dat;cat /mnt/jffs2/conf/user/wifi.conf | sed -e \'s/^#.*//\' -e \'s/^wifi_//g\' >> /tmp/etc/Wireless/RT3052/iNIC_ap.dat;'
+004113c0: lw        $t9, -0x7ca8($gp)
+004113c4: nop
+004113c8: jalr      $t9
+004113cc: nop
+004113d0: lw        $gp, 0x18($fp)
+004113d4: lui       $v0, 0x42
+004113d8: addiu     $a0, $v0, -0x3fd4    # string @ 0x0041c02c: '/bin/wifi_eeprom load'
+004113dc: lw        $t9, -0x7ca8($gp)
+004113e0: nop
+004113e4: jalr      $t9
+004113e8: nop
+004113ec: lw        $gp, 0x18($fp)
+004113f0: lui       $v0, 0x42
+004113f4: addiu     $a0, $v0, -0x3fbc    # string @ 0x0041c044: ' if [ "`lsmod | grep rt3052_iNIC`" == "" ];  then insmod /lib/modules/2.6.29.4/kernel/drivers/wifi/rt3052_iNIC.ko miimaster=bcmlan mac=$(hexdump -s 4 -n 6 -e \'6/1 "%02X"\' /etc/Wireless/RT3052/iNIC_e2p.bin); fi'
+004113f8: lw        $t9, -0x7ca8($gp)
+004113fc: nop
+00411400: jalr      $t9
+00411404: nop
+00411408: lw        $gp, 0x18($fp)
+0041140c: lui       $v0, 0x42
+00411410: addiu     $a0, $v0, -0x3ee8    # string @ 0x0041c118: 'ifconfig ra0 up;'
+00411414: lw        $t9, -0x7ca8($gp)
+00411418: nop
+0041141c: jalr      $t9
+00411420: nop
+00411424: lw        $gp, 0x18($fp)
+00411428: addiu     $v0, $fp, 0x24
+0041142c: addiu     $v0, $v0, 0x41
+00411430: move      $a0, $v0
+00411434: lui       $v0, 0x42
+00411438: addiu     $a1, $v0, -0x5b40    # string @ 0x0041a4c0: '1'
+0041143c: lw        $t9, -0x7f18($gp)
+00411440: nop
+00411444: jalr      $t9
+00411448: nop
+0041144c: lw        $gp, 0x18($fp)
+00411450: bnez      $v0, 0x411474
+00411454: nop
+00411458: lui       $v0, 0x42
+0041145c: addiu     $a0, $v0, -0x3ed4    # string @ 0x0041c12c: 'ifconfig ra1 up;'
+00411460: lw        $t9, -0x7ca8($gp)
+00411464: nop
+00411468: jalr      $t9
+0041146c: nop
+00411470: lw        $gp, 0x18($fp)
+00411474: lui       $v0, 0x42
+00411478: addiu     $a0, $v0, -0x3ec0    # string @ 0x0041c140: 'cmscfg -n wifi_ready -s -v "`iwconfig 2>&1 | grep ra0.*ESSID | cut -d \' \' -f 1`" > /dev/null'
+0041147c: lw        $t9, -0x7ca8($gp)
+00411480: nop
+00411484: jalr      $t9
+00411488: nop
+0041148c: lw        $gp, 0x18($fp)
+00411490: lui       $v0, 0x42
+00411494: addiu     $a0, $v0, -0x3e60    # string @ 0x0041c1a0: 'wifi_ready'
+00411498: lw        $t9, -0x7f60($gp)
+0041149c: nop
+004114a0: jalr      $t9
+004114a4: nop
+004114a8: lw        $gp, 0x18($fp)
+004114ac: lb        $v0, ($v0)
+004114b0: nop
+004114b4: beqz      $v0, 0x411558
+004114b8: nop
+004114bc: lui       $v0, 0x42
+004114c0: addiu     $a0, $v0, -0x3e54    # string @ 0x0041c1ac: 'cmscfg -n wifi_BSSID -s -v  "`iwconfig ra0 2>&1 | grep -o \'[0-9A-Fa-f]\\{2\\}\\(:[0-9A-Fa-f]\\{2\\}\\)\\{5\\}\'`" '
+004114c4: lw        $t9, -0x7ca8($gp)
+004114c8: nop
+004114cc: jalr      $t9
+004114d0: nop
+004114d4: lw        $gp, 0x18($fp)
+004114d8: lui       $v0, 0x42
+004114dc: addiu     $v0, $v0, -0x3de8    # string @ 0x0041c218: 'wifi device is ready.'
+004114e0: sw        $v0, 0x10($sp)
+004114e4: lui       $v0, 0x42
+004114e8: addiu     $a0, $v0, -0x4144
+004114ec: addiu     $a1, $zero, 0x675
+004114f0: lui       $v0, 0x42
+004114f4: addiu     $a2, $v0, -0x5c34    # string @ 0x0041a3cc: 'fun_event.c'
+004114f8: lui       $v0, 0x42
+004114fc: addiu     $a3, $v0, -0x4160    # string @ 0x0041bea0: 'do_wifi_proc'
+00411500: lw        $t9, -0x7f74($gp)
+00411504: nop
+00411508: jalr      $t9
+0041150c: nop
+00411510: lw        $gp, 0x18($fp)
+00411514: lui       $v0, 0x42
+00411518: addiu     $v0, $v0, -0x4160    # string @ 0x0041bea0: 'do_wifi_proc'
+0041151c: sw        $v0, 0x10($sp)
+00411520: lui       $v0, 0x42
+00411524: addiu     $v0, $v0, -0x3de8    # string @ 0x0041c218: 'wifi device is ready.'
+00411528: sw        $v0, 0x14($sp)
+0041152c: addiu     $a0, $zero, 6
+00411530: lui       $v0, 0x42
+00411534: addiu     $a1, $v0, -0x4144
+00411538: addiu     $a2, $zero, 0x675
+0041153c: lui       $v0, 0x42
+00411540: addiu     $a3, $v0, -0x5c34    # string @ 0x0041a3cc: 'fun_event.c'
+00411544: lw        $t9, -0x7ebc($gp)
+00411548: nop
+0041154c: jalr      $t9
+00411550: nop
+00411554: lw        $gp, 0x18($fp)
+00411558: move      $sp, $fp
+0041155c: lw        $ra, 0x12c($sp)
+00411560: lw        $fp, 0x128($sp)
+00411564: addiu     $sp, $sp, 0x130
+00411568: jr        $ra
+0041156c: nop
+### Referenced string literals
+- 0x004111a0 -> 0x0041beb0: `wifi_led`
+- 0x004111a8 -> 0x0041a474: `0`
+- 0x004111dc -> 0x0041ba54: `wifi_Mssid`
+- 0x0041121c -> 0x0041bed8: `wifi device down.`
+- 0x00411234 -> 0x0041a3cc: `fun_event.c`
+- 0x0041123c -> 0x0041bea0: `do_wifi_proc`
+- 0x0041129c -> 0x0041beec: `killall -9 rt2860apd 2> /dev/null;`
+- 0x004112b8 -> 0x0041bf10: `ifconfig ra1 down 2> /dev/null;`
+- 0x004112d4 -> 0x0041bf30: `ifconfig ra0 down 2> /dev/null;`
+- 0x004112f8 -> 0x0041bb8c: `wifi_Enable`
+- 0x00411318 -> 0x0041a4c0: `1`
+- 0x0041133c -> 0x0041bf50: `wifi device up.`
+- 0x004113bc -> 0x0041bf60: `mkdir -p /tmp/etc/Wireless/RT3052;echo "Default" > /tmp/etc/Wireless/RT3052/iNIC_ap.dat;cat /mnt/jffs2/conf/user/wifi.conf | sed -e 's/^#.*//' -e 's/^wifi_//g' >> /tmp/etc/Wireless/RT3052/iNIC_ap.dat;`
+- 0x004113d8 -> 0x0041c02c: `/bin/wifi_eeprom load`
+- 0x004113f4 -> 0x0041c044: ` if [ "`lsmod | grep rt3052_iNIC`" == "" ];  then insmod /lib/modules/2.6.29.4/kernel/drivers/wifi/rt3052_iNIC.ko miimaster=bcmlan mac=$(hexdump -s 4 -n 6 -e '6/1 "%02X"' /etc/Wireless/RT3052/iNIC_e2p.bin); fi`
+- 0x00411410 -> 0x0041c118: `ifconfig ra0 up;`
+- 0x0041145c -> 0x0041c12c: `ifconfig ra1 up;`
+- 0x00411478 -> 0x0041c140: `cmscfg -n wifi_ready -s -v "`iwconfig 2>&1 | grep ra0.*ESSID | cut -d ' ' -f 1`" > /dev/null`
+- 0x00411494 -> 0x0041c1a0: `wifi_ready`
+- 0x004114c0 -> 0x0041c1ac: `cmscfg -n wifi_BSSID -s -v  "`iwconfig ra0 2>&1 | grep -o '[0-9A-Fa-f]\{2\}\(:[0-9A-Fa-f]\{2\}\)\{5\}'`" `
+- 0x004114dc -> 0x0041c218: `wifi device is ready.`
+
+## do_wifi_conf_changed — VA 0x00411570, 552 bytes, SHA-256 d1e5a69249abd4181750d6e12fa353d6e58accd27d72803f184c48ce48614028
+00411570: addiu     $sp, $sp, -0x70
+00411574: sw        $ra, 0x6c($sp)
+00411578: sw        $fp, 0x68($sp)
+0041157c: move      $fp, $sp
+00411580: lui       $gp, 0x43
+00411584: addiu     $gp, $gp, 0x5390
+00411588: sw        $gp, 0x18($sp)
+0041158c: sw        $a0, 0x70($fp)
+00411590: lui       $v0, 0x42
+00411594: addiu     $a0, $v0, -0x5c50
+00411598: addiu     $a1, $zero, 0x67c
+0041159c: lui       $v0, 0x42
+004115a0: addiu     $a2, $v0, -0x5c34    # string @ 0x0041a3cc: 'fun_event.c'
+004115a4: lui       $v0, 0x42
+004115a8: addiu     $a3, $v0, -0x3dd0    # string @ 0x0041c230: 'do_wifi_conf_changed'
+004115ac: lw        $t9, -0x7f74($gp)
+004115b0: nop
+004115b4: jalr      $t9
+004115b8: nop
+004115bc: lw        $gp, 0x18($fp)
+004115c0: lui       $v0, 0x42
+004115c4: addiu     $v0, $v0, -0x3dd0    # string @ 0x0041c230: 'do_wifi_conf_changed'
+004115c8: sw        $v0, 0x10($sp)
+004115cc: addiu     $a0, $zero, 6
+004115d0: lui       $v0, 0x42
+004115d4: addiu     $a1, $v0, -0x5c50
+004115d8: addiu     $a2, $zero, 0x67c
+004115dc: lui       $v0, 0x42
+004115e0: addiu     $a3, $v0, -0x5c34    # string @ 0x0041a3cc: 'fun_event.c'
+004115e4: lw        $t9, -0x7ebc($gp)
+004115e8: nop
+004115ec: jalr      $t9
+004115f0: nop
+004115f4: lw        $gp, 0x18($fp)
+004115f8: jal       0x410d50
+004115fc: nop
+00411600: lw        $gp, 0x18($fp)
+00411604: beqz      $v0, 0x411780
+00411608: nop
+0041160c: lui       $v0, 0x42
+00411610: addiu     $v1, $fp, 0x28
+00411614: addiu     $v0, $v0, -0x3db8
+00411618: addiu     $a2, $zero, 0x30
+0041161c: move      $a0, $v1
+00411620: move      $a1, $v0
+00411624: lw        $t9, -0x7cbc($gp)
+00411628: nop
+0041162c: jalr      $t9
+00411630: nop
+00411634: lw        $gp, 0x18($fp)
+00411638: lui       $v0, 0x42
+0041163c: addiu     $a0, $v0, -0x3d88    # string @ 0x0041c278: 'wifi_WirelessMode'
+00411640: lw        $t9, -0x7f60($gp)
+00411644: nop
+00411648: jalr      $t9
+0041164c: nop
+00411650: lw        $gp, 0x18($fp)
+00411654: move      $a0, $v0
+00411658: lw        $t9, -0x7f50($gp)
+0041165c: nop
+00411660: jalr      $t9
+00411664: nop
+00411668: lw        $gp, 0x18($fp)
+0041166c: sw        $v0, 0x24($fp)
+00411670: lui       $v0, 0x42
+00411674: addiu     $a0, $v0, -0x3d74    # string @ 0x0041c28c: 'wifi_BasicRate'
+00411678: lw        $t9, -0x7f60($gp)
+0041167c: nop
+00411680: jalr      $t9
+00411684: nop
+00411688: lw        $gp, 0x18($fp)
+0041168c: move      $a0, $v0
+00411690: lw        $t9, -0x7f50($gp)
+00411694: nop
+00411698: jalr      $t9
+0041169c: nop
+004116a0: lw        $gp, 0x18($fp)
+004116a4: sw        $v0, 0x20($fp)
+004116a8: lw        $v0, 0x24($fp)
+004116ac: nop
+004116b0: sll       $v0, $v0, 2
+004116b4: addiu     $v1, $fp, 0x20
+004116b8: addu      $v0, $v1, $v0
+004116bc: lw        $v1, 8($v0)
+004116c0: lw        $v0, 0x20($fp)
+004116c4: nop
+004116c8: beq       $v1, $v0, 0x411750
+004116cc: nop
+004116d0: lw        $v0, 0x24($fp)
+004116d4: nop
+004116d8: sll       $v0, $v0, 2
+004116dc: addiu     $v1, $fp, 0x20
+004116e0: addu      $v0, $v1, $v0
+004116e4: lw        $v1, 8($v0)
+004116e8: addiu     $v0, $fp, 0x58
+004116ec: move      $a0, $v0
+004116f0: lui       $v0, 0x42
+004116f4: addiu     $a1, $v0, -0x3d64    # string @ 0x0041c29c: '%d'
+004116f8: move      $a2, $v1
+004116fc: lw        $t9, -0x7ec0($gp)
+00411700: nop
+00411704: jalr      $t9
+00411708: nop
+0041170c: lw        $gp, 0x18($fp)
+00411710: addiu     $v1, $fp, 0x58
+00411714: lui       $v0, 0x42
+00411718: addiu     $a0, $v0, -0x3d74    # string @ 0x0041c28c: 'wifi_BasicRate'
+0041171c: move      $a1, $v1
+00411720: addiu     $a2, $zero, 0x11
+00411724: lw        $t9, -0x7db8($gp)
+00411728: nop
+0041172c: jalr      $t9
+00411730: nop
+00411734: lw        $gp, 0x18($fp)
+00411738: addiu     $a0, $zero, 1
+0041173c: lw        $t9, -0x7cdc($gp)
+00411740: nop
+00411744: jalr      $t9
+00411748: nop
+0041174c: lw        $gp, 0x18($fp)
+00411750: lw        $a0, 0x70($fp)
+00411754: jal       0x41117c
+00411758: nop
+0041175c: lw        $gp, 0x18($fp)
+00411760: lw        $v0, 0x70($fp)
+00411764: nop
+00411768: bltz      $v0, 0x411780
+0041176c: nop
+00411770: move      $a0, $zero
+00411774: jal       0x40af1c
+00411778: nop
+0041177c: lw        $gp, 0x18($fp)
+00411780: move      $sp, $fp
+00411784: lw        $ra, 0x6c($sp)
+00411788: lw        $fp, 0x68($sp)
+0041178c: addiu     $sp, $sp, 0x70
+00411790: jr        $ra
+00411794: nop
+### Referenced string literals
+- 0x004115a0 -> 0x0041a3cc: `fun_event.c`
+- 0x004115a8 -> 0x0041c230: `do_wifi_conf_changed`
+- 0x0041163c -> 0x0041c278: `wifi_WirelessMode`
+- 0x00411674 -> 0x0041c28c: `wifi_BasicRate`
+- 0x004116f4 -> 0x0041c29c: `%d`
+
+## Related rootfs artifacts
+- ./bin/wifi_eeprom: 1318 bytes, SHA-256 `9cf50114040987a0924eadcffed9ac2b75ed115ea7e34a364ad60b4c8cb169e5`
+- ./bin/wifi_default.sh: 940 bytes, SHA-256 `607b213a69a5eaa6d1cc29ce5377a951b6e78ec619b55dd21a5eef6219171bae`
+- ./etc/conf/user/wifi.conf: 3374 bytes, SHA-256 `e71d5924cf8e97d4e9d04e806d813fe83e7af058c5a0ac6623178315ee6fb977`
+- ./etc/Wireless/RT3052/iNIC_e2p.bin: symlink -> `/tmp/etc/Wireless/RT3052/iNIC_e2p.bin`
+- ./etc/Wireless/RT3052/iNIC_e2p.bin_default: 512 bytes, SHA-256 `589a20dfee844458ba4c9f36829b7f18f78c1325c247da523a25233bd06e2e4b`
