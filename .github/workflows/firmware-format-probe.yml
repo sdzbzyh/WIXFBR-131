@@ -4,10 +4,12 @@ on:
   push:
     branches:
       - arena/c11ac337-wixfbr-131
+    paths-ignore:
+      - analysis/actions-probe/**
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   probe:
@@ -80,3 +82,32 @@ jobs:
             probe/rootfs.tar.gz
           if-no-files-found: error
           retention-days: 7
+
+      - name: Publish non-sensitive probe diagnostics
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p analysis/actions-probe
+          cp -a probe/logs/. analysis/actions-probe/
+          {
+            for image in U7 U9; do
+              printf '%s summary_exit=' "$image"
+              cat "probe/logs/${image}-summary.exit" 2>/dev/null || echo missing
+              printf '%s extract_exit=' "$image"
+              cat "probe/logs/${image}-extract.exit" 2>/dev/null || echo missing
+              printf '%s listed_files=' "$image"
+              wc -l < "probe/logs/${image}-files.txt" 2>/dev/null || echo 0
+            done
+            if [ -f probe/rootfs.tar.gz ]; then
+              printf 'rootfs_archive_bytes='
+              wc -c < probe/rootfs.tar.gz
+              sha256sum probe/rootfs.tar.gz
+            fi
+          } > analysis/actions-probe/overview.txt
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add analysis/actions-probe/
+          if ! git diff --cached --quiet; then
+            git commit -m "Record Actions firmware format probe results"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
