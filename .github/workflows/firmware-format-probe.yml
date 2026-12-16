@@ -55,9 +55,11 @@ jobs:
             unsquashfs -no-progress -no-xattrs -d "probe/extracted/${base}" "$image" \
               >"probe/logs/${base}-extract.txt" 2>&1
             echo "$?" >"probe/logs/${base}-extract.exit"
-            find "probe/extracted/${base}" -maxdepth 3 -type f -printf '%P %s bytes\n' \
+            sudo find "probe/extracted/${base}" -maxdepth 3 -type f -printf '%P %s bytes\n' \
               >"probe/logs/${base}-files.txt" 2>&1
           done
+          sudo chown -R "$(id -u):$(id -g)" probe/extracted
+          sudo chmod -R u+rwX probe/extracted
           python3 analysis/extract_uimages.py > probe/logs/uimage-carve.txt 2>&1
           cp analysis/extracted/manifest.json probe/logs/uimage-manifest.json
           sha256sum U7.bin U9.bin > probe/logs/input-sha256.txt
