@@ -67,7 +67,7 @@ jobs:
               sudo find "probe/extracted/${base}" -type f -printf '%s\n' \
                 | awk -v name="$base" '{bytes += $1; files += 1} END {printf "%s regular_files=%d regular_file_bytes=%d\n", name, files, bytes}' \
                 >> probe/logs/tree-stats.txt
-              sudo tar --numeric-owner --same-owner --xattrs --acls -czf \
+              sudo tar --sort=name --numeric-owner --same-owner --xattrs --acls -czf \
                 "analysis/rootfs/${base}-rootfs.tar.gz" -C "probe/extracted/${base}" .
               sudo chown "$(id -u):$(id -g)" "analysis/rootfs/${base}-rootfs.tar.gz"
               chmod u+rw "analysis/rootfs/${base}-rootfs.tar.gz"
