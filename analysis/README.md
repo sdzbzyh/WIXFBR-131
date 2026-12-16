@@ -96,8 +96,9 @@ python3 -m pip install -r analysis/requirements-analysis.txt
 python3 analysis/inventory_rootfs.py
 python3 analysis/analyze_binaries.py
 python3 analysis/extract_jffs2.py
+python3 analysis/disassemble_kernel_entry.py
 ```
 
-这些脚本处理归档/镜像中的数据，不执行任何固件二进制或模块。完整 SquashFS 提取用 Actions workflow 完成；没有启动模拟器或加载固件模块。
+这些脚本处理归档/镜像中的数据，不执行任何固件二进制或模块。`analysis/disassemble_kernel_entry.py` 只用 Capstone 对已提取 raw kernel 的入口指令做静态解码，输出见 `analysis/kernel-entry-disassembly.txt`；不会模拟/执行指令。完整 SquashFS 提取用 Actions workflow 完成；没有启动模拟器或加载固件模块。
 
 双启动角色与 NP/WP 私有链路见 [`boot-architecture.md`](boot-architecture.md)；新增板上顶标的芯片识别、RT3050F 与主机 target 区分及待确认引脚/分区证据见 [`board-hardware.md`](board-hardware.md)。第三方固件可行性评估见 [`third-party-firmware-assessment.md`](third-party-firmware-assessment.md)。

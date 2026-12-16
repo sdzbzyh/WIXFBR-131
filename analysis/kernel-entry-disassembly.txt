@@ -1,0 +1,222 @@
+WIXFBR-131 U-Boot kernel entry disassembly
+Static bytes only: no kernel, firmware, or extracted binary was executed.
+Decoder: Capstone MIPS32, big-endian; addresses use the U-Boot uImage load address.
+The raw kernels are not ELF files. Entry/stub offsets are derived from the committed uImage manifest.
+
+## U7.bin /boot/uImageNP
+load_address=0x9eb00000 entry=0x9eb06930 entry_offset=0x6930
+Entry (first 0x80 bytes):
+9eb06930: lui      $t0, 0x9eb0
+9eb06934: addiu    $t0, $t0, 0x259c
+9eb06938: jalr     $t0
+9eb0693c: nop      
+9eb06940: mfc0     $t0, $t4, 0
+9eb06944: lui      $at, 0x1000
+9eb06948: ori      $at, $at, 0x1f
+9eb0694c: or       $t0, $t0, $at
+9eb06950: xori     $t0, $t0, 0x1f
+9eb06954: mtc0     $t0, $t4, 0
+9eb06958: ehb      
+9eb0695c: lui      $t0, 0x9eb0
+9eb06960: addiu    $t0, $t0, 0x6968
+9eb06964: jr       $t0
+9eb06968: nop      
+9eb0696c: lui      $t0, 0x9ee5
+9eb06970: addiu    $t0, $t0, -0x1000
+9eb06974: sw       $zero, ($t0)
+9eb06978: lui      $t1, 0x9ee8
+9eb0697c: addiu    $t1, $t1, -0x2af0
+9eb06980: addiu    $t0, $t0, 4
+9eb06984: sw       $zero, ($t0)
+9eb06988: bne      $t0, $t1, 0x9eb06980
+9eb0698c: nop      
+9eb06990: lui      $at, 0x9ee5
+9eb06994: sw       $a0, 0xe44($at)
+9eb06998: lui      $at, 0x9ee5
+9eb0699c: sw       $a1, 0xe48($at)
+9eb069a0: lui      $at, 0x9ee5
+9eb069a4: sw       $a2, 0xe4c($at)
+9eb069a8: lui      $at, 0x9ee5
+9eb069ac: sw       $a3, 0xe50($at)
+Entry stub at image offset 0x259c (no symbol name assigned):
+9eb0259c: lui      $k0, 0xbfc0
+9eb025a0: ori      $k0, $k0, 0x2400
+9eb025a4: lui      $t0, 0x1d1e
+9eb025a8: ori      $t0, $t0, 0xc0de
+9eb025ac: lw       $t1, 0xfc($k0)
+9eb025b0: bne      $t0, $t1, 0x9eb025c4
+9eb025b4: nop      
+9eb025b8: lw       $t0, 0xf8($k0)
+9eb025bc: jr       $t0
+9eb025c0: nop      
+9eb025c4: jr       $ra
+9eb025c8: nop      
+9eb025cc: lui      $k0, 0xbfc0
+9eb025d0: ori      $k0, $k0, 0x2400
+9eb025d4: sw       $zero, ($k0)
+9eb025d8: sw       $at, 4($k0)
+
+## U7.bin /boot/uImageWP
+load_address=0x9e700000 entry=0x9e706930 entry_offset=0x6930
+Entry (first 0x80 bytes):
+9e706930: lui      $t0, 0x9e70
+9e706934: addiu    $t0, $t0, 0x259c
+9e706938: jalr     $t0
+9e70693c: nop      
+9e706940: mfc0     $t0, $t4, 0
+9e706944: lui      $at, 0x1000
+9e706948: ori      $at, $at, 0x1f
+9e70694c: or       $t0, $t0, $at
+9e706950: xori     $t0, $t0, 0x1f
+9e706954: mtc0     $t0, $t4, 0
+9e706958: ehb      
+9e70695c: lui      $t0, 0x9e70
+9e706960: addiu    $t0, $t0, 0x6968
+9e706964: jr       $t0
+9e706968: nop      
+9e70696c: lui      $t0, 0x9ea2
+9e706970: addiu    $t0, $t0, 0x3000
+9e706974: sw       $zero, ($t0)
+9e706978: lui      $t1, 0x9ea5
+9e70697c: addiu    $t1, $t1, -0x1f10
+9e706980: addiu    $t0, $t0, 4
+9e706984: sw       $zero, ($t0)
+9e706988: bne      $t0, $t1, 0x9e706980
+9e70698c: nop      
+9e706990: lui      $at, 0x9ea2
+9e706994: sw       $a0, 0x4e24($at)
+9e706998: lui      $at, 0x9ea2
+9e70699c: sw       $a1, 0x4e28($at)
+9e7069a0: lui      $at, 0x9ea2
+9e7069a4: sw       $a2, 0x4e2c($at)
+9e7069a8: lui      $at, 0x9ea2
+9e7069ac: sw       $a3, 0x4e30($at)
+Entry stub at image offset 0x259c (no symbol name assigned):
+9e70259c: lui      $k0, 0xbfc0
+9e7025a0: ori      $k0, $k0, 0x2400
+9e7025a4: lui      $t0, 0x1d1e
+9e7025a8: ori      $t0, $t0, 0xc0de
+9e7025ac: lw       $t1, 0xfc($k0)
+9e7025b0: bne      $t0, $t1, 0x9e7025c4
+9e7025b4: nop      
+9e7025b8: lw       $t0, 0xf8($k0)
+9e7025bc: jr       $t0
+9e7025c0: nop      
+9e7025c4: jr       $ra
+9e7025c8: nop      
+9e7025cc: lui      $k0, 0xbfc0
+9e7025d0: ori      $k0, $k0, 0x2400
+9e7025d4: sw       $zero, ($k0)
+9e7025d8: sw       $at, 4($k0)
+
+## U9.bin /boot/uImageNP
+load_address=0x9eb00000 entry=0x9eb06930 entry_offset=0x6930
+Entry (first 0x80 bytes):
+9eb06930: lui      $t0, 0x9eb0
+9eb06934: addiu    $t0, $t0, 0x259c
+9eb06938: jalr     $t0
+9eb0693c: nop      
+9eb06940: mfc0     $t0, $t4, 0
+9eb06944: lui      $at, 0x1000
+9eb06948: ori      $at, $at, 0x1f
+9eb0694c: or       $t0, $t0, $at
+9eb06950: xori     $t0, $t0, 0x1f
+9eb06954: mtc0     $t0, $t4, 0
+9eb06958: ehb      
+9eb0695c: lui      $t0, 0x9eb0
+9eb06960: addiu    $t0, $t0, 0x6968
+9eb06964: jr       $t0
+9eb06968: nop      
+9eb0696c: lui      $t0, 0x9ee5
+9eb06970: addiu    $t0, $t0, -0x1000
+9eb06974: sw       $zero, ($t0)
+9eb06978: lui      $t1, 0x9ee8
+9eb0697c: addiu    $t1, $t1, -0x2af0
+9eb06980: addiu    $t0, $t0, 4
+9eb06984: sw       $zero, ($t0)
+9eb06988: bne      $t0, $t1, 0x9eb06980
+9eb0698c: nop      
+9eb06990: lui      $at, 0x9ee5
+9eb06994: sw       $a0, 0xe44($at)
+9eb06998: lui      $at, 0x9ee5
+9eb0699c: sw       $a1, 0xe48($at)
+9eb069a0: lui      $at, 0x9ee5
+9eb069a4: sw       $a2, 0xe4c($at)
+9eb069a8: lui      $at, 0x9ee5
+9eb069ac: sw       $a3, 0xe50($at)
+Entry stub at image offset 0x259c (no symbol name assigned):
+9eb0259c: lui      $k0, 0xbfc0
+9eb025a0: ori      $k0, $k0, 0x2400
+9eb025a4: lui      $t0, 0x1d1e
+9eb025a8: ori      $t0, $t0, 0xc0de
+9eb025ac: lw       $t1, 0xfc($k0)
+9eb025b0: bne      $t0, $t1, 0x9eb025c4
+9eb025b4: nop      
+9eb025b8: lw       $t0, 0xf8($k0)
+9eb025bc: jr       $t0
+9eb025c0: nop      
+9eb025c4: jr       $ra
+9eb025c8: nop      
+9eb025cc: lui      $k0, 0xbfc0
+9eb025d0: ori      $k0, $k0, 0x2400
+9eb025d4: sw       $zero, ($k0)
+9eb025d8: sw       $at, 4($k0)
+
+## U9.bin /boot/uImageWP
+load_address=0x9e700000 entry=0x9e706930 entry_offset=0x6930
+Entry (first 0x80 bytes):
+9e706930: lui      $t0, 0x9e70
+9e706934: addiu    $t0, $t0, 0x259c
+9e706938: jalr     $t0
+9e70693c: nop      
+9e706940: mfc0     $t0, $t4, 0
+9e706944: lui      $at, 0x1000
+9e706948: ori      $at, $at, 0x1f
+9e70694c: or       $t0, $t0, $at
+9e706950: xori     $t0, $t0, 0x1f
+9e706954: mtc0     $t0, $t4, 0
+9e706958: ehb      
+9e70695c: lui      $t0, 0x9e70
+9e706960: addiu    $t0, $t0, 0x6968
+9e706964: jr       $t0
+9e706968: nop      
+9e70696c: lui      $t0, 0x9ea2
+9e706970: addiu    $t0, $t0, 0x3000
+9e706974: sw       $zero, ($t0)
+9e706978: lui      $t1, 0x9ea5
+9e70697c: addiu    $t1, $t1, -0x1f10
+9e706980: addiu    $t0, $t0, 4
+9e706984: sw       $zero, ($t0)
+9e706988: bne      $t0, $t1, 0x9e706980
+9e70698c: nop      
+9e706990: lui      $at, 0x9ea2
+9e706994: sw       $a0, 0x4e24($at)
+9e706998: lui      $at, 0x9ea2
+9e70699c: sw       $a1, 0x4e28($at)
+9e7069a0: lui      $at, 0x9ea2
+9e7069a4: sw       $a2, 0x4e2c($at)
+9e7069a8: lui      $at, 0x9ea2
+9e7069ac: sw       $a3, 0x4e30($at)
+Entry stub at image offset 0x259c (no symbol name assigned):
+9e70259c: lui      $k0, 0xbfc0
+9e7025a0: ori      $k0, $k0, 0x2400
+9e7025a4: lui      $t0, 0x1d1e
+9e7025a8: ori      $t0, $t0, 0xc0de
+9e7025ac: lw       $t1, 0xfc($k0)
+9e7025b0: bne      $t0, $t1, 0x9e7025c4
+9e7025b4: nop      
+9e7025b8: lw       $t0, 0xf8($k0)
+9e7025bc: jr       $t0
+9e7025c0: nop      
+9e7025c4: jr       $ra
+9e7025c8: nop      
+9e7025cc: lui      $k0, 0xbfc0
+9e7025d0: ori      $k0, $k0, 0x2400
+9e7025d4: sw       $zero, ($k0)
+9e7025d8: sw       $at, 4($k0)
+
+## Cross-release byte checks
+NP_entry_stub: U7/U9 entry bytes identical=True; stub bytes identical=True
+WP_entry_stub: U7/U9 entry bytes identical=True; stub bytes identical=True
+
+Interpretation limit: code reads a word at KSEG1-style address 0xbfc024fc, compares it with 0x1d1ec0de, and if equal loads a target from 0xbfc024f8 and jumps to it. Otherwise it returns to the regular startup path. This is an observed handoff check; its producer, exact hardware mapping, and purpose are not established here.

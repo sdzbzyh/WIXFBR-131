@@ -13,7 +13,9 @@
 
 ## 为什么“看见 RT3050”不能直接得出 ramips 主机
 
-U7/U9 用户空间 ELF 是大端 MIPS；内核版本字符串和启动信息指向 MIPS 4KEc，模块 `vermagic` 是 `MIPS32_R2 32BIT`。与此同时，OpenWrt 的 SoC 资料把 RT3050 放在 `ramips` 目标，并列为 MIPS 24KEc；该 target 的常规设备画像不能自动等同于本固件里的大端 Beceem 执行环境。结合专门的 RT3052 iNIC MII 驱动和从 BCS5350 SDK 路径编译的证据，**最稳妥的工作假设是：Beceem BCS5350 是运行 NP/WP 固件的主平台，RT3050F 为通过 iNIC/MII 接入的无线子系统**。此为多源交叉推断，不是从芯片顶标单独推出的事实。
+U7/U9 用户空间 ELF 是大端 MIPS；内核版本字符串和启动信息指向 MIPS 4KEc，模块 `vermagic` 是 `MIPS32_R2 32BIT`。入口反汇编还发现 NP/WP 内核在 `load_address + 0x259c` 共用一个小 handoff stub：它读取 `0xbfc024fc`，与 `0x1d1ec0de` 比较；匹配时从 `0xbfc024f8` 取跳转目标，否则返回正常启动路径。U7/U9 的 NP/WP 对应入口及 stub 字节完全一致。这个条件跳转暗示有厂商启动/交接约定，但**不能**仅凭静态代码断定地址对应的具体硬件或协议；逐条解码见 `analysis/kernel-entry-disassembly.txt`。
+
+与此同时，OpenWrt 的 SoC 资料把 RT3050 放在 `ramips` 目标，并列为 MIPS 24KEc；该 target 的常规设备画像不能自动等同于本固件里的大端 Beceem 执行环境。结合专门的 RT3052 iNIC MII 驱动和从 BCS5350 SDK 路径编译的证据，**最稳妥的工作假设是：Beceem BCS5350 是运行 NP/WP 固件的主平台，RT3050F 为通过 iNIC/MII 接入的无线子系统**。此为多源交叉推断，不是从芯片顶标单独推出的事实。
 
 因此：
 

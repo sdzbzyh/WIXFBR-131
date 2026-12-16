@@ -6,6 +6,7 @@
 
 - 有独立的 `/boot/uImageNP` 和 `/boot/uImageWP`，分别对应两套 2.6.29.4 内核（镜像内核版本、日期等见 `README.md`）。根文件系统有 `/init_np`、`/init_wp`；`/etc/inittab` 把系统初始化入口配置为 `/setup_np.msh`。
 - `/setup_np.msh` 从 `/proc/cmdline` 解析 `init=/init_np` 或 `init=/init_wp` 以设置 `cpuid`，并通过 `fw_printenv` 读取 `factory`、`product`、`conshell`、`mid` 等 U-Boot 环境值。
+- raw kernel 的入口反汇编发现 NP/WP 都先检查 `0xbfc024fc == 0x1d1ec0de`；若相等，则跳转到 `0xbfc024f8` 中的地址，否则继续正常启动。对应入口/stub 在 U7/U9 两版逐字节相同。它是可验证的厂商 handoff 分支，但生产者、用途和物理映射尚未确定；清单见 [`kernel-entry-disassembly.txt`](kernel-entry-disassembly.txt)。
 - 两侧通过 Beceem 模块构造 `veosm0` 虚拟链路，固件脚本使用 `169.254.0.1`（WP）与 `169.254.0.2`（NP）；NP 侧加载 `bcm_gdma.ko`、`veosm_np.ko`，WP 侧加载 `veosm_wp.ko`。WP 启动 NFS 服务，NP 等待后通过该链路挂载 WP 导出的 `/var/log`、`/tmp/share`、`/mnt/jffs2`。模块元数据将 `veosm` 描述为 “BCS5350 virtual ethernet over shm driver”。这是两个软件执行域协作的强证据；它们在物理上的实现（核、协处理器、双镜像系统或其它）仍待硬件资料/实机日志确认。
 - NP 侧另加载 `drxvi314_np.ko`、`bcmlan.ko`、`watchdog.ko`；WP 侧加载 `drxvi314_wp.ko`。用户空间由 `msg_center`（NP）和 `wmx_mgr`（WP）分别启动。脚本显式跳过 WIXFBR-131 的 VOIP 模块加载。
 - 硬件相关接口名为 `bcmeth`（WiMAX）、`bcmlan`（LAN）、`ra0`（Wi-Fi）、`veosm0`（NP/WP 私有互联）。用户报告板上有 `BCS5350-2` 和 `RT3050F`；固件有 Ralink `RT3052_iNIC.ko`、iNIC 固件，并包含其构建路径 `/home/daniel_juang/BCS5350/.../ralink_iNIC/module-v2.4.0.0/`。这显著支持“Beceem BCS5350 为运行固件的主平台、RT3050F 用作 iNIC/Wi-Fi 子系统”的工作假设，而不是把 RT3050F 直接当作整机主 CPU。证据矩阵及主线 target 风险见 [`board-hardware.md`](board-hardware.md)。
