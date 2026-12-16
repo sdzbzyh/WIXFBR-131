@@ -92,6 +92,7 @@ tar -xzf analysis/rootfs/U9-rootfs.tar.gz -C /tmp/U9-rootfs
 python3 analysis/inspect_images.py
 python3 analysis/inspect_images.py --json
 python3 analysis/extract_uimages.py
+python3 analysis/probe_kernel_config.py
 python3 -m pip install -r analysis/requirements-analysis.txt
 python3 analysis/inventory_rootfs.py
 python3 analysis/analyze_binaries.py
@@ -109,4 +110,4 @@ python3 analysis/disassemble_bcmlan.py
 
 这些脚本处理归档/镜像中的数据，不执行任何固件二进制或模块。`analysis/disassemble_kernel_entry.py` 只用 Capstone 对已提取 raw kernel 的入口指令做静态解码，输出见 `analysis/kernel-entry-disassembly.txt`；不会模拟/执行指令。完整 SquashFS 提取用 Actions workflow 完成；没有启动模拟器或加载固件模块。
 
-双启动角色与 NP/WP 私有链路见 [`boot-architecture.md`](boot-architecture.md)。板级角色按用户确认记录为 BCS5350 主 SoC、RT3050F 附属芯片；`MGFS39E2527A-01` 已按用户确认型号记录为 Mitsubishi 2.5–2.7 GHz RF 功率放大器。原厂更新程序/射频功率工具的静态逆向见 [`flash-update-analysis.md`](flash-update-analysis.md)；RT3052 iNIC 的 MII/in-band 与模块层固件上传路径见 [`inic-driver-analysis.md`](inic-driver-analysis.md)，用户态加载、profile/E2P/MAC 准备链见 [`wifi-startup-analysis.md`](wifi-startup-analysis.md)；BCS5350 LAN/MDIO/AR8236 控制与共享内存限制见 [`bcmlan-analysis.md`](bcmlan-analysis.md)；Beceem GDMA/共享内存、NP/WP WiMAX 私有驱动的固件下载与 NVM/DSD，以及 VEoSHM 虚拟网卡数据路径和移植边界分别见 [`beceem-platform-analysis.md`](beceem-platform-analysis.md) 与 [`veoshm-analysis.md`](veoshm-analysis.md)。这些证据仍不足以确定 MTD 分区用途/布局或物理板级连接。完整板级证据及移植限制见 [`board-hardware.md`](board-hardware.md)；串口被动采集、U-Boot/Linux 只读信息清单及避免启用写入环境的方法见 [`serial-access-plan.md`](serial-access-plan.md)。第三方固件可行性评估见 [`third-party-firmware-assessment.md`](third-party-firmware-assessment.md)。
+双启动角色与 NP/WP 私有链路见 [`boot-architecture.md`](boot-architecture.md)。板级角色按用户确认记录为 BCS5350 主 SoC、RT3050F 附属芯片；`MGFS39E2527A-01` 已按用户确认型号记录为 Mitsubishi 2.5–2.7 GHz RF 功率放大器。原厂更新程序/射频功率工具的静态逆向见 [`flash-update-analysis.md`](flash-update-analysis.md)；RT3052 iNIC 的 MII/in-band 与模块层固件上传路径见 [`inic-driver-analysis.md`](inic-driver-analysis.md)，用户态加载、profile/E2P/MAC 准备链见 [`wifi-startup-analysis.md`](wifi-startup-analysis.md)；BCS5350 LAN/MDIO/AR8236 控制与共享内存限制见 [`bcmlan-analysis.md`](bcmlan-analysis.md)；Beceem GDMA/共享内存、NP/WP WiMAX 私有驱动的固件下载与 NVM/DSD，以及 VEoSHM 虚拟网卡数据路径和移植边界分别见 [`beceem-platform-analysis.md`](beceem-platform-analysis.md) 与 [`veoshm-analysis.md`](veoshm-analysis.md)。这些证据仍不足以确定 MTD 分区用途/布局或物理板级连接。NP/WP 内核的标准 IKCONFIG marker probe 记录见 [`kernel-config-probe.txt`](kernel-config-probe.txt)。完整板级证据及移植限制见 [`board-hardware.md`](board-hardware.md)；串口被动采集、U-Boot/Linux 只读信息清单及避免启用写入环境的方法见 [`serial-access-plan.md`](serial-access-plan.md)。第三方固件可行性评估见 [`third-party-firmware-assessment.md`](third-party-firmware-assessment.md)。

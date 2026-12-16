@@ -1,0 +1,14 @@
+# Static probe for embedded Linux IKCONFIG payload markers
+# The script reads extracted raw kernel payloads; it does not execute them.
+# Absence of these standard markers does not rule out a separately stored or vendor-specific config.
+
+U7_uImageNP.kernel.bin: bytes=3466708 sha256=33bc1f816a0ab5140f0abcbca50e8ab50d1c562f919eaee5b2069231ba59cb7b IKCONFIG_markers=none
+U7_uImageWP.kernel.bin: bytes=3287472 sha256=bcb157e412d2ee35b5ec389521009f089a5ea1191469fc8c8862aa317376c9a2 IKCONFIG_markers=none
+U9_uImageNP.kernel.bin: bytes=3466708 sha256=41cc41e251f894b69f5f052784ce52633571da585385571aa76111be2f930fbc IKCONFIG_markers=none
+U9_uImageWP.kernel.bin: bytes=3287472 sha256=1d6877d881beaa7b88111feea8adc97919b884f9088091b083ef6df5e3ff5aba IKCONFIG_markers=none
+NP U7/U9 raw kernel byte-identical: no
+WP U7/U9 raw kernel byte-identical: no
+
+Interpretation: neither NP nor WP raw kernel contains the standard IKCFG_ST/IKCFG_ED markers.
+This establishes only that the standard embedded IKCONFIG container was not found by marker search.
+It does not recover the original .config, source tree, vendor patches, or build options.
