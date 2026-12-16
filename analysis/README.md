@@ -55,7 +55,9 @@ tar -xzf analysis/rootfs/U9-rootfs.tar.gz -C /tmp/U9-rootfs
 
 ## ELF、工具链与内核模块清单
 
-`analysis/analyze_binaries.py` 使用 pyelftools 解析归档中的 ELF，不运行其中的程序。报告 `analysis/elf-inventory.json` 对每个 ELF 保存哈希、类别、端序、类型、MIPS flags、入口、动态库依赖/解释器、模块 `.modinfo`、关键节区和已定义符号名。U7、U9 各发现 **152 个 ELF：67 个 ET_EXEC、59 个 ET_DYN、26 个 ET_REL**；全部为 **32 位大端 MIPS**，动态程序使用 `/lib/ld-uClibc.so.0`，内核模块 `vermagic` 均指向 **Linux 2.6.29.4、MIPS32_R2、32BIT**。抽样确认 MIPS ABI 为 o32、soft-float。
+`analysis/analyze_binaries.py` 使用 pyelftools 解析归档中的 ELF，不运行其中的程序。报告 `analysis/elf-inventory.json` 对每个 ELF 保存哈希、类别、端序、类型、MIPS flags、入口、动态库依赖/解释器、模块 `.modinfo`、关键节区、已定义符号和未定义导入符号名。U7、U9 各发现 **152 个 ELF：67 个 ET_EXEC、59 个 ET_DYN、26 个 ET_REL**；全部为 **32 位大端 MIPS**，动态程序使用 `/lib/ld-uClibc.so.0`，内核模块 `vermagic` 均指向 **Linux 2.6.29.4、MIPS32_R2、32BIT**。抽样确认 MIPS ABI 为 o32、soft-float。
+
+厂商模块导入的非通用符号也暴露了移植耦合：WiMAX `drxvi314_*.ko` 依赖 `bcmflash_raw_{read,write,writenoerase}`、`WrapperOfCacheHitInvalidate` 和 `bcm_do_mirror_for_wimax`；`veosm_*.ko`/`bcm_gdma.ko` 依赖 `shm_lock`、`register_shm_func_handler`、`bcm_memcpy_gdma`、`bcm_do_mirror_for_veosm` 等私有共享内存/GDMA API；LAN 模块依赖 `bcm_do_mirror_for_lan`、`get_rectified_macaddr`。这些不是主线 2.6.29 ABI 外的普通网络接口，需在重写时替代其平台侧语义，而不是仅改 Kbuild 或 `vermagic`。
 
 与移植相关的显著闭源/厂商模块包括 `drxvi314_{np,wp}.ko`（Beceem WiMAX 控制/基带侧）、`veosm_{np,wp}.ko`（模块元数据自述为 BCS5350 共享内存虚拟以太网）、`bcm_gdma.ko`、`bcmlan.ko`、`led_gpio.ko`、`watchdog.ko`、`rwmem.ko`、`mirrorDrv.ko`、`si3217x.ko`。还存在 Ralink RT3052 iNIC 模块和其 Wi-Fi 固件。内核模块均按旧 2.6.29.4 ABI 构建，不能直接装入主线 OpenWrt；其硬件操作和共享内存协议需要结合反汇编/设备树/实机资料重建，或由现代驱动替代。`led_gpio.ko` 与 `si3217x.ko` 的元数据标注 `All rights reserved`，不能假定其源码可再发布或移植。
 

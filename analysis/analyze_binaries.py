@@ -27,7 +27,7 @@ def inspect(path: str, data: bytes) -> dict:
         "type": elf.header.e_type, "machine": elf.header.e_machine,
         "flags": int(elf.header.e_flags), "entry": int(elf.header.e_entry),
         "interpreter": None, "needed": [], "soname": None, "modinfo": {},
-        "sections": [], "defined_symbols": [],
+        "sections": [], "defined_symbols": [], "undefined_symbols": [],
     }
     dyn = elf.get_section_by_name(".dynamic")
     if dyn:
@@ -51,7 +51,10 @@ def inspect(path: str, data: bytes) -> dict:
             for symbol in sec.iter_symbols():
                 if symbol.name and symbol.entry.st_shndx != "SHN_UNDEF":
                     info["defined_symbols"].append(symbol.name)
+                elif symbol.name:
+                    info["undefined_symbols"].append(symbol.name)
     info["defined_symbols"] = sorted(set(info["defined_symbols"]))
+    info["undefined_symbols"] = sorted(set(info["undefined_symbols"]))
     return info
 
 
