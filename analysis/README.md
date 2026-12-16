@@ -64,3 +64,5 @@ python3 analysis/extract_uimages.py
 ```
 
 Python 脚本只依赖标准库。完整 SquashFS 提取用 Actions workflow 完成；没有在本地执行固件内程序或模拟设备。
+
+第三方固件可行性评估见 [`third-party-firmware-assessment.md`](third-party-firmware-assessment.md)。
