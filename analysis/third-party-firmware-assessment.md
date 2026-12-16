@@ -47,7 +47,7 @@
 
 ## 适配步骤与当前状态
 
-1. **固定机型边界（已完成）**：按用户确认，BCS5350-2 是主 SoC，RT3050F 是附属芯片；PA 完整型号记录为 `MGFS39E2527A-01`。不再把 RT305x 当作整机主 target。
+1. **固定机型边界（已完成）**：按用户确认，BCS5350-2 是主 SoC，RT3050F 是附属芯片；PCB 观察显示二者各有独立 RAM、RT3050F 无 Flash；PA 完整型号记录为 `MGFS39E2527A-01`。RAM 器件规格及主 Flash 连接仍待运行时/板级资料确认。不再把 RT305x 当作整机主 target。
 2. **恢复启动链（静态完成）**：已核对 U7/U9 的 NP/WP Linux 2.6.29.4 镜像和相同 handoff stub；检查结果见 [`boot-architecture.md`](boot-architecture.md) 与 [`kernel-entry-disassembly.txt`](kernel-entry-disassembly.txt)。NP/WP 的启动参数、共享内存生产者及完整引导控制仍不全。
 3. **描出闭源私有接口（静态推进）**：iNIC MII/RaCfg 函数见 [`inic-driver-analysis.md`](inic-driver-analysis.md)；GDMA/SHM 硬编码地址、descriptor/FIFO、IRQ/tasklet 与 cache/shm 调用见 [`beceem-platform-analysis.md`](beceem-platform-analysis.md)。这界定了重写范围，但没有 register map 和共享内存协议说明，不能安全实现寄存器驱动。
 4. **约束更新与 RF 校准风险（静态完成到可见路径）**：`fwupgrade` 按 `/proc/mtd` 标签解析设备，并含 erase/write 路径；`adjust_power` 引用 `/dev/mtd5`、DSD 临时文件、band0/band1 和 PA1/PA2 配置。用户空间 updater/校准工具分析见 [`flash-update-analysis.md`](flash-update-analysis.md)；Beceem NP/WP 内核模块另可见 Flash2.x/DSD layout 字段、DSD header CRC/priority 与参数 checksum 校验，但还没有证据把内部 section 对应到具体 `/dev/mtdN`。分区偏移/大小、运行参数、包验证和数据格式仍未知；任何校准区都按设备关键数据处理，不得覆盖或假设可重建。

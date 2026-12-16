@@ -1,6 +1,6 @@
 # 启动与处理器协作架构（从固件脚本静态重建）
 
-**边界：** 本文来自 U7/U9 的 rootfs、内核字符串和脚本静态阅读，并结合用户提供的板级信息：BCS5350 为主 SoC，RT3050F 为附属芯片；另有 AR8236-AL1A 交换芯片和用户确认型号 MGFS39E2527A-01 RF 功率放大器。用户说明设备串口输出极其有限，已提供目前全部可用内容；没有原理图、芯片近照或 U-Boot 环境转储。未执行固件。`NP`/`WP` 是固件命名的两个 Linux 启动角色，不据此臆断 SoC 核数/封装或物理总线细节。芯片识别与置信度见 [`board-hardware.md`](board-hardware.md)。
+**边界：** 本文来自 U7/U9 的 rootfs、内核字符串和脚本静态阅读，并结合用户提供的板级信息：BCS5350 为主 SoC，RT3050F 为附属芯片；PCB 观察显示两颗 SoC 各自有 RAM，RT3050F 无 Flash；另有 AR8236-AL1A 交换芯片和用户确认型号 MGFS39E2527A-01 RF 功率放大器。用户说明设备串口输出极其有限，已提供目前全部可用内容；没有原理图、芯片近照或 U-Boot 环境转储。未执行固件。`NP`/`WP` 是固件命名的两个 Linux 启动角色，不据此臆断 SoC 核数/封装或物理总线细节。芯片识别与置信度见 [`board-hardware.md`](board-hardware.md)。
 
 ## 直接观察到的事实
 
@@ -29,4 +29,4 @@
 
 这不是单一 Linux rootfs 直接换内核的普通路由器场景：至少有双镜像/双启动角色、NP/WP 间的私有共享内存虚拟以太网、NFS 协调、厂商 WiMAX 驱动和专用 LED/Flash/boot-count 接口。主线支持的最小可行目标应先明确哪一个 CPU/处理器域实际承载可启动的 OpenWrt，以及断开/替换 WiMAX WP 后 NP 是否仍可独立启动。若主线只替换其中一侧，必须保留另一个角色所需接口或提供兼容层；若目标是单一主线系统，则需证明硬件能够单侧运行并重建 MTD、网络、Wi-Fi、GPIO、看门狗和恢复流程。
 
-用户提供的板级信息确认 `BCS5350-2` 为主 SoC、`RT3050F` 为附属芯片；`AR8236-AL1A` 为以太网交换芯片，`MGFS39E2527A-01` 是 2.5–2.7 GHz RF 功率放大器。已生成的 MIPS32R2 入口反汇编、[`flash-update-analysis.md`](flash-update-analysis.md)、[`inic-driver-analysis.md`](inic-driver-analysis.md) 和 [`beceem-platform-analysis.md`](beceem-platform-analysis.md) 提供了启动、升级、iNIC 私有协议及 GDMA/共享内存 API 的静态证据。RT3052 iNIC 的 MII master lookup、VLAN/in-band 转发和 RaCfg 固件/profile 上传链路已有函数级证据；GDMA 固定地址、descriptor/FIFO 操作、IRQ/tasklet 和 cache/shm 依赖也已追踪。串口输出目前已无可补采内容；MTD 分区偏移/大小、RAM/Flash 型号及 GPIO/MDIO/RF 偏置接线保持未知，除非由固件中新的直接证据或已有板级资料确认。
+用户提供的板级信息确认 `BCS5350-2` 为主 SoC、`RT3050F` 为附属芯片；`AR8236-AL1A` 为以太网交换芯片，`MGFS39E2527A-01` 是 2.5–2.7 GHz RF 功率放大器。已生成的 MIPS32R2 入口反汇编、[`flash-update-analysis.md`](flash-update-analysis.md)、[`inic-driver-analysis.md`](inic-driver-analysis.md) 和 [`beceem-platform-analysis.md`](beceem-platform-analysis.md) 提供了启动、升级、iNIC 私有协议及 GDMA/共享内存 API 的静态证据。RT3052 iNIC 的 MII master lookup、VLAN/in-band 转发和 RaCfg 固件/profile 上传链路已有函数级证据；GDMA 固定地址、descriptor/FIFO 操作、IRQ/tasklet 和 cache/shm 依赖也已追踪。串口输出目前已无可补采内容；MTD 分区偏移/大小、两颗 RAM 的型号/容量、BCS5350 侧 Flash 型号，以及 GPIO/MDIO/RF 偏置接线保持未知，除非由固件中新的直接证据或已有板级资料确认。
