@@ -98,6 +98,7 @@ python3 analysis/analyze_binaries.py
 python3 analysis/extract_jffs2.py
 python3 analysis/disassemble_kernel_entry.py
 python3 analysis/disassemble_flash_tools.py
+python3 analysis/disassemble_adjust_power.py
 python3 analysis/disassemble_inic_driver.py
 python3 analysis/disassemble_beceem_gdma.py
 python3 analysis/disassemble_beceem_wimax.py

@@ -1,0 +1,314 @@
+# Static MIPS32 big-endian disassembly: /bin/adjust_power main
+# U7 and U9 binaries are byte-identical; this file is static analysis only.
+# SHA-256 (U7/U9): 381c6b97657011432e56eae6e7df174b698ab3775115acfc2d59d7c5caa7ffba
+# main @ 0x004029bc, 1120 bytes
+
+## main
+004029bc: addiu     $sp, $sp, -0xc0
+004029c0: sw        $ra, 0xbc($sp)
+004029c4: sw        $fp, 0xb8($sp)
+004029c8: move      $fp, $sp
+004029cc: lui       $gp, 0x42
+004029d0: addiu     $gp, $gp, -0x2dd0
+004029d4: sw        $gp, 0x18($sp)
+004029d8: sw        $a0, 0xc0($fp)
+004029dc: sw        $a1, 0xc4($fp)
+004029e0: sw        $zero, 0x30($fp)
+004029e4: addiu     $v0, $zero, 1
+004029e8: sw        $v0, 0x28($fp)
+004029ec: sw        $zero, 0x24($fp)
+004029f0: lw        $v0, -0x7f98($gp)
+004029f4: nop
+004029f8: sw        $zero, ($v0)
+004029fc: lui       $v0, 0x41
+00402a00: lw        $v0, 0x5220($v0)
+00402a04: lw        $a0, 0xc0($fp)
+00402a08: lw        $a1, 0xc4($fp)
+00402a0c: move      $a2, $v0
+00402a10: lw        $t9, -0x7f88($gp)
+00402a14: nop
+00402a18: jalr      $t9
+00402a1c: nop
+00402a20: lw        $gp, 0x18($fp)
+00402a24: sw        $v0, 0x2c($fp)
+00402a28: lw        $v1, 0x2c($fp)
+00402a2c: addiu     $v0, $zero, -1
+00402a30: bne       $v1, $v0, 0x402a50
+00402a34: nop
+00402a38: jal       0x402870
+00402a3c: nop
+00402a40: lw        $gp, 0x18($fp)
+00402a44: sw        $zero, 0xa8($fp)
+00402a48: b         0x402e00
+00402a4c: nop
+00402a50: lw        $v0, 0x2c($fp)
+00402a54: nop
+00402a58: sw        $v0, 0xac($fp)
+00402a5c: addiu     $v0, $zero, 0x72
+00402a60: lw        $v1, 0xac($fp)
+00402a64: nop
+00402a68: beq       $v1, $v0, 0x402ae8
+00402a6c: nop
+00402a70: addiu     $v0, $zero, 0x73
+00402a74: lw        $v1, 0xac($fp)
+00402a78: nop
+00402a7c: beq       $v1, $v0, 0x402aa8
+00402a80: nop
+00402a84: addiu     $v0, $zero, 0x67
+00402a88: lw        $v1, 0xac($fp)
+00402a8c: nop
+00402a90: bne       $v1, $v0, 0x402af8
+00402a94: nop
+00402a98: addiu     $v0, $zero, 1
+00402a9c: sw        $v0, 0x24($fp)
+00402aa0: b         0x402b14
+00402aa4: nop
+00402aa8: addiu     $v0, $zero, 2
+00402aac: sw        $v0, 0x24($fp)
+00402ab0: lw        $v0, -0x7f9c($gp)
+00402ab4: nop
+00402ab8: lw        $v1, ($v0)
+00402abc: addiu     $v0, $fp, 0x40
+00402ac0: move      $a0, $v0
+00402ac4: move      $a1, $v1
+00402ac8: addiu     $a2, $zero, 0x63
+00402acc: lw        $t9, -0x7f6c($gp)
+00402ad0: nop
+00402ad4: jalr      $t9
+00402ad8: nop
+00402adc: lw        $gp, 0x18($fp)
+00402ae0: b         0x402b14
+00402ae4: nop
+00402ae8: addiu     $v0, $zero, 1
+00402aec: sw        $v0, 0x30($fp)
+00402af0: b         0x402b14
+00402af4: nop
+00402af8: jal       0x402870
+00402afc: nop
+00402b00: lw        $gp, 0x18($fp)
+00402b04: addiu     $v0, $zero, 1
+00402b08: sw        $v0, 0xa8($fp)
+00402b0c: b         0x402e00
+00402b10: nop
+00402b14: lui       $v0, 0x41
+00402b18: lw        $v0, 0x5220($v0)
+00402b1c: lw        $a0, 0xc0($fp)
+00402b20: lw        $a1, 0xc4($fp)
+00402b24: move      $a2, $v0
+00402b28: lw        $t9, -0x7f88($gp)
+00402b2c: nop
+00402b30: jalr      $t9
+00402b34: nop
+00402b38: lw        $gp, 0x18($fp)
+00402b3c: sw        $v0, 0x2c($fp)
+00402b40: lw        $v1, 0x2c($fp)
+00402b44: addiu     $v0, $zero, -1
+00402b48: bne       $v1, $v0, 0x402a50
+00402b4c: nop
+00402b50: lw        $v1, 0x24($fp)
+00402b54: addiu     $v0, $zero, 2
+00402b58: bne       $v1, $v0, 0x402d34
+00402b5c: nop
+00402b60: addiu     $v0, $fp, 0x40
+00402b64: move      $a0, $v0
+00402b68: jal       0x401f90
+00402b6c: nop
+00402b70: lw        $gp, 0x18($fp)
+00402b74: move      $v1, $v0
+00402b78: addiu     $v0, $zero, 1
+00402b7c: bne       $v1, $v0, 0x402ba0
+00402b80: nop
+00402b84: jal       0x402870
+00402b88: nop
+00402b8c: lw        $gp, 0x18($fp)
+00402b90: addiu     $v1, $zero, 1
+00402b94: sw        $v1, 0xa8($fp)
+00402b98: b         0x402e00
+00402b9c: nop
+00402ba0: lui       $v0, 0x40
+00402ba4: addiu     $a0, $v0, 0x4ffc
+00402ba8: lw        $t9, -0x7f94($gp)
+00402bac: nop
+00402bb0: jalr      $t9
+00402bb4: nop
+00402bb8: lw        $gp, 0x18($fp)
+00402bbc: addiu     $v0, $fp, 0x40
+00402bc0: move      $a0, $v0
+00402bc4: move      $a1, $zero
+00402bc8: lw        $t9, -0x7f44($gp)
+00402bcc: nop
+00402bd0: jalr      $t9
+00402bd4: nop
+00402bd8: lw        $gp, 0x18($fp)
+00402bdc: sw        $v1, 0x3c($fp)
+00402be0: sw        $v0, 0x38($fp)
+00402be4: sw        $zero, 0x10($sp)
+00402be8: lw        $a1, 0x3c($fp)
+00402bec: lw        $a0, 0x38($fp)
+00402bf0: addiu     $a2, $zero, 0xe
+00402bf4: addiu     $a3, $zero, 2
+00402bf8: jal       0x400b20
+00402bfc: nop
+00402c00: lw        $gp, 0x18($fp)
+00402c04: sw        $v0, 0x34($fp)
+00402c08: lw        $v0, 0x34($fp)
+00402c0c: nop
+00402c10: sw        $v0, 0x10($sp)
+00402c14: lui       $v0, 0x40
+00402c18: addiu     $a0, $v0, 0x5018
+00402c1c: lw        $a3, 0x3c($fp)
+00402c20: lw        $a2, 0x38($fp)
+00402c24: lw        $t9, -0x7f90($gp)
+00402c28: nop
+00402c2c: jalr      $t9
+00402c30: nop
+00402c34: lw        $gp, 0x18($fp)
+00402c38: addiu     $v0, $fp, 0x40
+00402c3c: move      $a0, $v0
+00402c40: lui       $v0, 0x40
+00402c44: addiu     $a1, $v0, 0x4d1c
+00402c48: lui       $v0, 0x40
+00402c4c: addiu     $a2, $v0, 0x4d28
+00402c50: lui       $v0, 0x40
+00402c54: addiu     $a3, $v0, 0x4cfc
+00402c58: lw        $t9, -0x7f74($gp)
+00402c5c: nop
+00402c60: jalr      $t9
+00402c64: nop
+00402c68: lw        $gp, 0x18($fp)
+00402c6c: addiu     $v0, $fp, 0x40
+00402c70: move      $a0, $v0
+00402c74: lw        $t9, -0x7f20($gp)
+00402c78: nop
+00402c7c: jalr      $t9
+00402c80: nop
+00402c84: lw        $gp, 0x18($fp)
+00402c88: lw        $a0, 0x34($fp)
+00402c8c: addiu     $a1, $zero, 3
+00402c90: jal       0x402328
+00402c94: nop
+00402c98: lw        $gp, 0x18($fp)
+00402c9c: sw        $v0, 0x28($fp)
+00402ca0: lw        $v1, 0x28($fp)
+00402ca4: addiu     $v0, $zero, 1
+00402ca8: bne       $v1, $v0, 0x402cd4
+00402cac: nop
+00402cb0: lui       $v0, 0x40
+00402cb4: addiu     $a0, $v0, 0x5044
+00402cb8: lw        $t9, -0x7f94($gp)
+00402cbc: nop
+00402cc0: jalr      $t9
+00402cc4: nop
+00402cc8: lw        $gp, 0x18($fp)
+00402ccc: b         0x402dfc
+00402cd0: nop
+00402cd4: lw        $v1, 0x30($fp)
+00402cd8: addiu     $v0, $zero, 1
+00402cdc: bne       $v1, $v0, 0x402dfc
+00402ce0: nop
+00402ce4: lw        $v0, 0x28($fp)
+00402ce8: nop
+00402cec: bnez      $v0, 0x402dfc
+00402cf0: nop
+00402cf4: lui       $v0, 0x40
+00402cf8: addiu     $a0, $v0, 0x505c
+00402cfc: lw        $t9, -0x7f94($gp)
+00402d00: nop
+00402d04: jalr      $t9
+00402d08: nop
+00402d0c: lw        $gp, 0x18($fp)
+00402d10: lui       $v0, 0x40
+00402d14: addiu     $a0, $v0, 0x5070
+00402d18: lw        $t9, -0x7f20($gp)
+00402d1c: nop
+00402d20: jalr      $t9
+00402d24: nop
+00402d28: lw        $gp, 0x18($fp)
+00402d2c: b         0x402dfc
+00402d30: nop
+00402d34: lw        $v1, 0x24($fp)
+00402d38: addiu     $v0, $zero, 1
+00402d3c: bne       $v1, $v0, 0x402df0
+00402d40: nop
+00402d44: jal       0x401ffc
+00402d48: nop
+00402d4c: lw        $gp, 0x18($fp)
+00402d50: lui       $v0, 0x40
+00402d54: addiu     $a0, $v0, 0x4cfc
+00402d58: lui       $a1, 1
+00402d5c: addiu     $a2, $zero, 0x8a2
+00402d60: addiu     $a3, $zero, 2
+00402d64: jal       0x401028
+00402d68: nop
+00402d6c: lw        $gp, 0x18($fp)
+00402d70: sw        $v0, 0xb0($fp)
+00402d74: lw        $v0, 0xb0($fp)
+00402d78: nop
+00402d7c: bgez      $v0, 0x402d94
+00402d80: nop
+00402d84: lw        $v1, 0xb0($fp)
+00402d88: nop
+00402d8c: addiu     $v1, $v1, 3
+00402d90: sw        $v1, 0xb0($fp)
+00402d94: lw        $v1, 0xb0($fp)
+00402d98: nop
+00402d9c: sra       $v0, $v1, 2
+00402da0: sw        $v0, 0x20($fp)
+00402da4: addiu     $v0, $fp, 0x40
+00402da8: move      $a0, $v0
+00402dac: lui       $v0, 0x40
+00402db0: addiu     $a1, $v0, 0x507c
+00402db4: lw        $a2, 0x20($fp)
+00402db8: lw        $t9, -0x7f74($gp)
+00402dbc: nop
+00402dc0: jalr      $t9
+00402dc4: nop
+00402dc8: lw        $gp, 0x18($fp)
+00402dcc: addiu     $v0, $fp, 0x40
+00402dd0: move      $a0, $v0
+00402dd4: lw        $t9, -0x7f20($gp)
+00402dd8: nop
+00402ddc: jalr      $t9
+00402de0: nop
+00402de4: lw        $gp, 0x18($fp)
+00402de8: b         0x402dfc
+00402dec: nop
+00402df0: jal       0x402870
+00402df4: nop
+00402df8: lw        $gp, 0x18($fp)
+00402dfc: sw        $zero, 0xa8($fp)
+00402e00: lw        $v0, 0xa8($fp)
+00402e04: move      $sp, $fp
+00402e08: lw        $ra, 0xbc($sp)
+00402e0c: lw        $fp, 0xb8($sp)
+00402e10: addiu     $sp, $sp, 0xc0
+00402e14: jr        $ra
+00402e18: nop
+
+## printable .rodata strings
+0x00404cb8: /tmp/dsd_temp.bin
+0x00404cd0: rm -f %s
+0x00404cdc: /tmp/dsd_temp2.bin
+0x00404cf0: cp %s %s
+0x00404cfc: /tmp/dsd.bin
+0x00404d0c: rm -rf %s %s
+0x00404d1c: cat %s > %s
+0x00404d28: /dev/mtd5
+0x00404d34: Current setting:
+0x00404de0: Adjust complete
+0x00404df0: No change is needed
+0x00404e14: set value failed
+0x00404e58: Following commands are available:
+0x00404e7c:         -g                      get config value
+0x00404eb0:         -h                      print help message
+0x00404ee4:         -s <arguments>          set config value
+0x00404f18:         -r                      reboot after successful command
+0x00404f58: Example 1: To adjust power to 20 dbm and reboot afterwards
+0x00404f94:          adjust_power -r -s 20
+0x00404fb4: Example 2: To show current config
+0x00404ff4: ghrs:
+0x00404ffc: Adjusting transmit power..
+0x00405044: Result: Adjust Failed !
+0x0040505c: Prepare to reboot..
+0x00405070: reboot 2
+0x0040507c: cmscfg -s -nwimax_current_max_tx_power -v%d
