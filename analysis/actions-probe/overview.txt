@@ -1,0 +1,8 @@
+U7 summary_exit=0
+U7 extract_exit=2
+U7 listed_files=374
+U9 summary_exit=0
+U9 extract_exit=2
+U9 listed_files=374
+rootfs_archive_bytes=20074721
+c305a0aa0657207274ed2425d3b7fedc38c097b6c844e6ad5ca78d0da297b72e  probe/rootfs.tar.gz

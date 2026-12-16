@@ -1,0 +1,4 @@
+U7.bin + 0x23c856: /boot/uImageNP 1529275 bytes; kernel 3466708 bytes; Linux version 2.6.29.4 (root@Rdd3-Compiler2) (gcc version 4.3.2 (GCC) ) #199 PREEMPT Fri Jun 7 10:28:22 CST 2013
+U7.bin + 0x3b1e11: /boot/uImageWP 1450000 bytes; kernel 3287472 bytes; Linux version 2.6.29.4 (root@Rdd3-Compiler2) (gcc version 4.3.2 (GCC) ) #200 PREEMPT Fri Jun 7 10:23:16 CST 2013
+U9.bin + 0x23c3d2: /boot/uImageNP 1529275 bytes; kernel 3466708 bytes; Linux version 2.6.29.4 (root@rdd2-desktop) (gcc version 4.3.2 (GCC) ) #199 PREEMPT Fri Nov 18 17:09:37 CST 2011
+U9.bin + 0x3b198d: /boot/uImageWP 1449999 bytes; kernel 3287472 bytes; Linux version 2.6.29.4 (root@rdd2-desktop) (gcc version 4.3.2 (GCC) ) #200 PREEMPT Fri Nov 18 17:04:56 CST 2011

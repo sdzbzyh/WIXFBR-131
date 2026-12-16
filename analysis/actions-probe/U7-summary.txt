@@ -1,0 +1,16 @@
+Found a valid SQUASHFS 4:0 superblock on U7.bin.
+Creation or last append time Fri Jun  7 02:34:30 2013
+Filesystem size 8724885 bytes (8520.40 Kbytes / 8.32 Mbytes)
+Compression lzma
+Block size 131072
+Filesystem is exportable via NFS
+Inodes are compressed
+Data is compressed
+Uids/Gids (Id table) are compressed
+Fragments are not stored
+Xattrs are compressed
+Duplicates are removed
+Number of fragments 0
+Number of inodes 795
+Number of ids 1
+Number of xattr ids 0
