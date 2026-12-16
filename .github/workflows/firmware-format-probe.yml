@@ -6,6 +6,7 @@ on:
       - arena/c11ac337-wixfbr-131
     paths-ignore:
       - analysis/actions-probe/**
+      - analysis/rootfs/**
   workflow_dispatch:
 
 permissions:
@@ -54,19 +55,22 @@ jobs:
             base="${image%.bin}"
             sudo unsquashfs -s "$image" >"probe/logs/${base}-summary.txt" 2>&1
             echo "$?" >"probe/logs/${base}-summary.exit"
-            sudo unsquashfs -no-progress -no-xattrs -d "probe/extracted/${base}" "$image" \
+            sudo unsquashfs -no-progress -d "probe/extracted/${base}" "$image" \
               >"probe/logs/${base}-extract.txt" 2>&1
             echo "$?" >"probe/logs/${base}-extract.exit"
             sudo find "probe/extracted/${base}" -maxdepth 3 -type f -printf '%P %s bytes\n' \
               >"probe/logs/${base}-files.txt" 2>&1
           done
-          sudo chown -R "$(id -u):$(id -g)" probe/extracted
-          sudo chmod -R u+rwX probe/extracted
+          mkdir -p analysis/rootfs
           if [ -d probe/extracted/U7 ] && [ -d probe/extracted/U9 ]; then
             for base in U7 U9; do
               sudo find "probe/extracted/${base}" -type f -printf '%s\n' \
                 | awk -v name="$base" '{bytes += $1; files += 1} END {printf "%s regular_files=%d regular_file_bytes=%d\n", name, files, bytes}' \
                 >> probe/logs/tree-stats.txt
+              sudo tar --numeric-owner --same-owner --xattrs --acls -czf \
+                "analysis/rootfs/${base}-rootfs.tar.gz" -C "probe/extracted/${base}" .
+              sudo chown "$(id -u):$(id -g)" "analysis/rootfs/${base}-rootfs.tar.gz"
+              chmod u+rw "analysis/rootfs/${base}-rootfs.tar.gz"
             done
           fi
           python3 analysis/extract_uimages.py > probe/logs/uimage-carve.txt 2>&1
@@ -102,7 +106,7 @@ jobs:
           } > analysis/actions-probe/overview.txt
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add analysis/actions-probe/
+          git add analysis/actions-probe/ analysis/rootfs/
           if ! git diff --cached --quiet; then
             git commit -m "Record Actions firmware format probe results"
             git push origin "HEAD:${GITHUB_REF_NAME}"
