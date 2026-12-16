@@ -1,6 +1,9 @@
 name: Firmware format compatibility probe
 
 on:
+  push:
+    branches:
+      - arena/c11ac337-wixfbr-131
   workflow_dispatch:
 
 permissions:
