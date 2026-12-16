@@ -1,41 +1,3 @@
-create_inode: could not create character device probe/extracted/U9/dev/console, because you're not superuser!
-create_inode: could not create character device probe/extracted/U9/dev/kmem, because you're not superuser!
-create_inode: could not create block device probe/extracted/U9/dev/loop0, because you're not superuser!
-create_inode: could not create block device probe/extracted/U9/dev/loop1, because you're not superuser!
-create_inode: could not create character device probe/extracted/U9/dev/mem, because you're not superuser!
-create_inode: could not create character device probe/extracted/U9/dev/net/tun, because you're not superuser!
-create_inode: could not create character device probe/extracted/U9/dev/null, because you're not superuser!
-create_inode: could not create character device probe/extracted/U9/dev/psaux, because you're not superuser!
-create_inode: could not create character device probe/extracted/U9/dev/ptmx, because you're not superuser!
-create_inode: could not create character device probe/extracted/U9/dev/pts/0, because you're not superuser!
-create_inode: could not create character device probe/extracted/U9/dev/pts/1, because you're not superuser!
-create_inode: could not create character device probe/extracted/U9/dev/pts/2, because you're not superuser!
-create_inode: could not create character device probe/extracted/U9/dev/pts/3, because you're not superuser!
-create_inode: could not create character device probe/extracted/U9/dev/pts/4, because you're not superuser!
-create_inode: could not create character device probe/extracted/U9/dev/pts/5, because you're not superuser!
-create_inode: could not create character device probe/extracted/U9/dev/pts/6, because you're not superuser!
-create_inode: could not create character device probe/extracted/U9/dev/ptyp0, because you're not superuser!
-create_inode: could not create character device probe/extracted/U9/dev/ptyp1, because you're not superuser!
-create_inode: could not create character device probe/extracted/U9/dev/ptyp2, because you're not superuser!
-create_inode: could not create character device probe/extracted/U9/dev/ptyp3, because you're not superuser!
-create_inode: could not create character device probe/extracted/U9/dev/ptyp4, because you're not superuser!
-create_inode: could not create character device probe/extracted/U9/dev/ptyp5, because you're not superuser!
-create_inode: could not create character device probe/extracted/U9/dev/ptyp6, because you're not superuser!
-create_inode: could not create character device probe/extracted/U9/dev/ptyp7, because you're not superuser!
-create_inode: could not create character device probe/extracted/U9/dev/ptyp8, because you're not superuser!
-create_inode: could not create character device probe/extracted/U9/dev/ptyp9, because you're not superuser!
-create_inode: could not create block device probe/extracted/U9/dev/ram, because you're not superuser!
-create_inode: could not create block device probe/extracted/U9/dev/ram0, because you're not superuser!
-create_inode: could not create block device probe/extracted/U9/dev/ram1, because you're not superuser!
-create_inode: could not create block device probe/extracted/U9/dev/ram2, because you're not superuser!
-create_inode: could not create block device probe/extracted/U9/dev/ram3, because you're not superuser!
-create_inode: could not create character device probe/extracted/U9/dev/random, because you're not superuser!
-create_inode: could not create character device probe/extracted/U9/dev/rtc, because you're not superuser!
-create_inode: could not create character device probe/extracted/U9/dev/tty, because you're not superuser!
-create_inode: could not create character device probe/extracted/U9/dev/tty0, because you're not superuser!
-create_inode: could not create character device probe/extracted/U9/dev/ttyS0, because you're not superuser!
-create_inode: could not create character device probe/extracted/U9/dev/urandom, because you're not superuser!
-create_inode: could not create character device probe/extracted/U9/dev/zero, because you're not superuser!
 Parallel unsquashfs: Using 4 processors
 719 inodes (657 blocks) to write
 
@@ -43,7 +5,7 @@ Parallel unsquashfs: Using 4 processors
 created 524 files
 created 74 directories
 created 157 symlinks
-created 0 devices
+created 38 devices
 created 0 fifos
 created 0 sockets
 created 0 hardlinks
