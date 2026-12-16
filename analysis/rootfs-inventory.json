@@ -1,7 +1,7 @@
 {
   "U7": {
     "archive": "U7-rootfs.tar.gz",
-    "archive_sha256": "57d44232f8953f1a330c84c881edd0a04f8c9f7d77a8ef48a43c6f3fecff15ee",
+    "archive_sha256": "951f9ca861d13d1b3192bed08c5ed383bd99ac20e33c8ee9e1102e12a9539abc",
     "counts": {
       "block-device": 7,
       "char-device": 31,
@@ -9209,7 +9209,7 @@
   },
   "U9": {
     "archive": "U9-rootfs.tar.gz",
-    "archive_sha256": "8bc2a053dd00af3603285d68701777e23449cf33b364cc1bf13903a4e04395bc",
+    "archive_sha256": "bf503bf915185cd642f291fb34c53b0c3c067711323f7ccc9396cf2fd3509681",
     "counts": {
       "block-device": 7,
       "char-device": 31,
