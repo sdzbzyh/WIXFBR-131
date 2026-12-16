@@ -120,7 +120,7 @@ def main() -> None:
         "comparison": comparison,
     }
     out = ROOT / "analysis" / "rootfs-inventory.json"
-    out.write_text(json.dumps(output, indent=2) + "\n")
+    out.write_text(json.dumps(output, indent=2, sort_keys=True) + "\n")
     print(f"Wrote {out.relative_to(ROOT)}")
     for name, report in reports.items():
         elf = [e for e in report["entries"].values() if e.get("kind") == "ELF"]
