@@ -1,0 +1,271 @@
+{
+  "scope": "all four nested OpenWMX JFFS2 filesystems parsed and compared; no execution",
+  "tool": "jefferson 0.4.8",
+  "canonical_tree": "analysis/nested/openwmx",
+  "all_four_tree_hashes_match": true,
+  "tree_sha256": "fc438d41855939590c4e55ee90a5528995f09880437205b8657c435a22c5f036",
+  "source_images": [
+    {
+      "source": "U7-rootfs.tar.gz:boot/openwmx_Ulysses_SPANISH.jffs2",
+      "size": 1310720,
+      "sha256": "6ee75204ee618fcc31de50db5dd545b90bf4738c3d3411bb9efe5dd7f57abf22",
+      "extracted_tree_sha256": "fc438d41855939590c4e55ee90a5528995f09880437205b8657c435a22c5f036",
+      "entry_count": 32,
+      "log_tail": [
+        "writing S_ISREG oma/conf/flag_bootstraped",
+        "writing S_ISREG oma/conf/log.conf",
+        "writing S_ISREG oma/conf/oma.conf",
+        "writing S_ISREG oma/conf/oma.db",
+        "writing S_ISREG oma/conf/oma_large_obj_file",
+        "writing S_ISREG oma/conf/server_nonce",
+        "writing S_ISREG oma/conf/upconf.txt",
+        "writing S_ISREG oma/conf/upsyslog.txt"
+      ]
+    },
+    {
+      "source": "U7-rootfs.tar.gz:boot/openwmx_Ulysses_MXIC.jffs2",
+      "size": 1310720,
+      "sha256": "cbc45fba1fb4de8bd65acc37d675864a906924f60dd8ad3598a6d55a907a0e9a",
+      "extracted_tree_sha256": "fc438d41855939590c4e55ee90a5528995f09880437205b8657c435a22c5f036",
+      "entry_count": 32,
+      "log_tail": [
+        "writing S_ISREG oma/conf/flag_bootstraped",
+        "writing S_ISREG oma/conf/log.conf",
+        "writing S_ISREG oma/conf/oma.conf",
+        "writing S_ISREG oma/conf/oma.db",
+        "writing S_ISREG oma/conf/oma_large_obj_file",
+        "writing S_ISREG oma/conf/server_nonce",
+        "writing S_ISREG oma/conf/upconf.txt",
+        "writing S_ISREG oma/conf/upsyslog.txt"
+      ]
+    },
+    {
+      "source": "U9-rootfs.tar.gz:boot/openwmx_Ulysses_SPANISH.jffs2",
+      "size": 1310720,
+      "sha256": "5653c1219ef29a2a0c115f0e40201f623c912ab1c0c2090db8429825b66ceb39",
+      "extracted_tree_sha256": "fc438d41855939590c4e55ee90a5528995f09880437205b8657c435a22c5f036",
+      "entry_count": 32,
+      "log_tail": [
+        "writing S_ISREG oma/conf/flag_bootstraped",
+        "writing S_ISREG oma/conf/log.conf",
+        "writing S_ISREG oma/conf/oma.conf",
+        "writing S_ISREG oma/conf/oma.db",
+        "writing S_ISREG oma/conf/oma_large_obj_file",
+        "writing S_ISREG oma/conf/server_nonce",
+        "writing S_ISREG oma/conf/upconf.txt",
+        "writing S_ISREG oma/conf/upsyslog.txt"
+      ]
+    },
+    {
+      "source": "U9-rootfs.tar.gz:boot/openwmx_Ulysses_MXIC.jffs2",
+      "size": 1310720,
+      "sha256": "3942b1c4ad3b4e9a312f04499de743eb0ab52b9224ca9aa7240595f9f565e82d",
+      "extracted_tree_sha256": "fc438d41855939590c4e55ee90a5528995f09880437205b8657c435a22c5f036",
+      "entry_count": 32,
+      "log_tail": [
+        "writing S_ISREG oma/conf/flag_bootstraped",
+        "writing S_ISREG oma/conf/log.conf",
+        "writing S_ISREG oma/conf/oma.conf",
+        "writing S_ISREG oma/conf/oma.db",
+        "writing S_ISREG oma/conf/oma_large_obj_file",
+        "writing S_ISREG oma/conf/server_nonce",
+        "writing S_ISREG oma/conf/upconf.txt",
+        "writing S_ISREG oma/conf/upsyslog.txt"
+      ]
+    }
+  ],
+  "canonical_entries": [
+    {
+      "path": "bin",
+      "mode": "0755",
+      "type": "directory"
+    },
+    {
+      "path": "cert",
+      "mode": "0755",
+      "type": "directory"
+    },
+    {
+      "path": "cert/CA",
+      "mode": "0755",
+      "type": "directory"
+    },
+    {
+      "path": "cert/CA/443b9c9f.0",
+      "mode": "0777",
+      "type": "symlink",
+      "target": "../factory/wimax_server_root_ca1.pem"
+    },
+    {
+      "path": "cert/CA/4ef3ec0e.0",
+      "mode": "0777",
+      "type": "symlink",
+      "target": "../factory/wimax_server_root_ca2.pem"
+    },
+    {
+      "path": "cert/CA/51023c8f.0",
+      "mode": "0777",
+      "type": "symlink",
+      "target": "../factory/wimax_server_root.pem"
+    },
+    {
+      "path": "cert/CA/e1c07118.0",
+      "mode": "0777",
+      "type": "symlink",
+      "target": "../factory/wimax_server_root_ca3.pem"
+    },
+    {
+      "path": "cert/factory",
+      "mode": "0755",
+      "type": "directory"
+    },
+    {
+      "path": "cert/factory/wimax_server_root.pem",
+      "mode": "0644",
+      "type": "file",
+      "size": 1241,
+      "sha256": "3f65f699cd25f6547bec1ef352ea5100d35a23fa01a45776d5d0563537b7702f"
+    },
+    {
+      "path": "cert/factory/wimax_server_root_ca1.pem",
+      "mode": "0644",
+      "type": "file",
+      "size": 940,
+      "sha256": "9e77065e0f1266fb4b55c0e098ae5bf49fb919ec96d07fa03c34df739b8b347d"
+    },
+    {
+      "path": "cert/factory/wimax_server_root_ca2.pem",
+      "mode": "0644",
+      "type": "file",
+      "size": 1294,
+      "sha256": "f114976dbabfd4616ad71e2c5b3a09a09fd7b3f12fac63ef64cfc7d70eba351c"
+    },
+    {
+      "path": "cert/factory/wimax_server_root_ca3.pem",
+      "mode": "0644",
+      "type": "file",
+      "size": 1294,
+      "sha256": "fa0d9a640ef4935c0b8761f2624eaaac3208d4a61f770544638b305f49526e2f"
+    },
+    {
+      "path": "cert/isp",
+      "mode": "0755",
+      "type": "directory"
+    },
+    {
+      "path": "cert/user",
+      "mode": "0755",
+      "type": "directory"
+    },
+    {
+      "path": "conf",
+      "mode": "0755",
+      "type": "directory"
+    },
+    {
+      "path": "conf/app",
+      "mode": "0755",
+      "type": "directory"
+    },
+    {
+      "path": "conf/user",
+      "mode": "0755",
+      "type": "directory"
+    },
+    {
+      "path": "oma",
+      "mode": "0755",
+      "type": "directory"
+    },
+    {
+      "path": "oma/conf",
+      "mode": "0755",
+      "type": "directory"
+    },
+    {
+      "path": "oma/conf/.transaction",
+      "mode": "0644",
+      "type": "file",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "oma/conf/client_nonce",
+      "mode": "0644",
+      "type": "file",
+      "size": 12,
+      "sha256": "529720cda967c03f6f732e4fabff411a057c47e2562052292ccb80c9a4591157"
+    },
+    {
+      "path": "oma/conf/flag_bootstraped",
+      "mode": "0644",
+      "type": "file",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "oma/conf/log.conf",
+      "mode": "0644",
+      "type": "file",
+      "size": 87,
+      "sha256": "f132603f171924d59557c82d84a6d0f63e3b92cf2d73d6fb383cf04b29125fdf"
+    },
+    {
+      "path": "oma/conf/oma.conf",
+      "mode": "0644",
+      "type": "file",
+      "size": 259,
+      "sha256": "644088b82771951c1ab390b5b3075122b8bc4c60e284dcf88c5590fad9a192d1"
+    },
+    {
+      "path": "oma/conf/oma.db",
+      "mode": "0644",
+      "type": "file",
+      "size": 19456,
+      "sha256": "5d90ac549da0ac955a84988373803fa7abd056f7959baacddf5f5553a53bf276"
+    },
+    {
+      "path": "oma/conf/oma_large_obj_file",
+      "mode": "0644",
+      "type": "file",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "oma/conf/server_nonce",
+      "mode": "0644",
+      "type": "file",
+      "size": 4,
+      "sha256": "557f5337d3e677163ab18acb9b41e0d29e9aa83fd90943ff6ad3baaa90bb51a5"
+    },
+    {
+      "path": "oma/conf/upconf.txt",
+      "mode": "0644",
+      "type": "file",
+      "size": 11,
+      "sha256": "6832b219c72db371a1e1e01913981ec6e1bb07ed3a4833fc34e9cb7b81cd4a93"
+    },
+    {
+      "path": "oma/conf/upsyslog.txt",
+      "mode": "0644",
+      "type": "file",
+      "size": 16,
+      "sha256": "150d86064b784e1395a0574a5dfdd9382e794420da40e63a350be5d0a5ebf462"
+    },
+    {
+      "path": "oma/default",
+      "mode": "0755",
+      "type": "directory"
+    },
+    {
+      "path": "oma/dynamic",
+      "mode": "0755",
+      "type": "directory"
+    },
+    {
+      "path": "voip",
+      "mode": "0755",
+      "type": "directory"
+    }
+  ]
+}

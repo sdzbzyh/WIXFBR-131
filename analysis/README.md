@@ -47,6 +47,33 @@ tar -xzf analysis/rootfs/U9-rootfs.tar.gz -C /tmp/U9-rootfs
 
 `/boot/macxvi350.bin` 在 U7 和 U9 中均为 2,125,688 字节，SHA-256 相同：`8bf6fd1a2db30adbe097fc7a335a0d807a2c664ab61bec851beaed412386af3a`。它不以 ELF magic 开头，前几条字节按大端 MIPS 指令可解为 `lui`、`ori`、`lw`、`addiu`、`sw`，与启动日志“加载到 `0xBFC00000` 并启动 WiMax Processor”相符；尚未做完整反汇编。
 
+## 完整 rootfs 文件级清单与 U7/U9 差异
+
+`analysis/inventory_rootfs.py` 对已归档的两个完整 rootfs 执行只读清点：记录 tar 成员的类型、权限、UID/GID、大小、哈希，以及识别出的 ELF 架构。`analysis/rootfs-inventory.json` 保存逐路径结果和比较。两版本有 **763 个路径在类型/权限/内容（或符号链接目标）上相同、30 个已存在路径内容或大小不同、U7 独有 2 个路径、U9 独有 0 个路径**。两个 U7 独有项是模块目录中的 `modules.devname`、`modules.softdep` 空文件。
+
+30 个变化路径包括 BusyBox、lighttpd、OMA、WiMAX 管理程序和状态工具、两份内核 uImage、RT3052 iNIC 模块、Beceem/BCS 驱动、部分 Web 服务器模块及配置。U7/U9 的嵌套 OpenWMX JFFS2 镜像各有不同的原始 SHA-256；但下面解析后四个 JFFS2 文件系统的路径、类型、权限、链接目标和文件内容完全一致。因此版本差异主要是发行版层的二进制/配置构建差异，不能把文件系统的字节级不同误判为 Spanish/MXIC 配置不同。
+
+## ELF、工具链与内核模块清单
+
+`analysis/analyze_binaries.py` 使用 pyelftools 解析归档中的 ELF，不运行其中的程序。报告 `analysis/elf-inventory.json` 对每个 ELF 保存哈希、类别、端序、类型、MIPS flags、入口、动态库依赖/解释器、模块 `.modinfo`、关键节区和已定义符号名。U7、U9 各发现 **152 个 ELF：67 个 ET_EXEC、59 个 ET_DYN、26 个 ET_REL**；全部为 **32 位大端 MIPS**，动态程序使用 `/lib/ld-uClibc.so.0`，内核模块 `vermagic` 均指向 **Linux 2.6.29.4、MIPS32_R2、32BIT**。抽样确认 MIPS ABI 为 o32、soft-float。
+
+与移植相关的显著闭源/厂商模块包括 `drxvi314_{np,wp}.ko`（Beceem WiMAX 控制/基带侧）、`veosm_{np,wp}.ko`（模块元数据自述为 BCS5350 共享内存虚拟以太网）、`bcm_gdma.ko`、`bcmlan.ko`、`led_gpio.ko`、`watchdog.ko`、`rwmem.ko`、`mirrorDrv.ko`、`si3217x.ko`。还存在 Ralink RT3052 iNIC 模块和其 Wi-Fi 固件。内核模块均按旧 2.6.29.4 ABI 构建，不能直接装入主线 OpenWrt；其硬件操作和共享内存协议需要结合反汇编/设备树/实机资料重建，或由现代驱动替代。`led_gpio.ko` 与 `si3217x.ko` 的元数据标注 `All rights reserved`，不能假定其源码可再发布或移植。
+
+## 嵌套 OpenWMX JFFS2（U7/U9 × SPANISH/MXIC）
+
+每个 SquashFS rootfs 含两个 1,310,720 字节的大端 JFFS2 镜像：`boot/openwmx_Ulysses_SPANISH.jffs2` 与 `boot/openwmx_Ulysses_MXIC.jffs2`。用 `jefferson 0.4.8` 对四份镜像全部静态提取成功，每份包含 32 个文件系统成员（包括空目录）；四份提取树的完整树哈希均为 `fc438d41855939590c4e55ee90a5528995f09880437205b8657c435a22c5f036`。树内容已去重保存一次于 `analysis/nested/openwmx/`，每个输入镜像的原始 SHA-256 和提取成员逐项清单见 `analysis/nested/openwmx-manifest.json`。
+
+四份镜像哈希：
+
+| Rootfs / JFFS2 | SHA-256 |
+|---|---|
+| U7 SPANISH | `6ee75204ee618fcc31de50db5dd545b90bf4738c3d3411bb9efe5dd7f57abf22` |
+| U7 MXIC | `cbc45fba1fb4de8bd65acc37d675864a906924f60dd8ad3598a6d55a907a0e9a` |
+| U9 SPANISH | `5653c1219ef29a2a0c115f0e40201f623c912ab1c0c2090db8429825b66ceb39` |
+| U9 MXIC | `3942b1c4ad3b4e9a312f04499de743eb0ab52b9224ca9aa7240595f9f565e82d` |
+
+尽管输入 JFFS2 字节流不同，四者提取后的内容完全一致：包括 `cert/factory/` 的四个 WiMAX 信任根证书和 `oma/conf/` 配置/状态数据库；Spanish/MXIC 这两个标签在已提取文件树中没有呈现差别。空目录还包括 `bin`、`conf`、`oma`、`voip` 等。仓库保存一次去重后的提取树，而非重复四份相同文件；原始四份镜像则保留在完整 U7/U9 rootfs tar 中。
+
 ## Actions 记录与文件清单
 
 - `.github/workflows/firmware-format-probe.yml`：安装并运行标准 `unsquashfs 4.7.5`，以 root 解包；提交完整 tar.gz 文件树与诊断日志，不另外上传 rootfs artifact。
@@ -57,12 +84,18 @@ tar -xzf analysis/rootfs/U9-rootfs.tar.gz -C /tmp/U9-rootfs
 
 ## 可复现
 
+在仓库根目录执行。前三个脚本只用 Python 标准库；后续分析依赖固定版本的 Python 包：
+
 ```sh
 python3 analysis/inspect_images.py
 python3 analysis/inspect_images.py --json
 python3 analysis/extract_uimages.py
+python3 -m pip install -r analysis/requirements-analysis.txt
+python3 analysis/inventory_rootfs.py
+python3 analysis/analyze_binaries.py
+python3 analysis/extract_jffs2.py
 ```
 
-Python 脚本只依赖标准库。完整 SquashFS 提取用 Actions workflow 完成；没有在本地执行固件内程序或模拟设备。
+这些脚本处理归档/镜像中的数据，不执行任何固件二进制或模块。完整 SquashFS 提取用 Actions workflow 完成；没有启动模拟器或加载固件模块。
 
 第三方固件可行性评估见 [`third-party-firmware-assessment.md`](third-party-firmware-assessment.md)。
