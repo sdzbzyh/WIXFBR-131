@@ -28,7 +28,7 @@ def get_binary(archive_path: Path) -> bytes:
                 if stream is None:
                     break
                 return stream.read()
-    raise FileNotFoundError(f"{BINARY} not found in {ARCHIVE}")
+    raise FileNotFoundError(f"{BINARY} not found in {archive_path}")
 
 
 def main() -> None:
