@@ -1,0 +1,3367 @@
+# Static MIPS32 big-endian ET_REL disassembly: RT3052 iNIC driver
+# U7/U9 full module binaries differ, so selected function bodies and relocations are compared individually.
+# Neither module was executed or loaded.
+# U7 module SHA-256: ca0cb237f6a2cd5efd116dc28d6bf4b70ee7adb702f02072995396cb1bf8b184
+# U9 module SHA-256: 2f896318791f632a192e7724ee76a2058a353a0b747ea2b8fe2e3bf4b3698e52
+# Relocation comments show unresolved external/local references; this is not decompiled source.
+
+## _upload_firmware — U7/U9 identical; .text._upload_firmware, 1000 bytes, SHA-256 ccdf140cee71470a01750ec44c92039967a5c7fe83246c5b53f3b6d5e8d336e2
+00000000: addiu     $sp, $sp, -0x478
+00000004: sw        $s4, 0x460($sp)
+00000008: sw        $s0, 0x450($sp)
+0000000c: sw        $ra, 0x474($sp)
+00000010: sw        $fp, 0x470($sp)
+00000014: sw        $s7, 0x46c($sp)
+00000018: sw        $s6, 0x468($sp)
+0000001c: sw        $s5, 0x464($sp)
+00000020: sw        $s3, 0x45c($sp)
+00000024: sw        $s2, 0x458($sp)
+00000028: sw        $s1, 0x454($sp)
+0000002c: addiu     $s0, $a0, 0x2e0c
+00000030: move      $s4, $a0
+00000034: beqz      $s0, 0x178
+00000038: lw        $a0, 0x2f0c($a0)
+0000003c: beqz      $a0, 0x178
+00000040: addiu     $s5, $sp, 0x50
+00000044: lw        $v0, 0x10($a0)
+00000048: lw        $v1, 8($v0)
+0000004c: move      $a1, $s5
+00000050: addiu     $a2, $zero, 0x400
+00000054: jalr      $v1
+00000058: addiu     $a3, $a0, 0x20
+0000005c: blez      $v0, 0x26c
+00000060: move      $s3, $v0
+00000064: lw        $a0, 0x2f14($s4)
+00000068: lui       $v1, 0    # R_MIPS_HI16 crc32
+0000006c: move      $a1, $s5
+00000070: addiu     $v1, $v1, 0    # R_MIPS_LO16 crc32
+00000074: jalr      $v1
+00000078: move      $a2, $v0
+0000007c: sltiu     $a0, $s3, 0x28
+00000080: bnez      $a0, 0x1a8
+00000084: sw        $v0, 0x2f14($s4)
+00000088: addiu     $v0, $s3, -0x28
+0000008c: slti      $v1, $s3, 0x400
+00000090: bnez      $v1, 0x210
+00000094: addu      $s1, $s5, $v0
+00000098: lui       $v0, 0    # R_MIPS_HI16 memcpy
+0000009c: addiu     $s2, $v0, 0    # R_MIPS_LO16 memcpy
+000000a0: addiu     $a2, $zero, 0x28
+000000a4: addiu     $a0, $s4, 0x2f40
+000000a8: jalr      $s2
+000000ac: move      $a1, $s1
+000000b0: lui       $v0, 0    # R_MIPS_HI16 ReadCrcHeader
+000000b4: move      $a1, $s1
+000000b8: addiu     $v0, $v0, 0    # R_MIPS_LO16 ReadCrcHeader
+000000bc: jalr      $v0
+000000c0: addiu     $a0, $s4, 0x2f18
+000000c4: addiu     $a0, $s4, 0x3628
+000000c8: move      $a1, $s5
+000000cc: jalr      $s2
+000000d0: move      $a2, $s3
+000000d4: addiu     $a0, $s4, 0x1e4
+000000d8: move      $a1, $s5
+000000dc: jalr      $s2
+000000e0: move      $a2, $s3
+000000e4: lw        $v1, 0x2f10($s4)
+000000e8: lw        $a0, 0x1c8($s4)
+000000ec: sw        $v1, 0x1d4($s4)
+000000f0: addiu     $v0, $zero, 3
+000000f4: addiu     $v1, $zero, 0xa
+000000f8: sw        $v0, 0x1d8($s4)
+000000fc: sw        $v1, 0x1e0($s4)
+00000100: beqz      $a0, 0x1e8
+00000104: sw        $s3, 0x1dc($s4)
+00000108: addiu     $s0, $s4, 0x1bc
+0000010c: lui       $v0, 0    # R_MIPS_HI16 jiffies
+00000110: lw        $a1, ($v0)    # R_MIPS_LO16 jiffies
+00000114: lui       $v1, 0    # R_MIPS_HI16 mod_timer
+00000118: addiu     $v1, $v1, 0    # R_MIPS_LO16 mod_timer
+0000011c: move      $a0, $s0
+00000120: jalr      $v1
+00000124: addiu     $a1, $a1, 0x3e8
+00000128: lhu       $t0, 0x2f12($s4)
+0000012c: lui       $v0, 0    # R_MIPS_HI16 SendRaCfgCommand
+00000130: move      $a0, $s4
+00000134: addiu     $v0, $v0, 0    # R_MIPS_LO16 SendRaCfgCommand
+00000138: addiu     $a1, $zero, 1
+0000013c: addiu     $a2, $zero, 3
+00000140: andi      $a3, $s3, 0xffff
+00000144: sw        $t0, 0x10($sp)
+00000148: sw        $s5, 0x20($sp)
+0000014c: sw        $zero, 0x14($sp)
+00000150: sw        $zero, 0x18($sp)
+00000154: jalr      $v0
+00000158: sw        $zero, 0x1c($sp)
+0000015c: lw        $v1, 0x2f10($s4)
+00000160: lui       $a0, 0    # R_MIPS_HI16 <section>
+00000164: addiu     $v1, $v1, 1
+00000168: sw        $v1, 0x2f10($s4)
+0000016c: lw        $v0, 0x10($a0)    # R_MIPS_LO16 <section>
+00000170: addu      $v0, $s3, $v0
+00000174: sw        $v0, 0x10($a0)    # R_MIPS_LO16 <section>
+00000178: lw        $ra, 0x474($sp)
+0000017c: lw        $fp, 0x470($sp)
+00000180: lw        $s7, 0x46c($sp)
+00000184: lw        $s6, 0x468($sp)
+00000188: lw        $s5, 0x464($sp)
+0000018c: lw        $s4, 0x460($sp)
+00000190: lw        $s3, 0x45c($sp)
+00000194: lw        $s2, 0x458($sp)
+00000198: lw        $s1, 0x454($sp)
+0000019c: lw        $s0, 0x450($sp)
+000001a0: jr        $ra
+000001a4: addiu     $sp, $sp, 0x478
+000001a8: addiu     $s0, $zero, 0x28
+000001ac: subu      $s0, $s0, $s3
+000001b0: addiu     $s1, $sp, 0x28
+000001b4: subu      $a1, $s4, $s0
+000001b8: lui       $v0, 0    # R_MIPS_HI16 memcpy
+000001bc: move      $a0, $s1
+000001c0: move      $a2, $s0
+000001c4: addiu     $s2, $v0, 0    # R_MIPS_LO16 memcpy
+000001c8: jalr      $s2
+000001cc: addiu     $a1, $a1, 0x3a28
+000001d0: addu      $a0, $s1, $s0
+000001d4: move      $a1, $s5
+000001d8: jalr      $s2
+000001dc: move      $a2, $s3
+000001e0: j         0xa4    # R_MIPS_26 <section>
+000001e4: addiu     $a2, $zero, 0x28
+000001e8: addiu     $s0, $s4, 0x1bc
+000001ec: lui       $v0, 0    # R_MIPS_HI16 init_timer
+000001f0: addiu     $v0, $v0, 0    # R_MIPS_LO16 init_timer
+000001f4: jalr      $v0
+000001f8: move      $a0, $s0
+000001fc: lui       $v1, 0    # R_MIPS_HI16 <section>
+00000200: addiu     $v1, $v1, 0    # R_MIPS_LO16 <section>
+00000204: sw        $v1, 0x1c8($s4)
+00000208: j         0x10c    # R_MIPS_26 <section>
+0000020c: sw        $s4, 0x1cc($s4)
+00000210: lui       $v0, 0    # R_MIPS_HI16 printk
+00000214: lui       $a0, 0    # R_MIPS_HI16 $LC56
+00000218: addiu     $s6, $v0, 0    # R_MIPS_LO16 printk
+0000021c: jalr      $s6
+00000220: addiu     $a0, $a0, 0    # R_MIPS_LO16 $LC56
+00000224: lui       $v1, 0    # R_MIPS_HI16 $LC2 => '%02x '
+00000228: addiu     $fp, $v1, 0    # R_MIPS_LO16 $LC2 => '%02x '
+0000022c: move      $s2, $s1
+00000230: move      $s0, $zero
+00000234: addiu     $s7, $zero, 0x28
+00000238: lbu       $a1, ($s2)
+0000023c: move      $a0, $fp
+00000240: jalr      $s6
+00000244: addiu     $s0, $s0, 1
+00000248: bne       $s0, $s7, 0x238
+0000024c: addiu     $s2, $s2, 1
+00000250: lui       $a0, 0    # R_MIPS_HI16 $LC3
+00000254: lui       $v1, 0    # R_MIPS_HI16 printk
+00000258: addiu     $v1, $v1, 0    # R_MIPS_LO16 printk
+0000025c: jalr      $v1
+00000260: addiu     $a0, $a0, 0    # R_MIPS_LO16 $LC3
+00000264: j         0x9c    # R_MIPS_26 <section>
+00000268: lui       $v0, 0    # R_MIPS_HI16 memcpy
+0000026c: lw        $v0, 0x1c8($s4)
+00000270: beqz      $v0, 0x28c
+00000274: lui       $v1, 0    # R_MIPS_HI16 del_timer
+00000278: addiu     $v1, $v1, 0    # R_MIPS_LO16 del_timer
+0000027c: jalr      $v1
+00000280: addiu     $a0, $s4, 0x1bc
+00000284: sw        $zero, 0x1c8($s4)
+00000288: sw        $zero, 0x1cc($s4)
+0000028c: lui       $v0, 0x1814
+00000290: lw        $a2, 0x2f18($s4)
+00000294: ori       $v0, $v0, 0x801
+00000298: bne       $a2, $v0, 0x318
+0000029c: lui       $v1, 0    # R_MIPS_HI16 crc32
+000002a0: lw        $a0, 0x2f1c($s4)
+000002a4: addiu     $a1, $s4, 0x2f40
+000002a8: addiu     $v1, $v1, 0    # R_MIPS_LO16 crc32
+000002ac: jalr      $v1
+000002b0: addiu     $a2, $zero, 0x28
+000002b4: lw        $a1, 0x2f14($s4)
+000002b8: beq       $v0, $a1, 0x37c
+000002bc: move      $a3, $v0
+000002c0: lui       $v0, 0    # R_MIPS_HI16 <section>
+000002c4: lw        $v1, 0x10($v0)    # R_MIPS_LO16 <section>
+000002c8: lw        $a2, 0x2f1c($s4)
+000002cc: lw        $t0, 0x2f3c($s4)
+000002d0: lui       $v0, 0    # R_MIPS_HI16 printk
+000002d4: lui       $a0, 0    # R_MIPS_HI16 $LC58
+000002d8: addiu     $a0, $a0, 0    # R_MIPS_LO16 $LC58
+000002dc: addiu     $s6, $v0, 0    # R_MIPS_LO16 printk
+000002e0: sw        $v1, 0x10($sp)
+000002e4: sw        $t0, 0x14($sp)
+000002e8: jalr      $s6
+000002ec: sw        $s0, 0x18($sp)
+000002f0: lui       $a0, 0    # R_MIPS_HI16 $LC67
+000002f4: jalr      $s6
+000002f8: addiu     $a0, $a0, 0    # R_MIPS_LO16 $LC67
+000002fc: lui       $v0, 0    # R_MIPS_HI16 RaCfgCloseFile
+00000300: move      $a0, $s4
+00000304: addiu     $v0, $v0, 0    # R_MIPS_LO16 RaCfgCloseFile
+00000308: jalr      $v0
+0000030c: move      $a1, $s0
+00000310: j         0x17c    # R_MIPS_26 <section>
+00000314: lw        $ra, 0x474($sp)
+00000318: lui       $v0, 0    # R_MIPS_HI16 printk
+0000031c: lui       $a0, 0    # R_MIPS_HI16 $LC57
+00000320: addiu     $a0, $a0, 0    # R_MIPS_LO16 $LC57
+00000324: addiu     $s6, $v0, 0    # R_MIPS_LO16 printk
+00000328: jalr      $s6
+0000032c: move      $a1, $s0
+00000330: lui       $s1, 0    # R_MIPS_HI16 $LC60 => 'RT3052iNIC'
+00000334: lui       $a0, 0    # R_MIPS_HI16 $LC66
+00000338: addiu     $a1, $s1, 0    # R_MIPS_LO16 $LC60 => 'RT3052iNIC'
+0000033c: jalr      $s6
+00000340: addiu     $a0, $a0, 0    # R_MIPS_LO16 $LC66
+00000344: lui       $v0, 0    # R_MIPS_HI16 SendRaCfgCommand
+00000348: move      $a0, $s4
+0000034c: addiu     $a1, $zero, 1
+00000350: addiu     $a2, $zero, 4
+00000354: move      $a3, $zero
+00000358: sw        $zero, 0x10($sp)
+0000035c: sw        $zero, 0x14($sp)
+00000360: sw        $zero, 0x18($sp)
+00000364: sw        $zero, 0x1c($sp)
+00000368: addiu     $v0, $v0, 0    # R_MIPS_LO16 SendRaCfgCommand
+0000036c: jalr      $v0
+00000370: sw        $zero, 0x20($sp)
+00000374: j         0x2f4    # R_MIPS_26 <section>
+00000378: lui       $a0, 0    # R_MIPS_HI16 $LC67
+0000037c: lui       $s1, 0    # R_MIPS_HI16 $LC60 => 'RT3052iNIC'
+00000380: lui       $v0, 0    # R_MIPS_HI16 printk
+00000384: lui       $a0, 0    # R_MIPS_HI16 $LC59
+00000388: addiu     $s6, $v0, 0    # R_MIPS_LO16 printk
+0000038c: addiu     $a1, $s1, 0    # R_MIPS_LO16 $LC60 => 'RT3052iNIC'
+00000390: jalr      $s6
+00000394: addiu     $a0, $a0, 0    # R_MIPS_LO16 $LC59
+00000398: lui       $a0, 0    # R_MIPS_HI16 $LC61
+0000039c: jalr      $s6
+000003a0: addiu     $a0, $a0, 0    # R_MIPS_LO16 $LC61
+000003a4: lui       $a0, 0    # R_MIPS_HI16 $LC62
+000003a8: addiu     $a1, $s4, 0x2f20
+000003ac: jalr      $s6
+000003b0: addiu     $a0, $a0, 0    # R_MIPS_LO16 $LC62
+000003b4: lw        $a1, 0x2f3c($s4)
+000003b8: lui       $a0, 0    # R_MIPS_HI16 $LC63
+000003bc: jalr      $s6
+000003c0: addiu     $a0, $a0, 0    # R_MIPS_LO16 $LC63
+000003c4: lui       $a0, 0    # R_MIPS_HI16 $LC64
+000003c8: addiu     $a0, $a0, 0    # R_MIPS_LO16 $LC64
+000003cc: jalr      $s6
+000003d0: addiu     $a1, $s4, 0x2f2c
+000003d4: lui       $a0, 0    # R_MIPS_HI16 $LC65
+000003d8: jalr      $s6
+000003dc: addiu     $a0, $a0, 0    # R_MIPS_LO16 $LC65
+000003e0: j         0x338    # R_MIPS_26 <section>
+000003e4: lui       $a0, 0    # R_MIPS_HI16 $LC66
+
+## _upload_profile — U7/U9 identical; .text._upload_profile, 576 bytes, SHA-256 0ec99efbb1453d92c2dd9a949dccbfb4e7fd86a1c805a03e97254ebfde34a711
+00000000: addiu     $sp, $sp, -0x40
+00000004: sw        $s1, 0x30($sp)
+00000008: sw        $ra, 0x3c($sp)
+0000000c: sw        $s3, 0x38($sp)
+00000010: sw        $s2, 0x34($sp)
+00000014: sw        $s0, 0x2c($sp)
+00000018: lw        $s0, 0x3068($a0)
+0000001c: move      $s1, $a0
+00000020: beqz      $s0, 0x128
+00000024: lw        $s2, 0x31c4($a0)
+00000028: addiu     $s3, $a0, 0x3228
+0000002c: lui       $v1, 0    # R_MIPS_HI16 memset
+00000030: move      $a0, $s3
+00000034: move      $a1, $zero
+00000038: addiu     $v1, $v1, 0    # R_MIPS_LO16 memset
+0000003c: jalr      $v1
+00000040: addiu     $a2, $zero, 0x400
+00000044: lw        $a1, 0x10($s0)
+00000048: move      $a0, $s0
+0000004c: lw        $v1, 8($a1)
+00000050: addiu     $a3, $s0, 0x20
+00000054: addiu     $a2, $zero, 0x400
+00000058: jalr      $v1
+0000005c: move      $a1, $s3
+00000060: lui       $v1, 0    # R_MIPS_HI16 _append_extra_profile
+00000064: move      $a0, $s1
+00000068: move      $a1, $v0
+0000006c: addiu     $v1, $v1, 0    # R_MIPS_LO16 _append_extra_profile
+00000070: jalr      $v1
+00000074: move      $s0, $v0
+00000078: lbu       $a0, 0x3221($s1)
+0000007c: bnez      $a0, 0x144
+00000080: addu      $s0, $v0, $s0
+00000084: blez      $s0, 0x1a8
+00000088: lui       $a0, 0    # R_MIPS_HI16 $LC68
+0000008c: lui       $v1, 0    # R_MIPS_HI16 memcpy
+00000090: addiu     $a0, $s1, 0x1e4
+00000094: move      $a1, $s3
+00000098: addiu     $v1, $v1, 0    # R_MIPS_LO16 memcpy
+0000009c: jalr      $v1
+000000a0: move      $a2, $s0
+000000a4: lw        $a0, 0x306c($s1)
+000000a8: lw        $a1, 0x1c8($s1)
+000000ac: addiu     $v0, $zero, 2
+000000b0: addiu     $v1, $zero, 0xa
+000000b4: sw        $a0, 0x1d4($s1)
+000000b8: sw        $v0, 0x1d8($s1)
+000000bc: sw        $v1, 0x1e0($s1)
+000000c0: beqz      $a1, 0x180
+000000c4: sw        $s0, 0x1dc($s1)
+000000c8: addiu     $s2, $s1, 0x1bc
+000000cc: lui       $v0, 0    # R_MIPS_HI16 jiffies
+000000d0: lw        $a1, ($v0)    # R_MIPS_LO16 jiffies
+000000d4: lui       $v1, 0    # R_MIPS_HI16 mod_timer
+000000d8: addiu     $v1, $v1, 0    # R_MIPS_LO16 mod_timer
+000000dc: move      $a0, $s2
+000000e0: jalr      $v1
+000000e4: addiu     $a1, $a1, 0x3e8
+000000e8: lhu       $v0, 0x306e($s1)
+000000ec: andi      $a3, $s0, 0xffff
+000000f0: sw        $v0, 0x10($sp)
+000000f4: lui       $v0, 0    # R_MIPS_HI16 SendRaCfgCommand
+000000f8: move      $a0, $s1
+000000fc: addiu     $a1, $zero, 1
+00000100: addiu     $a2, $zero, 2
+00000104: sw        $s3, 0x20($sp)
+00000108: sw        $zero, 0x14($sp)
+0000010c: sw        $zero, 0x18($sp)
+00000110: addiu     $v0, $v0, 0    # R_MIPS_LO16 SendRaCfgCommand
+00000114: jalr      $v0
+00000118: sw        $zero, 0x1c($sp)
+0000011c: lw        $v1, 0x306c($s1)
+00000120: addiu     $v1, $v1, 1
+00000124: sw        $v1, 0x306c($s1)
+00000128: lw        $ra, 0x3c($sp)
+0000012c: lw        $s3, 0x38($sp)
+00000130: lw        $s2, 0x34($sp)
+00000134: lw        $s1, 0x30($sp)
+00000138: lw        $s0, 0x2c($sp)
+0000013c: jr        $ra
+00000140: addiu     $sp, $sp, 0x40
+00000144: slti      $v0, $s0, 0x400
+00000148: beqz      $v0, 0x90
+0000014c: lui       $v1, 0    # R_MIPS_HI16 memcpy
+00000150: beqz      $s2, 0x214
+00000154: addiu     $a1, $s0, 0x3228
+00000158: lw        $v0, 0x10($s2)
+0000015c: lw        $v1, 8($v0)
+00000160: addiu     $a2, $zero, 0x400
+00000164: subu      $a2, $a2, $s0
+00000168: move      $a0, $s2
+0000016c: addu      $a1, $s1, $a1
+00000170: jalr      $v1
+00000174: addiu     $a3, $s2, 0x20
+00000178: j         0x84    # R_MIPS_26 <section>
+0000017c: addu      $s0, $s0, $v0
+00000180: addiu     $s2, $s1, 0x1bc
+00000184: lui       $v0, 0    # R_MIPS_HI16 init_timer
+00000188: addiu     $v0, $v0, 0    # R_MIPS_LO16 init_timer
+0000018c: jalr      $v0
+00000190: move      $a0, $s2
+00000194: lui       $v1, 0    # R_MIPS_HI16 <section>
+00000198: addiu     $v1, $v1, 0    # R_MIPS_LO16 <section>
+0000019c: sw        $v1, 0x1c8($s1)
+000001a0: j         0xcc    # R_MIPS_26 <section>
+000001a4: sw        $s1, 0x1cc($s1)
+000001a8: lw        $a1, 0x306c($s1)
+000001ac: lui       $v1, 0    # R_MIPS_HI16 printk
+000001b0: addiu     $v1, $v1, 0    # R_MIPS_LO16 printk
+000001b4: jalr      $v1
+000001b8: addiu     $a0, $a0, 0    # R_MIPS_LO16 $LC68
+000001bc: lui       $v0, 0    # R_MIPS_HI16 RaCfgCloseFile
+000001c0: addiu     $s0, $v0, 0    # R_MIPS_LO16 RaCfgCloseFile
+000001c4: move      $a0, $s1
+000001c8: jalr      $s0
+000001cc: addiu     $a1, $s1, 0x2f68
+000001d0: lbu       $v0, 0x3221($s1)
+000001d4: bnez      $v0, 0x200
+000001d8: lui       $t9, 0    # R_MIPS_HI16 <section>
+000001dc: move      $a0, $s1
+000001e0: lw        $ra, 0x3c($sp)
+000001e4: lw        $s3, 0x38($sp)
+000001e8: lw        $s2, 0x34($sp)
+000001ec: lw        $s1, 0x30($sp)
+000001f0: lw        $s0, 0x2c($sp)
+000001f4: addiu     $t9, $t9, 0    # R_MIPS_LO16 <section>
+000001f8: jr        $t9
+000001fc: addiu     $sp, $sp, 0x40
+00000200: move      $a0, $s1
+00000204: jalr      $s0
+00000208: addiu     $a1, $s1, 0x30c4
+0000020c: j         0x1dc    # R_MIPS_26 <section>
+00000210: lui       $t9, 0    # R_MIPS_HI16 <section>
+00000214: lui       $a0, 0    # R_MIPS_HI16 $LC52
+00000218: lui       $t9, 0    # R_MIPS_HI16 printk
+0000021c: lw        $ra, 0x3c($sp)
+00000220: lw        $s3, 0x38($sp)
+00000224: lw        $s2, 0x34($sp)
+00000228: lw        $s1, 0x30($sp)
+0000022c: lw        $s0, 0x2c($sp)
+00000230: addiu     $a0, $a0, 0    # R_MIPS_LO16 $LC52
+00000234: addiu     $t9, $t9, 0    # R_MIPS_LO16 printk
+00000238: jr        $t9
+0000023c: addiu     $sp, $sp, 0x40
+
+## ReadCrcHeader — U7/U9 identical; .text.ReadCrcHeader, 116 bytes, SHA-256 90407738a9a999e803487dd850a31d65da04667c41311d025ff55206d13b5474
+00000000: lw        $v0, ($a1)
+00000004: wsbh      $v0, $v0
+00000008: rotr      $v0, $v0, 0x10
+0000000c: sw        $v0, ($a0)
+00000010: addiu     $v0, $a0, 8
+00000014: move      $a2, $v0
+00000018: addiu     $v1, $a1, 8
+0000001c: lw        $v0, 4($a1)
+00000020: wsbh      $v0, $v0
+00000024: rotr      $v0, $v0, 0x10
+00000028: sw        $v0, 4($a0)
+0000002c: lbu       $at, ($v1)
+00000030: addiu     $v1, $v1, 1
+00000034: sb        $at, ($a2)
+00000038: bnez      $at, 0x2c
+0000003c: addiu     $a2, $a2, 1
+00000040: addiu     $a1, $a1, 0x14
+00000044: addiu     $v0, $a0, 0x14
+00000048: move      $v1, $a1
+0000004c: lbu       $at, ($v1)
+00000050: addiu     $v1, $v1, 1
+00000054: sb        $at, ($v0)
+00000058: bnez      $at, 0x4c
+0000005c: addiu     $v0, $v0, 1
+00000060: lw        $v0, 0x10($a1)
+00000064: wsbh      $v0, $v0
+00000068: rotr      $v0, $v0, 0x10
+0000006c: jr        $ra
+00000070: sw        $v0, 0x24($a0)
+
+## RaCfgUploadAction — U7/U9 identical; .text.RaCfgUploadAction, 292 bytes, SHA-256 0edbaa3dd28c20251d9babc3ebfe7d77ad0dfb08d564374a810a485ce9aac012
+00000000: addiu     $sp, $sp, -0x28
+00000004: sw        $s2, 0x18($sp)
+00000008: sw        $ra, 0x24($sp)
+0000000c: sw        $s4, 0x20($sp)
+00000010: sw        $s3, 0x1c($sp)
+00000014: sw        $s1, 0x14($sp)
+00000018: sw        $s0, 0x10($sp)
+0000001c: lw        $s3, 4($a0)
+00000020: lw        $s4, ($a0)
+00000024: lw        $s1, 0xa4($s3)
+00000028: lbu       $v1, 8($s1)
+0000002c: lbu       $v0, 9($s1)
+00000030: sll       $v1, $v1, 8
+00000034: lbu       $a1, 0xa($s1)
+00000038: or        $v0, $v0, $v1
+0000003c: lbu       $s0, 0xb($s1)
+00000040: wsbh      $v0, $v0
+00000044: andi      $s2, $v0, 0xffff
+00000048: lui       $v0, 0    # R_MIPS_HI16 kfree
+0000004c: sll       $a1, $a1, 8
+00000050: addiu     $v0, $v0, 0    # R_MIPS_LO16 kfree
+00000054: jalr      $v0
+00000058: or        $s0, $s0, $a1
+0000005c: lw        $v1, 0x2f10($s4)
+00000060: wsbh      $s0, $s0
+00000064: andi      $s0, $s0, 0xffff
+00000068: seh       $s0, $s0
+0000006c: addiu     $v1, $v1, -1
+00000070: beq       $s0, $v1, 0x94
+00000074: lw        $ra, 0x24($sp)
+00000078: lw        $s4, 0x20($sp)
+0000007c: lw        $s3, 0x1c($sp)
+00000080: lw        $s2, 0x18($sp)
+00000084: lw        $s1, 0x14($sp)
+00000088: lw        $s0, 0x10($sp)
+0000008c: jr        $ra
+00000090: addiu     $sp, $sp, 0x28
+00000094: lui       $v1, 0    # R_MIPS_HI16 memcmp
+00000098: addiu     $a1, $s1, 0x20
+0000009c: move      $a2, $s2
+000000a0: addiu     $v1, $v1, 0    # R_MIPS_LO16 memcmp
+000000a4: jalr      $v1
+000000a8: addiu     $a0, $s4, 0x3628
+000000ac: bnez      $v0, 0xec
+000000b0: lui       $v0, 0    # R_MIPS_HI16 kfree_skb
+000000b4: addiu     $v0, $v0, 0    # R_MIPS_LO16 kfree_skb
+000000b8: jalr      $v0
+000000bc: move      $a0, $s3
+000000c0: lui       $t9, 0    # R_MIPS_HI16 <section>
+000000c4: move      $a0, $s4
+000000c8: addiu     $t9, $t9, 0    # R_MIPS_LO16 <section>
+000000cc: lw        $ra, 0x24($sp)
+000000d0: lw        $s4, 0x20($sp)
+000000d4: lw        $s3, 0x1c($sp)
+000000d8: lw        $s2, 0x18($sp)
+000000dc: lw        $s1, 0x14($sp)
+000000e0: lw        $s0, 0x10($sp)
+000000e4: jr        $t9
+000000e8: addiu     $sp, $sp, 0x28
+000000ec: lui       $a0, 0    # R_MIPS_HI16 $LC119
+000000f0: lui       $v1, 0    # R_MIPS_HI16 printk
+000000f4: move      $a1, $s0
+000000f8: addiu     $v1, $v1, 0    # R_MIPS_LO16 printk
+000000fc: jalr      $v1
+00000100: addiu     $a0, $a0, 0    # R_MIPS_LO16 $LC119
+00000104: lui       $v0, 0    # R_MIPS_HI16 kfree_skb
+00000108: addiu     $v0, $v0, 0    # R_MIPS_LO16 kfree_skb
+0000010c: jalr      $v0
+00000110: move      $a0, $s3
+00000114: lui       $t9, 0    # R_MIPS_HI16 <section>
+00000118: move      $a0, $s4
+0000011c: j         0xcc    # R_MIPS_26 <section>
+00000120: addiu     $t9, $t9, 0    # R_MIPS_LO16 <section>
+
+## RaCfgInitCfgAction — U7/U9 identical; .text.RaCfgInitCfgAction, 292 bytes, SHA-256 8743113d3971efe0c44fca34a8eef2876766c9bf9d118fb224f4e4346de3a1d9
+00000000: addiu     $sp, $sp, -0x28
+00000004: sw        $s2, 0x18($sp)
+00000008: sw        $ra, 0x24($sp)
+0000000c: sw        $s4, 0x20($sp)
+00000010: sw        $s3, 0x1c($sp)
+00000014: sw        $s1, 0x14($sp)
+00000018: sw        $s0, 0x10($sp)
+0000001c: lw        $s3, 4($a0)
+00000020: lw        $s4, ($a0)
+00000024: lw        $s1, 0xa4($s3)
+00000028: lbu       $v1, 8($s1)
+0000002c: lbu       $v0, 9($s1)
+00000030: sll       $v1, $v1, 8
+00000034: lbu       $a1, 0xa($s1)
+00000038: or        $v0, $v0, $v1
+0000003c: lbu       $s0, 0xb($s1)
+00000040: wsbh      $v0, $v0
+00000044: andi      $s2, $v0, 0xffff
+00000048: lui       $v0, 0    # R_MIPS_HI16 kfree
+0000004c: sll       $a1, $a1, 8
+00000050: addiu     $v0, $v0, 0    # R_MIPS_LO16 kfree
+00000054: jalr      $v0
+00000058: or        $s0, $s0, $a1
+0000005c: lw        $v1, 0x306c($s4)
+00000060: wsbh      $s0, $s0
+00000064: andi      $s0, $s0, 0xffff
+00000068: seh       $s0, $s0
+0000006c: addiu     $v1, $v1, -1
+00000070: beq       $s0, $v1, 0x94
+00000074: lw        $ra, 0x24($sp)
+00000078: lw        $s4, 0x20($sp)
+0000007c: lw        $s3, 0x1c($sp)
+00000080: lw        $s2, 0x18($sp)
+00000084: lw        $s1, 0x14($sp)
+00000088: lw        $s0, 0x10($sp)
+0000008c: jr        $ra
+00000090: addiu     $sp, $sp, 0x28
+00000094: lui       $v1, 0    # R_MIPS_HI16 memcmp
+00000098: addiu     $a1, $s1, 0x20
+0000009c: move      $a2, $s2
+000000a0: addiu     $v1, $v1, 0    # R_MIPS_LO16 memcmp
+000000a4: jalr      $v1
+000000a8: addiu     $a0, $s4, 0x3228
+000000ac: bnez      $v0, 0xec
+000000b0: lui       $v0, 0    # R_MIPS_HI16 kfree_skb
+000000b4: addiu     $v0, $v0, 0    # R_MIPS_LO16 kfree_skb
+000000b8: jalr      $v0
+000000bc: move      $a0, $s3
+000000c0: lui       $t9, 0    # R_MIPS_HI16 <section>
+000000c4: move      $a0, $s4
+000000c8: addiu     $t9, $t9, 0    # R_MIPS_LO16 <section>
+000000cc: lw        $ra, 0x24($sp)
+000000d0: lw        $s4, 0x20($sp)
+000000d4: lw        $s3, 0x1c($sp)
+000000d8: lw        $s2, 0x18($sp)
+000000dc: lw        $s1, 0x14($sp)
+000000e0: lw        $s0, 0x10($sp)
+000000e4: jr        $t9
+000000e8: addiu     $sp, $sp, 0x28
+000000ec: lui       $a0, 0    # R_MIPS_HI16 $LC120
+000000f0: lui       $v1, 0    # R_MIPS_HI16 printk
+000000f4: move      $a1, $s0
+000000f8: addiu     $v1, $v1, 0    # R_MIPS_LO16 printk
+000000fc: jalr      $v1
+00000100: addiu     $a0, $a0, 0    # R_MIPS_LO16 $LC120
+00000104: lui       $v0, 0    # R_MIPS_HI16 kfree_skb
+00000108: addiu     $v0, $v0, 0    # R_MIPS_LO16 kfree_skb
+0000010c: jalr      $v0
+00000110: move      $a0, $s3
+00000114: lui       $t9, 0    # R_MIPS_HI16 <section>
+00000118: move      $a0, $s4
+0000011c: j         0xcc    # R_MIPS_26 <section>
+00000120: addiu     $t9, $t9, 0    # R_MIPS_LO16 <section>
+
+## RaCfgOpenAction — U7/U9 identical; .text.RaCfgOpenAction, 616 bytes, SHA-256 c8b10913046f3aa478ee26001ceb713ce574c04e5a87e0afa49b907163cf9599
+00000000: addiu     $sp, $sp, -0x130
+00000004: sw        $s1, 0x114($sp)
+00000008: sw        $ra, 0x12c($sp)
+0000000c: sw        $s6, 0x128($sp)
+00000010: sw        $s5, 0x124($sp)
+00000014: sw        $s4, 0x120($sp)
+00000018: sw        $s3, 0x11c($sp)
+0000001c: sw        $s2, 0x118($sp)
+00000020: sw        $s0, 0x110($sp)
+00000024: lbu       $v0, 0x8c($a0)
+00000028: beqz      $v0, 0x1d4
+0000002c: move      $s1, $a0
+00000030: addiu     $s3, $a0, 0x2e0c
+00000034: lui       $v0, 0    # R_MIPS_HI16 $LC73 => '/etc/Wireless/RT3052/iNIC_ap.bin'
+00000038: addiu     $v0, $v0, 0    # R_MIPS_LO16 $LC73 => '/etc/Wireless/RT3052/iNIC_ap.bin'
+0000003c: move      $v1, $s3
+00000040: lbu       $at, ($v0)
+00000044: addiu     $v0, $v0, 1
+00000048: sb        $at, ($v1)
+0000004c: bnez      $at, 0x40
+00000050: addiu     $v1, $v1, 1
+00000054: lui       $v0, 0    # R_MIPS_HI16 $LC74 => '/etc/Wireless/RT3052/iNIC_ap.dat'
+00000058: addiu     $s2, $a0, 0x2f68
+0000005c: addiu     $v0, $v0, 0    # R_MIPS_LO16 $LC74 => '/etc/Wireless/RT3052/iNIC_ap.dat'
+00000060: move      $v1, $s2
+00000064: lbu       $at, ($v0)
+00000068: addiu     $v0, $v0, 1
+0000006c: sb        $at, ($v1)
+00000070: bnez      $at, 0x64
+00000074: addiu     $v1, $v1, 1
+00000078: lbu       $v0, 0x3221($s1)
+0000007c: beqz      $v0, 0xa8
+00000080: lui       $s0, 0    # R_MIPS_HI16 root
+00000084: lui       $v1, 0    # R_MIPS_HI16 $LC77 => '/etc/Wireless/RT3052/iNIC_e2p.bin'
+00000088: addiu     $v0, $s1, 0x30c4
+0000008c: addiu     $v1, $v1, 0    # R_MIPS_LO16 $LC77 => '/etc/Wireless/RT3052/iNIC_e2p.bin'
+00000090: lbu       $at, ($v1)
+00000094: addiu     $v1, $v1, 1
+00000098: sb        $at, ($v0)
+0000009c: bnez      $at, 0x90
+000000a0: addiu     $v0, $v0, 1
+000000a4: lui       $s0, 0    # R_MIPS_HI16 root
+000000a8: addiu     $s4, $sp, 0x10
+000000ac: lui       $s5, 0    # R_MIPS_HI16 $LC78 => '%s%s'
+000000b0: lw        $a2, ($s0)    # R_MIPS_LO16 root
+000000b4: lui       $v0, 0    # R_MIPS_HI16 sprintf
+000000b8: addiu     $s6, $v0, 0    # R_MIPS_LO16 sprintf
+000000bc: move      $a0, $s4
+000000c0: addiu     $a1, $s5, 0    # R_MIPS_LO16 $LC78 => '%s%s'
+000000c4: jalr      $s6
+000000c8: move      $a3, $s3
+000000cc: move      $v1, $s3
+000000d0: move      $v0, $s4
+000000d4: lbu       $at, ($v0)
+000000d8: addiu     $v0, $v0, 1
+000000dc: sb        $at, ($v1)
+000000e0: bnez      $at, 0xd4
+000000e4: addiu     $v1, $v1, 1
+000000e8: lw        $a2, ($s0)    # R_MIPS_LO16 root
+000000ec: move      $a0, $s4
+000000f0: addiu     $a1, $s5, 0    # R_MIPS_LO16 $LC78 => '%s%s'
+000000f4: jalr      $s6
+000000f8: move      $a3, $s2
+000000fc: move      $v1, $s2
+00000100: move      $v0, $s4
+00000104: lbu       $at, ($v0)
+00000108: addiu     $v0, $v0, 1
+0000010c: sb        $at, ($v1)
+00000110: bnez      $at, 0x104
+00000114: addiu     $v1, $v1, 1
+00000118: lbu       $v0, 0x3221($s1)
+0000011c: bnez      $v0, 0x234
+00000120: lw        $a2, ($s0)    # R_MIPS_LO16 root
+00000124: lui       $v0, 0    # R_MIPS_HI16 RaCfgCloseFile
+00000128: addiu     $s0, $v0, 0    # R_MIPS_LO16 RaCfgCloseFile
+0000012c: move      $a0, $s1
+00000130: jalr      $s0
+00000134: move      $a1, $s3
+00000138: move      $a0, $s1
+0000013c: jalr      $s0
+00000140: move      $a1, $s2
+00000144: lbu       $v0, 0x3221($s1)
+00000148: bnez      $v0, 0x224
+0000014c: move      $a0, $s1
+00000150: lui       $v0, 0    # R_MIPS_HI16 RaCfgOpenFile
+00000154: addiu     $s0, $v0, 0    # R_MIPS_LO16 RaCfgOpenFile
+00000158: move      $a1, $s3
+0000015c: move      $a2, $zero
+00000160: jalr      $s0
+00000164: move      $a0, $s1
+00000168: move      $a0, $s1
+0000016c: move      $a1, $s2
+00000170: jalr      $s0
+00000174: move      $a2, $zero
+00000178: lbu       $v0, 0x3221($s1)
+0000017c: beqz      $v0, 0x19c
+00000180: lui       $v0, 0    # R_MIPS_HI16 <section>
+00000184: move      $a0, $s1
+00000188: addiu     $a1, $s1, 0x30c4
+0000018c: jalr      $s0
+00000190: move      $a2, $zero
+00000194: sb        $zero, 0x3220($s1)
+00000198: lui       $v0, 0    # R_MIPS_HI16 <section>
+0000019c: sw        $zero, 0x3a3c($s1)
+000001a0: addiu     $v0, $v0, 0    # R_MIPS_LO16 <section>
+000001a4: jalr      $v0
+000001a8: move      $a0, $s1
+000001ac: lw        $ra, 0x12c($sp)
+000001b0: lw        $s6, 0x128($sp)
+000001b4: lw        $s5, 0x124($sp)
+000001b8: lw        $s4, 0x120($sp)
+000001bc: lw        $s3, 0x11c($sp)
+000001c0: lw        $s2, 0x118($sp)
+000001c4: lw        $s1, 0x114($sp)
+000001c8: lw        $s0, 0x110($sp)
+000001cc: jr        $ra
+000001d0: addiu     $sp, $sp, 0x130
+000001d4: addiu     $s3, $a0, 0x2e0c
+000001d8: lui       $v0, 0    # R_MIPS_HI16 $LC75 => '/etc/Wireless/RT3052/iNIC_sta.bin'
+000001dc: addiu     $v0, $v0, 0    # R_MIPS_LO16 $LC75 => '/etc/Wireless/RT3052/iNIC_sta.bin'
+000001e0: move      $v1, $s3
+000001e4: lbu       $at, ($v0)
+000001e8: addiu     $v0, $v0, 1
+000001ec: sb        $at, ($v1)
+000001f0: bnez      $at, 0x1e4
+000001f4: addiu     $v1, $v1, 1
+000001f8: lui       $v0, 0    # R_MIPS_HI16 $LC76 => '/etc/Wireless/RT3052/iNIC_sta.dat'
+000001fc: addiu     $s2, $a0, 0x2f68
+00000200: addiu     $v0, $v0, 0    # R_MIPS_LO16 $LC76 => '/etc/Wireless/RT3052/iNIC_sta.dat'
+00000204: move      $v1, $s2
+00000208: lbu       $at, ($v0)
+0000020c: addiu     $v0, $v0, 1
+00000210: sb        $at, ($v1)
+00000214: bnez      $at, 0x208
+00000218: addiu     $v1, $v1, 1
+0000021c: j         0x7c    # R_MIPS_26 <section>
+00000220: lbu       $v0, 0x3221($s1)
+00000224: jalr      $s0
+00000228: addiu     $a1, $s1, 0x30c4
+0000022c: j         0x154    # R_MIPS_26 <section>
+00000230: lui       $v0, 0    # R_MIPS_HI16 RaCfgOpenFile
+00000234: addiu     $s0, $s1, 0x30c4
+00000238: move      $a0, $s4
+0000023c: addiu     $a1, $s5, 0    # R_MIPS_LO16 $LC78 => '%s%s'
+00000240: jalr      $s6
+00000244: move      $a3, $s0
+00000248: move      $a0, $s4
+0000024c: lbu       $at, ($a0)
+00000250: addiu     $a0, $a0, 1
+00000254: sb        $at, ($s0)
+00000258: bnez      $at, 0x24c
+0000025c: addiu     $s0, $s0, 1
+00000260: j         0x128    # R_MIPS_26 <section>
+00000264: lui       $v0, 0    # R_MIPS_HI16 RaCfgCloseFile
+
+## RaCfgTaskThread — U7; .text.RaCfgTaskThread, 1920 bytes, SHA-256 45dda134d5f849e60836e29337b20b7f734fa710250ba78c25e1c01c894213f4; instruction bytes match; referenced literals differ
+00000000: addiu     $sp, $sp, -0x180
+00000004: sw        $s3, 0x164($sp)
+00000008: lui       $v0, 0    # R_MIPS_HI16 daemonize
+0000000c: move      $s3, $a0
+00000010: lui       $a0, 0    # R_MIPS_HI16 $LC100 => 'RaCfg Task'
+00000014: sw        $ra, 0x17c($sp)
+00000018: sw        $fp, 0x178($sp)
+0000001c: addiu     $a0, $a0, 0    # R_MIPS_LO16 $LC100 => 'RaCfg Task'
+00000020: addiu     $v0, $v0, 0    # R_MIPS_LO16 daemonize
+00000024: sw        $s7, 0x174($sp)
+00000028: sw        $s6, 0x170($sp)
+0000002c: sw        $s5, 0x16c($sp)
+00000030: sw        $s4, 0x168($sp)
+00000034: sw        $s2, 0x160($sp)
+00000038: sw        $s1, 0x15c($sp)
+0000003c: jalr      $v0
+00000040: sw        $s0, 0x158($sp)
+00000044: lui       $v1, 0    # R_MIPS_HI16 allow_signal
+00000048: addiu     $v1, $v1, 0    # R_MIPS_LO16 allow_signal
+0000004c: jalr      $v1
+00000050: addiu     $a0, $zero, 9
+00000054: addiu     $v0, $s3, 0x608
+00000058: addiu     $v1, $s3, 0x2f68
+0000005c: sw        $v0, 0x154($sp)
+00000060: sw        $v1, 0x150($sp)
+00000064: addiu     $v0, $s3, 0xe0c
+00000068: addiu     $v1, $s3, 0x30c4
+0000006c: addiu     $fp, $s3, 0x5f0
+00000070: sw        $v0, 0x148($sp)
+00000074: sw        $v1, 0x14c($sp)
+00000078: lbu       $v0, 0x198($s3)
+0000007c: bnez      $v0, 0x228
+00000080: addiu     $v0, $zero, -1
+00000084: lw        $a1, 0x154($sp)
+00000088: lui       $v1, 0    # R_MIPS_HI16 <section>
+0000008c: move      $a0, $s3
+00000090: addiu     $v1, $v1, 0    # R_MIPS_LO16 <section>
+00000094: jalr      $v1
+00000098: move      $a2, $fp
+0000009c: beqz      $v0, 0x78
+000000a0: move      $s2, $v0
+000000a4: lw        $s1, 0xa4($v0)
+000000a8: lbu       $v1, 6($s1)
+000000ac: lbu       $v0, 7($s1)
+000000b0: sll       $v1, $v1, 8
+000000b4: lbu       $a2, 8($s1)
+000000b8: lbu       $a3, 0xa($s1)
+000000bc: lbu       $t0, 0xc($s1)
+000000c0: lbu       $t1, 0xe($s1)
+000000c4: or        $v0, $v0, $v1
+000000c8: lbu       $a0, 0xd($s1)
+000000cc: wsbh      $v0, $v0
+000000d0: lbu       $v1, 9($s1)
+000000d4: andi      $t4, $v0, 0xffff
+000000d8: lbu       $a1, 0xf($s1)
+000000dc: lbu       $v0, 0xb($s1)
+000000e0: lwl       $t2, 0x14($s1)
+000000e4: sll       $a2, $a2, 8
+000000e8: sll       $a3, $a3, 8
+000000ec: sll       $t0, $t0, 8
+000000f0: sll       $t1, $t1, 8
+000000f4: sltiu     $t3, $t4, 7
+000000f8: or        $v1, $v1, $a2
+000000fc: or        $v0, $v0, $a3
+00000100: or        $a0, $a0, $t0
+00000104: or        $a1, $a1, $t1
+00000108: wsbh      $v1, $v1
+0000010c: wsbh      $v0, $v0
+00000110: wsbh      $a0, $a0
+00000114: wsbh      $a1, $a1
+00000118: lwr       $t2, 0x17($s1)
+0000011c: andi      $s6, $v1, 0xffff
+00000120: andi      $s5, $v0, 0xffff
+00000124: andi      $a0, $a0, 0xffff
+00000128: andi      $a1, $a1, 0xffff
+0000012c: wsbh      $s4, $t2
+00000130: rotr      $s4, $s4, 0x10
+00000134: beqz      $t3, 0x208
+00000138: addiu     $s7, $s1, 0x20
+0000013c: lui       $v1, 0    # R_MIPS_HI16 <section>
+00000140: addiu     $v1, $v1, 0x44    # R_MIPS_LO16 <section>
+00000144: sll       $v0, $t4, 2
+00000148: addu      $v0, $v1, $v0
+0000014c: lw        $v1, ($v0)
+00000150: jr        $v1
+00000154: nop
+00000158: bnez      $s4, 0x510
+0000015c: addiu     $s0, $sp, 0x48
+00000160: lui       $v0, 0    # R_MIPS_HI16 root
+00000164: lw        $a2, ($v0)    # R_MIPS_LO16 root
+00000168: lw        $a3, 0x14c($sp)
+0000016c: lui       $a1, 0    # R_MIPS_HI16 $LC78 => '%s%s'
+00000170: lui       $v1, 0    # R_MIPS_HI16 sprintf
+00000174: addiu     $a1, $a1, 0    # R_MIPS_LO16 $LC78 => '%s%s'
+00000178: addiu     $v1, $v1, 0    # R_MIPS_LO16 sprintf
+0000017c: jalr      $v1
+00000180: move      $a0, $s0
+00000184: lw        $v0, 0x14c($sp)
+00000188: lbu       $at, ($s0)
+0000018c: addiu     $s0, $s0, 1
+00000190: sb        $at, ($v0)
+00000194: bnez      $at, 0x188
+00000198: addiu     $v0, $v0, 1
+0000019c: sll       $v0, $s5, 0xa
+000001a0: addu      $v0, $s3, $v0
+000001a4: bnez      $s6, 0x5f0
+000001a8: addiu     $s1, $v0, 0xe0c
+000001ac: lui       $s0, 0    # R_MIPS_HI16 printk
+000001b0: addiu     $s0, $s0, 0    # R_MIPS_LO16 printk
+000001b4: lui       $a0, 0    # R_MIPS_HI16 $LC108
+000001b8: jalr      $s0
+000001bc: addiu     $a0, $a0, 0    # R_MIPS_LO16 $LC108
+000001c0: lw        $a1, 0x14c($sp)
+000001c4: lui       $v0, 0    # R_MIPS_HI16 RaCfgOpenFile
+000001c8: move      $a0, $s3
+000001cc: addiu     $v0, $v0, 0    # R_MIPS_LO16 RaCfgOpenFile
+000001d0: jalr      $v0
+000001d4: addiu     $a2, $zero, 2
+000001d8: lw        $a2, 0x148($sp)
+000001dc: lw        $a1, 0x14c($sp)
+000001e0: lui       $v0, 0    # R_MIPS_HI16 RaCfgWriteFile
+000001e4: move      $a0, $s3
+000001e8: addiu     $v0, $v0, 0    # R_MIPS_LO16 RaCfgWriteFile
+000001ec: jalr      $v0
+000001f0: subu      $a3, $s1, $a2
+000001f4: lui       $v0, 0    # R_MIPS_HI16 RaCfgCloseFile
+000001f8: lw        $a1, 0x14c($sp)
+000001fc: addiu     $v0, $v0, 0    # R_MIPS_LO16 RaCfgCloseFile
+00000200: jalr      $v0
+00000204: move      $a0, $s3
+00000208: lui       $v0, 0    # R_MIPS_HI16 kfree_skb
+0000020c: addiu     $v0, $v0, 0    # R_MIPS_LO16 kfree_skb
+00000210: jalr      $v0
+00000214: move      $a0, $s2
+00000218: lbu       $v0, 0x198($s3)
+0000021c: beqz      $v0, 0x88
+00000220: lw        $a1, 0x154($sp)
+00000224: addiu     $v0, $zero, -1
+00000228: sw        $v0, 0x84($s3)
+0000022c: lui       $v0, 0    # R_MIPS_HI16 complete_and_exit
+00000230: addiu     $a0, $s3, 0x6c
+00000234: addiu     $v0, $v0, 0    # R_MIPS_LO16 complete_and_exit
+00000238: jalr      $v0
+0000023c: move      $a1, $zero
+00000240: seh       $v0, $a1
+00000244: bltz      $v0, 0x470
+00000248: andi      $v0, $a1, 0x4000
+0000024c: beqz      $v0, 0x404
+00000250: sll       $v1, $a0, 4
+00000254: sll       $v0, $a0, 2
+00000258: addu      $v0, $v0, $v1
+0000025c: addu      $v0, $s3, $v0
+00000260: lw        $s1, 0x13c($v0)
+00000264: beqz      $s1, 0x4b8
+00000268: lui       $a1, 0    # R_MIPS_HI16 $LC109 => 'dev'
+0000026c: addiu     $s0, $sp, 0x38
+00000270: lui       $v1, 0    # R_MIPS_HI16 memcpy
+00000274: move      $a1, $s7
+00000278: move      $a0, $s0
+0000027c: addiu     $v1, $v1, 0    # R_MIPS_LO16 memcpy
+00000280: jalr      $v1
+00000284: addiu     $a2, $zero, 0x10
+00000288: lui       $v0, 0    # R_MIPS_HI16 wireless_send_event
+0000028c: move      $a0, $s1
+00000290: move      $a1, $s4
+00000294: move      $a2, $s0
+00000298: addiu     $v0, $v0, 0    # R_MIPS_LO16 wireless_send_event
+0000029c: jalr      $v0
+000002a0: move      $a3, $zero
+000002a4: lui       $v0, 0    # R_MIPS_HI16 kfree_skb
+000002a8: addiu     $v0, $v0, 0    # R_MIPS_LO16 kfree_skb
+000002ac: jalr      $v0
+000002b0: move      $a0, $s2
+000002b4: j         0x21c    # R_MIPS_26 <section>
+000002b8: lbu       $v0, 0x198($s3)
+000002bc: beqz      $s4, 0x20c
+000002c0: lui       $v0, 0    # R_MIPS_HI16 kfree_skb
+000002c4: addiu     $v0, $zero, 1
+000002c8: beq       $a0, $v0, 0x42c
+000002cc: lui       $v1, 0    # R_MIPS_HI16 find_task_by_vpid
+000002d0: addiu     $v0, $zero, 2
+000002d4: beq       $a0, $v0, 0x488
+000002d8: lui       $v1, 0    # R_MIPS_HI16 printk
+000002dc: lui       $v0, 0    # R_MIPS_HI16 $LC110
+000002e0: move      $a1, $a0
+000002e4: addiu     $v1, $v1, 0    # R_MIPS_LO16 printk
+000002e8: jalr      $v1
+000002ec: addiu     $a0, $v0, 0    # R_MIPS_LO16 $LC110
+000002f0: j         0x20c    # R_MIPS_26 <section>
+000002f4: lui       $v0, 0    # R_MIPS_HI16 kfree_skb
+000002f8: seh       $v0, $a1
+000002fc: bltz      $v0, 0x458
+00000300: andi      $v0, $a1, 0x4000
+00000304: beqz      $v0, 0x418
+00000308: sll       $v1, $a0, 4
+0000030c: sll       $v0, $a0, 2
+00000310: addu      $v0, $v0, $v1
+00000314: addu      $v0, $s3, $v0
+00000318: lw        $s5, 0x13c($v0)
+0000031c: beqz      $s5, 0x690
+00000320: lui       $a1, 0    # R_MIPS_HI16 $LC109 => 'dev'
+00000324: addiu     $s0, $sp, 0x28
+00000328: lui       $v1, 0    # R_MIPS_HI16 memset
+0000032c: move      $a0, $s0
+00000330: move      $a1, $zero
+00000334: addiu     $v1, $v1, 0    # R_MIPS_LO16 memset
+00000338: jalr      $v1
+0000033c: addiu     $a2, $zero, 0x10
+00000340: sh        $s6, 0x2c($sp)
+00000344: lbu       $v1, 0x12($s1)
+00000348: lbu       $v0, 0x13($s1)
+0000034c: sll       $v1, $v1, 8
+00000350: or        $v0, $v0, $v1
+00000354: wsbh      $v0, $v0
+00000358: sh        $v0, 0x2e($sp)
+0000035c: lui       $v0, 0    # R_MIPS_HI16 wireless_send_event
+00000360: move      $a0, $s5
+00000364: move      $a1, $s4
+00000368: move      $a2, $s0
+0000036c: addiu     $v0, $v0, 0    # R_MIPS_LO16 wireless_send_event
+00000370: jalr      $v0
+00000374: move      $a3, $s7
+00000378: lui       $v0, 0    # R_MIPS_HI16 kfree_skb
+0000037c: addiu     $v0, $v0, 0    # R_MIPS_LO16 kfree_skb
+00000380: jalr      $v0
+00000384: move      $a0, $s2
+00000388: j         0x21c    # R_MIPS_26 <section>
+0000038c: lbu       $v0, 0x198($s3)
+00000390: beqz      $s4, 0x52c
+00000394: lui       $a0, 0    # R_MIPS_HI16 $LC103
+00000398: lui       $v1, 0    # R_MIPS_HI16 printk
+0000039c: addiu     $v1, $v1, 0    # R_MIPS_LO16 printk
+000003a0: jalr      $v1
+000003a4: addiu     $a0, $a0, 0    # R_MIPS_LO16 $LC103
+000003a8: lui       $v0, 0    # R_MIPS_HI16 kfree_skb
+000003ac: addiu     $v0, $v0, 0    # R_MIPS_LO16 kfree_skb
+000003b0: jalr      $v0
+000003b4: move      $a0, $s2
+000003b8: j         0x21c    # R_MIPS_26 <section>
+000003bc: lbu       $v0, 0x198($s3)
+000003c0: addiu     $v0, $s6, -1
+000003c4: addu      $s0, $s7, $v0
+000003c8: lb        $v1, ($s0)
+000003cc: bnez      $v1, 0x4f0
+000003d0: lui       $v1, 0    # R_MIPS_HI16 printk
+000003d4: lui       $s0, 0    # R_MIPS_HI16 printk
+000003d8: lui       $a0, 0    # R_MIPS_HI16 $LC102 => '%s'
+000003dc: addiu     $s0, $s0, 0    # R_MIPS_LO16 printk
+000003e0: addiu     $a0, $a0, 0    # R_MIPS_LO16 $LC102 => '%s'
+000003e4: jalr      $s0
+000003e8: move      $a1, $s7
+000003ec: lui       $v0, 0    # R_MIPS_HI16 kfree_skb
+000003f0: addiu     $v0, $v0, 0    # R_MIPS_LO16 kfree_skb
+000003f4: jalr      $v0
+000003f8: move      $a0, $s2
+000003fc: j         0x21c    # R_MIPS_26 <section>
+00000400: lbu       $v0, 0x198($s3)
+00000404: sll       $v0, $a0, 2
+00000408: addu      $v0, $v0, $v1
+0000040c: addu      $v0, $s3, $v0
+00000410: j         0x264    # R_MIPS_26 <section>
+00000414: lw        $s1, 0x9c($v0)
+00000418: sll       $v0, $a0, 2
+0000041c: addu      $v0, $v0, $v1
+00000420: addu      $v0, $s3, $v0
+00000424: j         0x31c    # R_MIPS_26 <section>
+00000428: lw        $s5, 0x9c($v0)
+0000042c: addiu     $v1, $v1, 0    # R_MIPS_LO16 find_task_by_vpid
+00000430: jalr      $v1
+00000434: move      $a0, $s4
+00000438: lw        $a0, 0x10c($v0)
+0000043c: lui       $v1, 0    # R_MIPS_HI16 kill_pid
+00000440: addiu     $a1, $zero, 0x10
+00000444: addiu     $v1, $v1, 0    # R_MIPS_LO16 kill_pid
+00000448: jalr      $v1
+0000044c: move      $a2, $zero
+00000450: j         0x20c    # R_MIPS_26 <section>
+00000454: lui       $v0, 0    # R_MIPS_HI16 kfree_skb
+00000458: sll       $v1, $a0, 4
+0000045c: sll       $v0, $a0, 2
+00000460: addu      $v0, $v0, $v1
+00000464: addu      $v0, $s3, $v0
+00000468: j         0x31c    # R_MIPS_26 <section>
+0000046c: lw        $s5, 0x18c($v0)
+00000470: sll       $v1, $a0, 4
+00000474: sll       $v0, $a0, 2
+00000478: addu      $v0, $v0, $v1
+0000047c: addu      $v0, $s3, $v0
+00000480: j         0x264    # R_MIPS_26 <section>
+00000484: lw        $s1, 0x18c($v0)
+00000488: lui       $v1, 0    # R_MIPS_HI16 find_task_by_vpid
+0000048c: addiu     $v1, $v1, 0    # R_MIPS_LO16 find_task_by_vpid
+00000490: jalr      $v1
+00000494: move      $a0, $s4
+00000498: lw        $a0, 0x10c($v0)
+0000049c: lui       $v1, 0    # R_MIPS_HI16 kill_pid
+000004a0: addiu     $a1, $zero, 0x11
+000004a4: addiu     $v1, $v1, 0    # R_MIPS_LO16 kill_pid
+000004a8: jalr      $v1
+000004ac: move      $a2, $zero
+000004b0: j         0x20c    # R_MIPS_26 <section>
+000004b4: lui       $v0, 0    # R_MIPS_HI16 kfree_skb
+000004b8: lui       $a0, 0    # R_MIPS_HI16 $LC38
+000004bc: lui       $a2, 0    # R_MIPS_HI16 $LC40 => '/home/daniel_juang/BCS5350/Clearwire-new/osdk_np/buildroot/build_apps/ralink_iNIC/module-v2.4.0.0/comm/raconfig.c'
+000004c0: lui       $a3, 0    # R_MIPS_HI16 <section>
+000004c4: addiu     $v0, $zero, 0x3fe
+000004c8: lui       $v1, 0    # R_MIPS_HI16 printk
+000004cc: addiu     $a0, $a0, 0    # R_MIPS_LO16 $LC38
+000004d0: addiu     $a1, $a1, 0    # R_MIPS_LO16 $LC109 => 'dev'
+000004d4: addiu     $a2, $a2, 0    # R_MIPS_LO16 $LC40 => '/home/daniel_juang/BCS5350/Clearwire-new/osdk_np/buildroot/build_apps/ralink_iNIC/module-v2.4.0.0/comm/raconfig.c'
+000004d8: addiu     $a3, $a3, 0x74    # R_MIPS_LO16 <section>
+000004dc: addiu     $v1, $v1, 0    # R_MIPS_LO16 printk
+000004e0: jalr      $v1
+000004e4: sw        $v0, 0x10($sp)
+000004e8: j         0x270    # R_MIPS_26 <section>
+000004ec: addiu     $s0, $sp, 0x38
+000004f0: lui       $a0, 0    # R_MIPS_HI16 $LC101
+000004f4: addiu     $a0, $a0, 0    # R_MIPS_LO16 $LC101
+000004f8: move      $a1, $s6
+000004fc: addiu     $v1, $v1, 0    # R_MIPS_LO16 printk
+00000500: jalr      $v1
+00000504: move      $a2, $s7
+00000508: j         0x3d4    # R_MIPS_26 <section>
+0000050c: sb        $zero, ($s0)
+00000510: lui       $a0, 0    # R_MIPS_HI16 $LC106
+00000514: lui       $v1, 0    # R_MIPS_HI16 printk
+00000518: addiu     $v1, $v1, 0    # R_MIPS_LO16 printk
+0000051c: jalr      $v1
+00000520: addiu     $a0, $a0, 0    # R_MIPS_LO16 $LC106
+00000524: j         0x20c    # R_MIPS_26 <section>
+00000528: lui       $v0, 0    # R_MIPS_HI16 kfree_skb
+0000052c: lui       $v0, 0    # R_MIPS_HI16 root
+00000530: lw        $a2, ($v0)    # R_MIPS_LO16 root
+00000534: addiu     $s0, $sp, 0x48
+00000538: lw        $a3, 0x150($sp)
+0000053c: lui       $a1, 0    # R_MIPS_HI16 $LC78 => '%s%s'
+00000540: lui       $v1, 0    # R_MIPS_HI16 sprintf
+00000544: addiu     $a1, $a1, 0    # R_MIPS_LO16 $LC78 => '%s%s'
+00000548: addiu     $v1, $v1, 0    # R_MIPS_LO16 sprintf
+0000054c: jalr      $v1
+00000550: move      $a0, $s0
+00000554: lw        $v0, 0x150($sp)
+00000558: lbu       $at, ($s0)
+0000055c: addiu     $s0, $s0, 1
+00000560: sb        $at, ($v0)
+00000564: bnez      $at, 0x558
+00000568: addiu     $v0, $v0, 1
+0000056c: sll       $v0, $s5, 0xa
+00000570: addu      $v0, $s3, $v0
+00000574: bnez      $s6, 0x6c8
+00000578: addiu     $s1, $v0, 0xe0c
+0000057c: lui       $a0, 0    # R_MIPS_HI16 $LC102 => '%s'
+00000580: lui       $s0, 0    # R_MIPS_HI16 printk
+00000584: lw        $a1, 0x148($sp)
+00000588: addiu     $s0, $s0, 0    # R_MIPS_LO16 printk
+0000058c: jalr      $s0
+00000590: addiu     $a0, $a0, 0    # R_MIPS_LO16 $LC102 => '%s'
+00000594: lui       $a0, 0    # R_MIPS_HI16 $LC105
+00000598: jalr      $s0
+0000059c: addiu     $a0, $a0, 0    # R_MIPS_LO16 $LC105
+000005a0: lw        $a1, 0x150($sp)
+000005a4: lui       $v0, 0    # R_MIPS_HI16 RaCfgOpenFile
+000005a8: move      $a0, $s3
+000005ac: addiu     $v0, $v0, 0    # R_MIPS_LO16 RaCfgOpenFile
+000005b0: jalr      $v0
+000005b4: addiu     $a2, $zero, 2
+000005b8: lw        $a2, 0x148($sp)
+000005bc: lw        $a1, 0x150($sp)
+000005c0: lui       $v0, 0    # R_MIPS_HI16 RaCfgWriteFile
+000005c4: move      $a0, $s3
+000005c8: addiu     $v0, $v0, 0    # R_MIPS_LO16 RaCfgWriteFile
+000005cc: jalr      $v0
+000005d0: subu      $a3, $s1, $a2
+000005d4: lw        $a1, 0x150($sp)
+000005d8: lui       $v0, 0    # R_MIPS_HI16 RaCfgCloseFile
+000005dc: addiu     $v0, $v0, 0    # R_MIPS_LO16 RaCfgCloseFile
+000005e0: jalr      $v0
+000005e4: move      $a0, $s3
+000005e8: j         0x20c    # R_MIPS_26 <section>
+000005ec: lui       $v0, 0    # R_MIPS_HI16 kfree_skb
+000005f0: bnez      $s5, 0x614
+000005f4: lui       $v1, 0    # R_MIPS_HI16 memcpy
+000005f8: lui       $v1, 0    # R_MIPS_HI16 memset
+000005fc: lw        $a0, 0x148($sp)
+00000600: move      $a1, $zero
+00000604: addiu     $v1, $v1, 0    # R_MIPS_LO16 memset
+00000608: jalr      $v1
+0000060c: addiu     $a2, $zero, 4
+00000610: lui       $v1, 0    # R_MIPS_HI16 memcpy
+00000614: move      $a2, $s6
+00000618: move      $a1, $s7
+0000061c: move      $a0, $s1
+00000620: addiu     $v1, $v1, 0    # R_MIPS_LO16 memcpy
+00000624: jalr      $v1
+00000628: sw        $s5, 0x31c8($s3)
+0000062c: lui       $a0, 0    # R_MIPS_HI16 $LC107
+00000630: lui       $v1, 0    # R_MIPS_HI16 printk
+00000634: addiu     $a0, $a0, 0    # R_MIPS_LO16 $LC107
+00000638: addiu     $v1, $v1, 0    # R_MIPS_LO16 printk
+0000063c: jalr      $v1
+00000640: move      $a1, $s6
+00000644: lhu       $v1, 0x31ca($s3)
+00000648: lui       $v0, 0    # R_MIPS_HI16 SendRaCfgCommand
+0000064c: sw        $v1, 0x10($sp)
+00000650: move      $a0, $s3
+00000654: addiu     $a1, $zero, 5
+00000658: addiu     $a2, $zero, 6
+0000065c: move      $a3, $s6
+00000660: sw        $zero, 0x14($sp)
+00000664: sw        $zero, 0x18($sp)
+00000668: sw        $zero, 0x1c($sp)
+0000066c: addiu     $v0, $v0, 0    # R_MIPS_LO16 SendRaCfgCommand
+00000670: jalr      $v0
+00000674: sw        $s1, 0x20($sp)
+00000678: lui       $s0, 0    # R_MIPS_HI16 printk
+0000067c: sltiu     $v1, $s6, 0x400
+00000680: beqz      $v1, 0x208
+00000684: addiu     $s0, $s0, 0    # R_MIPS_LO16 printk
+00000688: j         0x1b4    # R_MIPS_26 <section>
+0000068c: addu      $s1, $s1, $s6
+00000690: lui       $a0, 0    # R_MIPS_HI16 $LC38
+00000694: lui       $a2, 0    # R_MIPS_HI16 $LC40 => '/home/daniel_juang/BCS5350/Clearwire-new/osdk_np/buildroot/build_apps/ralink_iNIC/module-v2.4.0.0/comm/raconfig.c'
+00000698: lui       $a3, 0    # R_MIPS_HI16 <section>
+0000069c: addiu     $v0, $zero, 0x3e1
+000006a0: lui       $v1, 0    # R_MIPS_HI16 printk
+000006a4: addiu     $a0, $a0, 0    # R_MIPS_LO16 $LC38
+000006a8: addiu     $a1, $a1, 0    # R_MIPS_LO16 $LC109 => 'dev'
+000006ac: addiu     $a2, $a2, 0    # R_MIPS_LO16 $LC40 => '/home/daniel_juang/BCS5350/Clearwire-new/osdk_np/buildroot/build_apps/ralink_iNIC/module-v2.4.0.0/comm/raconfig.c'
+000006b0: addiu     $a3, $a3, 0x74    # R_MIPS_LO16 <section>
+000006b4: addiu     $v1, $v1, 0    # R_MIPS_LO16 printk
+000006b8: jalr      $v1
+000006bc: sw        $v0, 0x10($sp)
+000006c0: j         0x328    # R_MIPS_26 <section>
+000006c4: addiu     $s0, $sp, 0x28
+000006c8: bnez      $s5, 0x6ec
+000006cc: lui       $v1, 0    # R_MIPS_HI16 memcpy
+000006d0: lui       $v1, 0    # R_MIPS_HI16 memset
+000006d4: lw        $a0, 0x148($sp)
+000006d8: move      $a1, $zero
+000006dc: addiu     $v1, $v1, 0    # R_MIPS_LO16 memset
+000006e0: jalr      $v1
+000006e4: addiu     $a2, $zero, 0x2000
+000006e8: lui       $v1, 0    # R_MIPS_HI16 memcpy
+000006ec: move      $a2, $s6
+000006f0: move      $a1, $s7
+000006f4: move      $a0, $s1
+000006f8: addiu     $v1, $v1, 0    # R_MIPS_LO16 memcpy
+000006fc: jalr      $v1
+00000700: sw        $s5, 0x306c($s3)
+00000704: lui       $a0, 0    # R_MIPS_HI16 $LC104
+00000708: lui       $v1, 0    # R_MIPS_HI16 printk
+0000070c: addiu     $a0, $a0, 0    # R_MIPS_LO16 $LC104
+00000710: addiu     $v1, $v1, 0    # R_MIPS_LO16 printk
+00000714: jalr      $v1
+00000718: move      $a1, $s6
+0000071c: lhu       $v1, 0x306e($s3)
+00000720: lui       $v0, 0    # R_MIPS_HI16 SendRaCfgCommand
+00000724: move      $a0, $s3
+00000728: addiu     $a1, $zero, 5
+0000072c: addiu     $a2, $zero, 1
+00000730: move      $a3, $s6
+00000734: sw        $v1, 0x10($sp)
+00000738: addiu     $v0, $v0, 0    # R_MIPS_LO16 SendRaCfgCommand
+0000073c: sw        $zero, 0x14($sp)
+00000740: sw        $zero, 0x18($sp)
+00000744: sw        $zero, 0x1c($sp)
+00000748: jalr      $v0
+0000074c: sw        $s1, 0x20($sp)
+00000750: lui       $a0, 0    # R_MIPS_HI16 $LC102 => '%s'
+00000754: lw        $a1, 0x148($sp)
+00000758: lui       $v1, 0    # R_MIPS_HI16 printk
+0000075c: addiu     $v1, $v1, 0    # R_MIPS_LO16 printk
+00000760: jalr      $v1
+00000764: addiu     $a0, $a0, 0    # R_MIPS_LO16 $LC102 => '%s'
+00000768: lui       $s0, 0    # R_MIPS_HI16 printk
+0000076c: sltiu     $v1, $s6, 0x400
+00000770: beqz      $v1, 0x208
+00000774: addiu     $s0, $s0, 0    # R_MIPS_LO16 printk
+00000778: j         0x594    # R_MIPS_26 <section>
+0000077c: addu      $s1, $s1, $s6
+## RaCfgTaskThread — U9; .text.RaCfgTaskThread, 1920 bytes, SHA-256 45dda134d5f849e60836e29337b20b7f734fa710250ba78c25e1c01c894213f4; instruction bytes match; referenced literals differ
+00000000: addiu     $sp, $sp, -0x180
+00000004: sw        $s3, 0x164($sp)
+00000008: lui       $v0, 0    # R_MIPS_HI16 daemonize
+0000000c: move      $s3, $a0
+00000010: lui       $a0, 0    # R_MIPS_HI16 $LC100 => 'RaCfg Task'
+00000014: sw        $ra, 0x17c($sp)
+00000018: sw        $fp, 0x178($sp)
+0000001c: addiu     $a0, $a0, 0    # R_MIPS_LO16 $LC100 => 'RaCfg Task'
+00000020: addiu     $v0, $v0, 0    # R_MIPS_LO16 daemonize
+00000024: sw        $s7, 0x174($sp)
+00000028: sw        $s6, 0x170($sp)
+0000002c: sw        $s5, 0x16c($sp)
+00000030: sw        $s4, 0x168($sp)
+00000034: sw        $s2, 0x160($sp)
+00000038: sw        $s1, 0x15c($sp)
+0000003c: jalr      $v0
+00000040: sw        $s0, 0x158($sp)
+00000044: lui       $v1, 0    # R_MIPS_HI16 allow_signal
+00000048: addiu     $v1, $v1, 0    # R_MIPS_LO16 allow_signal
+0000004c: jalr      $v1
+00000050: addiu     $a0, $zero, 9
+00000054: addiu     $v0, $s3, 0x608
+00000058: addiu     $v1, $s3, 0x2f68
+0000005c: sw        $v0, 0x154($sp)
+00000060: sw        $v1, 0x150($sp)
+00000064: addiu     $v0, $s3, 0xe0c
+00000068: addiu     $v1, $s3, 0x30c4
+0000006c: addiu     $fp, $s3, 0x5f0
+00000070: sw        $v0, 0x148($sp)
+00000074: sw        $v1, 0x14c($sp)
+00000078: lbu       $v0, 0x198($s3)
+0000007c: bnez      $v0, 0x228
+00000080: addiu     $v0, $zero, -1
+00000084: lw        $a1, 0x154($sp)
+00000088: lui       $v1, 0    # R_MIPS_HI16 <section>
+0000008c: move      $a0, $s3
+00000090: addiu     $v1, $v1, 0    # R_MIPS_LO16 <section>
+00000094: jalr      $v1
+00000098: move      $a2, $fp
+0000009c: beqz      $v0, 0x78
+000000a0: move      $s2, $v0
+000000a4: lw        $s1, 0xa4($v0)
+000000a8: lbu       $v1, 6($s1)
+000000ac: lbu       $v0, 7($s1)
+000000b0: sll       $v1, $v1, 8
+000000b4: lbu       $a2, 8($s1)
+000000b8: lbu       $a3, 0xa($s1)
+000000bc: lbu       $t0, 0xc($s1)
+000000c0: lbu       $t1, 0xe($s1)
+000000c4: or        $v0, $v0, $v1
+000000c8: lbu       $a0, 0xd($s1)
+000000cc: wsbh      $v0, $v0
+000000d0: lbu       $v1, 9($s1)
+000000d4: andi      $t4, $v0, 0xffff
+000000d8: lbu       $a1, 0xf($s1)
+000000dc: lbu       $v0, 0xb($s1)
+000000e0: lwl       $t2, 0x14($s1)
+000000e4: sll       $a2, $a2, 8
+000000e8: sll       $a3, $a3, 8
+000000ec: sll       $t0, $t0, 8
+000000f0: sll       $t1, $t1, 8
+000000f4: sltiu     $t3, $t4, 7
+000000f8: or        $v1, $v1, $a2
+000000fc: or        $v0, $v0, $a3
+00000100: or        $a0, $a0, $t0
+00000104: or        $a1, $a1, $t1
+00000108: wsbh      $v1, $v1
+0000010c: wsbh      $v0, $v0
+00000110: wsbh      $a0, $a0
+00000114: wsbh      $a1, $a1
+00000118: lwr       $t2, 0x17($s1)
+0000011c: andi      $s6, $v1, 0xffff
+00000120: andi      $s5, $v0, 0xffff
+00000124: andi      $a0, $a0, 0xffff
+00000128: andi      $a1, $a1, 0xffff
+0000012c: wsbh      $s4, $t2
+00000130: rotr      $s4, $s4, 0x10
+00000134: beqz      $t3, 0x208
+00000138: addiu     $s7, $s1, 0x20
+0000013c: lui       $v1, 0    # R_MIPS_HI16 <section>
+00000140: addiu     $v1, $v1, 0x44    # R_MIPS_LO16 <section>
+00000144: sll       $v0, $t4, 2
+00000148: addu      $v0, $v1, $v0
+0000014c: lw        $v1, ($v0)
+00000150: jr        $v1
+00000154: nop
+00000158: bnez      $s4, 0x510
+0000015c: addiu     $s0, $sp, 0x48
+00000160: lui       $v0, 0    # R_MIPS_HI16 root
+00000164: lw        $a2, ($v0)    # R_MIPS_LO16 root
+00000168: lw        $a3, 0x14c($sp)
+0000016c: lui       $a1, 0    # R_MIPS_HI16 $LC78 => '%s%s'
+00000170: lui       $v1, 0    # R_MIPS_HI16 sprintf
+00000174: addiu     $a1, $a1, 0    # R_MIPS_LO16 $LC78 => '%s%s'
+00000178: addiu     $v1, $v1, 0    # R_MIPS_LO16 sprintf
+0000017c: jalr      $v1
+00000180: move      $a0, $s0
+00000184: lw        $v0, 0x14c($sp)
+00000188: lbu       $at, ($s0)
+0000018c: addiu     $s0, $s0, 1
+00000190: sb        $at, ($v0)
+00000194: bnez      $at, 0x188
+00000198: addiu     $v0, $v0, 1
+0000019c: sll       $v0, $s5, 0xa
+000001a0: addu      $v0, $s3, $v0
+000001a4: bnez      $s6, 0x5f0
+000001a8: addiu     $s1, $v0, 0xe0c
+000001ac: lui       $s0, 0    # R_MIPS_HI16 printk
+000001b0: addiu     $s0, $s0, 0    # R_MIPS_LO16 printk
+000001b4: lui       $a0, 0    # R_MIPS_HI16 $LC108
+000001b8: jalr      $s0
+000001bc: addiu     $a0, $a0, 0    # R_MIPS_LO16 $LC108
+000001c0: lw        $a1, 0x14c($sp)
+000001c4: lui       $v0, 0    # R_MIPS_HI16 RaCfgOpenFile
+000001c8: move      $a0, $s3
+000001cc: addiu     $v0, $v0, 0    # R_MIPS_LO16 RaCfgOpenFile
+000001d0: jalr      $v0
+000001d4: addiu     $a2, $zero, 2
+000001d8: lw        $a2, 0x148($sp)
+000001dc: lw        $a1, 0x14c($sp)
+000001e0: lui       $v0, 0    # R_MIPS_HI16 RaCfgWriteFile
+000001e4: move      $a0, $s3
+000001e8: addiu     $v0, $v0, 0    # R_MIPS_LO16 RaCfgWriteFile
+000001ec: jalr      $v0
+000001f0: subu      $a3, $s1, $a2
+000001f4: lui       $v0, 0    # R_MIPS_HI16 RaCfgCloseFile
+000001f8: lw        $a1, 0x14c($sp)
+000001fc: addiu     $v0, $v0, 0    # R_MIPS_LO16 RaCfgCloseFile
+00000200: jalr      $v0
+00000204: move      $a0, $s3
+00000208: lui       $v0, 0    # R_MIPS_HI16 kfree_skb
+0000020c: addiu     $v0, $v0, 0    # R_MIPS_LO16 kfree_skb
+00000210: jalr      $v0
+00000214: move      $a0, $s2
+00000218: lbu       $v0, 0x198($s3)
+0000021c: beqz      $v0, 0x88
+00000220: lw        $a1, 0x154($sp)
+00000224: addiu     $v0, $zero, -1
+00000228: sw        $v0, 0x84($s3)
+0000022c: lui       $v0, 0    # R_MIPS_HI16 complete_and_exit
+00000230: addiu     $a0, $s3, 0x6c
+00000234: addiu     $v0, $v0, 0    # R_MIPS_LO16 complete_and_exit
+00000238: jalr      $v0
+0000023c: move      $a1, $zero
+00000240: seh       $v0, $a1
+00000244: bltz      $v0, 0x470
+00000248: andi      $v0, $a1, 0x4000
+0000024c: beqz      $v0, 0x404
+00000250: sll       $v1, $a0, 4
+00000254: sll       $v0, $a0, 2
+00000258: addu      $v0, $v0, $v1
+0000025c: addu      $v0, $s3, $v0
+00000260: lw        $s1, 0x13c($v0)
+00000264: beqz      $s1, 0x4b8
+00000268: lui       $a1, 0    # R_MIPS_HI16 $LC109 => 'dev'
+0000026c: addiu     $s0, $sp, 0x38
+00000270: lui       $v1, 0    # R_MIPS_HI16 memcpy
+00000274: move      $a1, $s7
+00000278: move      $a0, $s0
+0000027c: addiu     $v1, $v1, 0    # R_MIPS_LO16 memcpy
+00000280: jalr      $v1
+00000284: addiu     $a2, $zero, 0x10
+00000288: lui       $v0, 0    # R_MIPS_HI16 wireless_send_event
+0000028c: move      $a0, $s1
+00000290: move      $a1, $s4
+00000294: move      $a2, $s0
+00000298: addiu     $v0, $v0, 0    # R_MIPS_LO16 wireless_send_event
+0000029c: jalr      $v0
+000002a0: move      $a3, $zero
+000002a4: lui       $v0, 0    # R_MIPS_HI16 kfree_skb
+000002a8: addiu     $v0, $v0, 0    # R_MIPS_LO16 kfree_skb
+000002ac: jalr      $v0
+000002b0: move      $a0, $s2
+000002b4: j         0x21c    # R_MIPS_26 <section>
+000002b8: lbu       $v0, 0x198($s3)
+000002bc: beqz      $s4, 0x20c
+000002c0: lui       $v0, 0    # R_MIPS_HI16 kfree_skb
+000002c4: addiu     $v0, $zero, 1
+000002c8: beq       $a0, $v0, 0x42c
+000002cc: lui       $v1, 0    # R_MIPS_HI16 find_task_by_vpid
+000002d0: addiu     $v0, $zero, 2
+000002d4: beq       $a0, $v0, 0x488
+000002d8: lui       $v1, 0    # R_MIPS_HI16 printk
+000002dc: lui       $v0, 0    # R_MIPS_HI16 $LC110
+000002e0: move      $a1, $a0
+000002e4: addiu     $v1, $v1, 0    # R_MIPS_LO16 printk
+000002e8: jalr      $v1
+000002ec: addiu     $a0, $v0, 0    # R_MIPS_LO16 $LC110
+000002f0: j         0x20c    # R_MIPS_26 <section>
+000002f4: lui       $v0, 0    # R_MIPS_HI16 kfree_skb
+000002f8: seh       $v0, $a1
+000002fc: bltz      $v0, 0x458
+00000300: andi      $v0, $a1, 0x4000
+00000304: beqz      $v0, 0x418
+00000308: sll       $v1, $a0, 4
+0000030c: sll       $v0, $a0, 2
+00000310: addu      $v0, $v0, $v1
+00000314: addu      $v0, $s3, $v0
+00000318: lw        $s5, 0x13c($v0)
+0000031c: beqz      $s5, 0x690
+00000320: lui       $a1, 0    # R_MIPS_HI16 $LC109 => 'dev'
+00000324: addiu     $s0, $sp, 0x28
+00000328: lui       $v1, 0    # R_MIPS_HI16 memset
+0000032c: move      $a0, $s0
+00000330: move      $a1, $zero
+00000334: addiu     $v1, $v1, 0    # R_MIPS_LO16 memset
+00000338: jalr      $v1
+0000033c: addiu     $a2, $zero, 0x10
+00000340: sh        $s6, 0x2c($sp)
+00000344: lbu       $v1, 0x12($s1)
+00000348: lbu       $v0, 0x13($s1)
+0000034c: sll       $v1, $v1, 8
+00000350: or        $v0, $v0, $v1
+00000354: wsbh      $v0, $v0
+00000358: sh        $v0, 0x2e($sp)
+0000035c: lui       $v0, 0    # R_MIPS_HI16 wireless_send_event
+00000360: move      $a0, $s5
+00000364: move      $a1, $s4
+00000368: move      $a2, $s0
+0000036c: addiu     $v0, $v0, 0    # R_MIPS_LO16 wireless_send_event
+00000370: jalr      $v0
+00000374: move      $a3, $s7
+00000378: lui       $v0, 0    # R_MIPS_HI16 kfree_skb
+0000037c: addiu     $v0, $v0, 0    # R_MIPS_LO16 kfree_skb
+00000380: jalr      $v0
+00000384: move      $a0, $s2
+00000388: j         0x21c    # R_MIPS_26 <section>
+0000038c: lbu       $v0, 0x198($s3)
+00000390: beqz      $s4, 0x52c
+00000394: lui       $a0, 0    # R_MIPS_HI16 $LC103
+00000398: lui       $v1, 0    # R_MIPS_HI16 printk
+0000039c: addiu     $v1, $v1, 0    # R_MIPS_LO16 printk
+000003a0: jalr      $v1
+000003a4: addiu     $a0, $a0, 0    # R_MIPS_LO16 $LC103
+000003a8: lui       $v0, 0    # R_MIPS_HI16 kfree_skb
+000003ac: addiu     $v0, $v0, 0    # R_MIPS_LO16 kfree_skb
+000003b0: jalr      $v0
+000003b4: move      $a0, $s2
+000003b8: j         0x21c    # R_MIPS_26 <section>
+000003bc: lbu       $v0, 0x198($s3)
+000003c0: addiu     $v0, $s6, -1
+000003c4: addu      $s0, $s7, $v0
+000003c8: lb        $v1, ($s0)
+000003cc: bnez      $v1, 0x4f0
+000003d0: lui       $v1, 0    # R_MIPS_HI16 printk
+000003d4: lui       $s0, 0    # R_MIPS_HI16 printk
+000003d8: lui       $a0, 0    # R_MIPS_HI16 $LC102 => '%s'
+000003dc: addiu     $s0, $s0, 0    # R_MIPS_LO16 printk
+000003e0: addiu     $a0, $a0, 0    # R_MIPS_LO16 $LC102 => '%s'
+000003e4: jalr      $s0
+000003e8: move      $a1, $s7
+000003ec: lui       $v0, 0    # R_MIPS_HI16 kfree_skb
+000003f0: addiu     $v0, $v0, 0    # R_MIPS_LO16 kfree_skb
+000003f4: jalr      $v0
+000003f8: move      $a0, $s2
+000003fc: j         0x21c    # R_MIPS_26 <section>
+00000400: lbu       $v0, 0x198($s3)
+00000404: sll       $v0, $a0, 2
+00000408: addu      $v0, $v0, $v1
+0000040c: addu      $v0, $s3, $v0
+00000410: j         0x264    # R_MIPS_26 <section>
+00000414: lw        $s1, 0x9c($v0)
+00000418: sll       $v0, $a0, 2
+0000041c: addu      $v0, $v0, $v1
+00000420: addu      $v0, $s3, $v0
+00000424: j         0x31c    # R_MIPS_26 <section>
+00000428: lw        $s5, 0x9c($v0)
+0000042c: addiu     $v1, $v1, 0    # R_MIPS_LO16 find_task_by_vpid
+00000430: jalr      $v1
+00000434: move      $a0, $s4
+00000438: lw        $a0, 0x10c($v0)
+0000043c: lui       $v1, 0    # R_MIPS_HI16 kill_pid
+00000440: addiu     $a1, $zero, 0x10
+00000444: addiu     $v1, $v1, 0    # R_MIPS_LO16 kill_pid
+00000448: jalr      $v1
+0000044c: move      $a2, $zero
+00000450: j         0x20c    # R_MIPS_26 <section>
+00000454: lui       $v0, 0    # R_MIPS_HI16 kfree_skb
+00000458: sll       $v1, $a0, 4
+0000045c: sll       $v0, $a0, 2
+00000460: addu      $v0, $v0, $v1
+00000464: addu      $v0, $s3, $v0
+00000468: j         0x31c    # R_MIPS_26 <section>
+0000046c: lw        $s5, 0x18c($v0)
+00000470: sll       $v1, $a0, 4
+00000474: sll       $v0, $a0, 2
+00000478: addu      $v0, $v0, $v1
+0000047c: addu      $v0, $s3, $v0
+00000480: j         0x264    # R_MIPS_26 <section>
+00000484: lw        $s1, 0x18c($v0)
+00000488: lui       $v1, 0    # R_MIPS_HI16 find_task_by_vpid
+0000048c: addiu     $v1, $v1, 0    # R_MIPS_LO16 find_task_by_vpid
+00000490: jalr      $v1
+00000494: move      $a0, $s4
+00000498: lw        $a0, 0x10c($v0)
+0000049c: lui       $v1, 0    # R_MIPS_HI16 kill_pid
+000004a0: addiu     $a1, $zero, 0x11
+000004a4: addiu     $v1, $v1, 0    # R_MIPS_LO16 kill_pid
+000004a8: jalr      $v1
+000004ac: move      $a2, $zero
+000004b0: j         0x20c    # R_MIPS_26 <section>
+000004b4: lui       $v0, 0    # R_MIPS_HI16 kfree_skb
+000004b8: lui       $a0, 0    # R_MIPS_HI16 $LC38
+000004bc: lui       $a2, 0    # R_MIPS_HI16 $LC40 => '/home/daniel/Beceem/Clearwire/osdk_np/buildroot/build_apps/ralink_iNIC/module-v2.4.0.0/comm/raconfig.c'
+000004c0: lui       $a3, 0    # R_MIPS_HI16 <section>
+000004c4: addiu     $v0, $zero, 0x3fe
+000004c8: lui       $v1, 0    # R_MIPS_HI16 printk
+000004cc: addiu     $a0, $a0, 0    # R_MIPS_LO16 $LC38
+000004d0: addiu     $a1, $a1, 0    # R_MIPS_LO16 $LC109 => 'dev'
+000004d4: addiu     $a2, $a2, 0    # R_MIPS_LO16 $LC40 => '/home/daniel/Beceem/Clearwire/osdk_np/buildroot/build_apps/ralink_iNIC/module-v2.4.0.0/comm/raconfig.c'
+000004d8: addiu     $a3, $a3, 0x74    # R_MIPS_LO16 <section>
+000004dc: addiu     $v1, $v1, 0    # R_MIPS_LO16 printk
+000004e0: jalr      $v1
+000004e4: sw        $v0, 0x10($sp)
+000004e8: j         0x270    # R_MIPS_26 <section>
+000004ec: addiu     $s0, $sp, 0x38
+000004f0: lui       $a0, 0    # R_MIPS_HI16 $LC101
+000004f4: addiu     $a0, $a0, 0    # R_MIPS_LO16 $LC101
+000004f8: move      $a1, $s6
+000004fc: addiu     $v1, $v1, 0    # R_MIPS_LO16 printk
+00000500: jalr      $v1
+00000504: move      $a2, $s7
+00000508: j         0x3d4    # R_MIPS_26 <section>
+0000050c: sb        $zero, ($s0)
+00000510: lui       $a0, 0    # R_MIPS_HI16 $LC106
+00000514: lui       $v1, 0    # R_MIPS_HI16 printk
+00000518: addiu     $v1, $v1, 0    # R_MIPS_LO16 printk
+0000051c: jalr      $v1
+00000520: addiu     $a0, $a0, 0    # R_MIPS_LO16 $LC106
+00000524: j         0x20c    # R_MIPS_26 <section>
+00000528: lui       $v0, 0    # R_MIPS_HI16 kfree_skb
+0000052c: lui       $v0, 0    # R_MIPS_HI16 root
+00000530: lw        $a2, ($v0)    # R_MIPS_LO16 root
+00000534: addiu     $s0, $sp, 0x48
+00000538: lw        $a3, 0x150($sp)
+0000053c: lui       $a1, 0    # R_MIPS_HI16 $LC78 => '%s%s'
+00000540: lui       $v1, 0    # R_MIPS_HI16 sprintf
+00000544: addiu     $a1, $a1, 0    # R_MIPS_LO16 $LC78 => '%s%s'
+00000548: addiu     $v1, $v1, 0    # R_MIPS_LO16 sprintf
+0000054c: jalr      $v1
+00000550: move      $a0, $s0
+00000554: lw        $v0, 0x150($sp)
+00000558: lbu       $at, ($s0)
+0000055c: addiu     $s0, $s0, 1
+00000560: sb        $at, ($v0)
+00000564: bnez      $at, 0x558
+00000568: addiu     $v0, $v0, 1
+0000056c: sll       $v0, $s5, 0xa
+00000570: addu      $v0, $s3, $v0
+00000574: bnez      $s6, 0x6c8
+00000578: addiu     $s1, $v0, 0xe0c
+0000057c: lui       $a0, 0    # R_MIPS_HI16 $LC102 => '%s'
+00000580: lui       $s0, 0    # R_MIPS_HI16 printk
+00000584: lw        $a1, 0x148($sp)
+00000588: addiu     $s0, $s0, 0    # R_MIPS_LO16 printk
+0000058c: jalr      $s0
+00000590: addiu     $a0, $a0, 0    # R_MIPS_LO16 $LC102 => '%s'
+00000594: lui       $a0, 0    # R_MIPS_HI16 $LC105
+00000598: jalr      $s0
+0000059c: addiu     $a0, $a0, 0    # R_MIPS_LO16 $LC105
+000005a0: lw        $a1, 0x150($sp)
+000005a4: lui       $v0, 0    # R_MIPS_HI16 RaCfgOpenFile
+000005a8: move      $a0, $s3
+000005ac: addiu     $v0, $v0, 0    # R_MIPS_LO16 RaCfgOpenFile
+000005b0: jalr      $v0
+000005b4: addiu     $a2, $zero, 2
+000005b8: lw        $a2, 0x148($sp)
+000005bc: lw        $a1, 0x150($sp)
+000005c0: lui       $v0, 0    # R_MIPS_HI16 RaCfgWriteFile
+000005c4: move      $a0, $s3
+000005c8: addiu     $v0, $v0, 0    # R_MIPS_LO16 RaCfgWriteFile
+000005cc: jalr      $v0
+000005d0: subu      $a3, $s1, $a2
+000005d4: lw        $a1, 0x150($sp)
+000005d8: lui       $v0, 0    # R_MIPS_HI16 RaCfgCloseFile
+000005dc: addiu     $v0, $v0, 0    # R_MIPS_LO16 RaCfgCloseFile
+000005e0: jalr      $v0
+000005e4: move      $a0, $s3
+000005e8: j         0x20c    # R_MIPS_26 <section>
+000005ec: lui       $v0, 0    # R_MIPS_HI16 kfree_skb
+000005f0: bnez      $s5, 0x614
+000005f4: lui       $v1, 0    # R_MIPS_HI16 memcpy
+000005f8: lui       $v1, 0    # R_MIPS_HI16 memset
+000005fc: lw        $a0, 0x148($sp)
+00000600: move      $a1, $zero
+00000604: addiu     $v1, $v1, 0    # R_MIPS_LO16 memset
+00000608: jalr      $v1
+0000060c: addiu     $a2, $zero, 4
+00000610: lui       $v1, 0    # R_MIPS_HI16 memcpy
+00000614: move      $a2, $s6
+00000618: move      $a1, $s7
+0000061c: move      $a0, $s1
+00000620: addiu     $v1, $v1, 0    # R_MIPS_LO16 memcpy
+00000624: jalr      $v1
+00000628: sw        $s5, 0x31c8($s3)
+0000062c: lui       $a0, 0    # R_MIPS_HI16 $LC107
+00000630: lui       $v1, 0    # R_MIPS_HI16 printk
+00000634: addiu     $a0, $a0, 0    # R_MIPS_LO16 $LC107
+00000638: addiu     $v1, $v1, 0    # R_MIPS_LO16 printk
+0000063c: jalr      $v1
+00000640: move      $a1, $s6
+00000644: lhu       $v1, 0x31ca($s3)
+00000648: lui       $v0, 0    # R_MIPS_HI16 SendRaCfgCommand
+0000064c: sw        $v1, 0x10($sp)
+00000650: move      $a0, $s3
+00000654: addiu     $a1, $zero, 5
+00000658: addiu     $a2, $zero, 6
+0000065c: move      $a3, $s6
+00000660: sw        $zero, 0x14($sp)
+00000664: sw        $zero, 0x18($sp)
+00000668: sw        $zero, 0x1c($sp)
+0000066c: addiu     $v0, $v0, 0    # R_MIPS_LO16 SendRaCfgCommand
+00000670: jalr      $v0
+00000674: sw        $s1, 0x20($sp)
+00000678: lui       $s0, 0    # R_MIPS_HI16 printk
+0000067c: sltiu     $v1, $s6, 0x400
+00000680: beqz      $v1, 0x208
+00000684: addiu     $s0, $s0, 0    # R_MIPS_LO16 printk
+00000688: j         0x1b4    # R_MIPS_26 <section>
+0000068c: addu      $s1, $s1, $s6
+00000690: lui       $a0, 0    # R_MIPS_HI16 $LC38
+00000694: lui       $a2, 0    # R_MIPS_HI16 $LC40 => '/home/daniel/Beceem/Clearwire/osdk_np/buildroot/build_apps/ralink_iNIC/module-v2.4.0.0/comm/raconfig.c'
+00000698: lui       $a3, 0    # R_MIPS_HI16 <section>
+0000069c: addiu     $v0, $zero, 0x3e1
+000006a0: lui       $v1, 0    # R_MIPS_HI16 printk
+000006a4: addiu     $a0, $a0, 0    # R_MIPS_LO16 $LC38
+000006a8: addiu     $a1, $a1, 0    # R_MIPS_LO16 $LC109 => 'dev'
+000006ac: addiu     $a2, $a2, 0    # R_MIPS_LO16 $LC40 => '/home/daniel/Beceem/Clearwire/osdk_np/buildroot/build_apps/ralink_iNIC/module-v2.4.0.0/comm/raconfig.c'
+000006b0: addiu     $a3, $a3, 0x74    # R_MIPS_LO16 <section>
+000006b4: addiu     $v1, $v1, 0    # R_MIPS_LO16 printk
+000006b8: jalr      $v1
+000006bc: sw        $v0, 0x10($sp)
+000006c0: j         0x328    # R_MIPS_26 <section>
+000006c4: addiu     $s0, $sp, 0x28
+000006c8: bnez      $s5, 0x6ec
+000006cc: lui       $v1, 0    # R_MIPS_HI16 memcpy
+000006d0: lui       $v1, 0    # R_MIPS_HI16 memset
+000006d4: lw        $a0, 0x148($sp)
+000006d8: move      $a1, $zero
+000006dc: addiu     $v1, $v1, 0    # R_MIPS_LO16 memset
+000006e0: jalr      $v1
+000006e4: addiu     $a2, $zero, 0x2000
+000006e8: lui       $v1, 0    # R_MIPS_HI16 memcpy
+000006ec: move      $a2, $s6
+000006f0: move      $a1, $s7
+000006f4: move      $a0, $s1
+000006f8: addiu     $v1, $v1, 0    # R_MIPS_LO16 memcpy
+000006fc: jalr      $v1
+00000700: sw        $s5, 0x306c($s3)
+00000704: lui       $a0, 0    # R_MIPS_HI16 $LC104
+00000708: lui       $v1, 0    # R_MIPS_HI16 printk
+0000070c: addiu     $a0, $a0, 0    # R_MIPS_LO16 $LC104
+00000710: addiu     $v1, $v1, 0    # R_MIPS_LO16 printk
+00000714: jalr      $v1
+00000718: move      $a1, $s6
+0000071c: lhu       $v1, 0x306e($s3)
+00000720: lui       $v0, 0    # R_MIPS_HI16 SendRaCfgCommand
+00000724: move      $a0, $s3
+00000728: addiu     $a1, $zero, 5
+0000072c: addiu     $a2, $zero, 1
+00000730: move      $a3, $s6
+00000734: sw        $v1, 0x10($sp)
+00000738: addiu     $v0, $v0, 0    # R_MIPS_LO16 SendRaCfgCommand
+0000073c: sw        $zero, 0x14($sp)
+00000740: sw        $zero, 0x18($sp)
+00000744: sw        $zero, 0x1c($sp)
+00000748: jalr      $v0
+0000074c: sw        $s1, 0x20($sp)
+00000750: lui       $a0, 0    # R_MIPS_HI16 $LC102 => '%s'
+00000754: lw        $a1, 0x148($sp)
+00000758: lui       $v1, 0    # R_MIPS_HI16 printk
+0000075c: addiu     $v1, $v1, 0    # R_MIPS_LO16 printk
+00000760: jalr      $v1
+00000764: addiu     $a0, $a0, 0    # R_MIPS_LO16 $LC102 => '%s'
+00000768: lui       $s0, 0    # R_MIPS_HI16 printk
+0000076c: sltiu     $v1, $s6, 0x400
+00000770: beqz      $v1, 0x208
+00000774: addiu     $s0, $s0, 0    # R_MIPS_LO16 printk
+00000778: j         0x594    # R_MIPS_26 <section>
+0000077c: addu      $s1, $s1, $s6
+
+## rlk_inic_init — U7/U9 identical; .init.text, 920 bytes, SHA-256 79d028ffad154a57745695949a92d09fdb0949d39b9f8c824a22b862ec8a3529
+00000000: addiu     $sp, $sp, -0x60
+00000004: sw        $s2, 0x40($sp)
+00000008: sw        $s1, 0x3c($sp)
+0000000c: sw        $s0, 0x38($sp)
+00000010: sw        $ra, 0x5c($sp)
+00000014: sw        $fp, 0x58($sp)
+00000018: sw        $s7, 0x54($sp)
+0000001c: sw        $s6, 0x50($sp)
+00000020: sw        $s5, 0x4c($sp)
+00000024: sw        $s4, 0x48($sp)
+00000028: sw        $s3, 0x44($sp)
+0000002c: lui       $v0, 0    # R_MIPS_HI16 miimaster
+00000030: lw        $a1, ($v0)    # R_MIPS_LO16 miimaster
+00000034: lui       $s1, 0    # R_MIPS_HI16 init_net
+00000038: lui       $v0, 0    # R_MIPS_HI16 dev_get_by_name
+0000003c: addiu     $s2, $v0, 0    # R_MIPS_LO16 dev_get_by_name
+00000040: jalr      $s2
+00000044: addiu     $a0, $s1, 0    # R_MIPS_LO16 init_net
+00000048: bnez      $v0, 0x9c
+0000004c: move      $s0, $v0
+00000050: lui       $a0, 0    # R_MIPS_HI16 $LC1
+00000054: lui       $v1, 0    # R_MIPS_HI16 printk
+00000058: addiu     $v1, $v1, 0    # R_MIPS_LO16 printk
+0000005c: jalr      $v1
+00000060: addiu     $a0, $a0, 0    # R_MIPS_LO16 $LC1
+00000064: addiu     $s0, $zero, -1
+00000068: lw        $ra, 0x5c($sp)
+0000006c: move      $v0, $s0
+00000070: lw        $fp, 0x58($sp)
+00000074: lw        $s7, 0x54($sp)
+00000078: lw        $s6, 0x50($sp)
+0000007c: lw        $s5, 0x4c($sp)
+00000080: lw        $s4, 0x48($sp)
+00000084: lw        $s3, 0x44($sp)
+00000088: lw        $s2, 0x40($sp)
+0000008c: lw        $s1, 0x3c($sp)
+00000090: lw        $s0, 0x38($sp)
+00000094: jr        $ra
+00000098: addiu     $sp, $sp, 0x60
+0000009c: lui       $v1, 0    # R_MIPS_HI16 cpu_data
+000000a0: addiu     $v1, $v1, 0    # R_MIPS_LO16 cpu_data
+000000a4: lw        $v0, 8($v1)
+000000a8: ext       $v0, $v0, 0x10, 1
+000000ac: beqz      $v0, 0x220
+000000b0: addiu     $v0, $s0, 0x1c0
+000000b4: ll        $v1, ($v0)
+000000b8: addiu     $v1, $v1, -1
+000000bc: sc        $v1, ($v0)
+000000c0: beqz      $v1, 0x398
+000000c4: nop
+000000c8: lui       $a0, 0    # R_MIPS_HI16 $LC2 => '%s'
+000000cc: lui       $a1, 0    # R_MIPS_HI16 <section>
+000000d0: lui       $v1, 0    # R_MIPS_HI16 printk
+000000d4: addiu     $a0, $a0, 0    # R_MIPS_LO16 $LC2 => '%s'
+000000d8: addiu     $v1, $v1, 0    # R_MIPS_LO16 printk
+000000dc: jalr      $v1
+000000e0: addiu     $a1, $a1, 0x41c    # R_MIPS_LO16 <section>
+000000e4: lui       $v1, 0    # R_MIPS_HI16 alloc_etherdev_mq
+000000e8: addiu     $a0, $zero, 0x3a70
+000000ec: addiu     $v1, $v1, 0    # R_MIPS_LO16 alloc_etherdev_mq
+000000f0: jalr      $v1
+000000f4: addiu     $a1, $zero, 1
+000000f8: beqz      $v0, 0x37c
+000000fc: move      $s3, $v0
+00000100: lw        $v1, 0x230($s0)
+00000104: addiu     $v0, $v0, 0x360
+00000108: sw        $v0, 0x30($sp)
+0000010c: sw        $v1, 0x230($s3)
+00000110: lw        $v1, 0x30($sp)
+00000114: lui       $v0, 0    # R_MIPS_HI16 gAdapter
+00000118: sw        $v1, ($v0)    # R_MIPS_LO16 gAdapter
+0000011c: lui       $a0, 0    # R_MIPS_HI16 <section>
+00000120: sw        $s0, 4($v1)
+00000124: lui       $v0, 0    # R_MIPS_HI16 <section>
+00000128: lui       $v1, 0    # R_MIPS_HI16 <section>
+0000012c: addiu     $a0, $a0, 0x43c    # R_MIPS_LO16 <section>
+00000130: addiu     $v0, $v0, 0    # R_MIPS_LO16 <section>
+00000134: addiu     $v1, $v1, 0    # R_MIPS_LO16 <section>
+00000138: sw        $s3, 0x360($s3)
+0000013c: sw        $v0, 8($a0)
+00000140: sw        $v1, 0xc($a0)
+00000144: lui       $v0, 0    # R_MIPS_HI16 <section>
+00000148: lui       $v1, 0    # R_MIPS_HI16 rlk_inic_ioctl
+0000014c: addiu     $v0, $v0, 0    # R_MIPS_LO16 <section>
+00000150: addiu     $v1, $v1, 0    # R_MIPS_LO16 rlk_inic_ioctl
+00000154: sw        $v0, 0x10($a0)
+00000158: sw        $v1, 0x2c($a0)
+0000015c: lui       $v0, 0    # R_MIPS_HI16 $LC4 => '%s%d'
+00000160: lui       $v1, 0    # R_MIPS_HI16 $LC5 => 'ra'
+00000164: addiu     $s6, $s1, 0    # R_MIPS_LO16 init_net
+00000168: sw        $a0, 0xb4($s3)
+0000016c: addiu     $s7, $v0, 0    # R_MIPS_LO16 $LC4 => '%s%d'
+00000170: addiu     $fp, $v1, 0    # R_MIPS_LO16 $LC5 => 'ra'
+00000174: move      $s0, $zero
+00000178: addiu     $s1, $sp, 0x28
+0000017c: lui       $s5, 1
+00000180: j         0x1a8    # R_MIPS_26 <section>
+00000184: addiu     $s4, $zero, 0x20
+00000188: ll        $v0, ($a0)
+0000018c: addiu     $v0, $v0, -1
+00000190: sc        $v0, ($a0)
+00000194: beqz      $v0, 0x3a0
+00000198: nop
+0000019c: addiu     $s0, $s0, 1
+000001a0: beq       $s0, $s4, 0x250
+000001a4: lui       $a0, 0    # R_MIPS_HI16 $LC6
+000001a8: lui       $v1, 0    # R_MIPS_HI16 sprintf
+000001ac: addiu     $v1, $v1, 0    # R_MIPS_LO16 sprintf
+000001b0: move      $a2, $fp
+000001b4: move      $a3, $s0
+000001b8: move      $a0, $s1
+000001bc: jalr      $v1
+000001c0: move      $a1, $s7
+000001c4: move      $a0, $s6
+000001c8: jalr      $s2
+000001cc: move      $a1, $s1
+000001d0: beqz      $v0, 0x278
+000001d4: move      $v1, $v0
+000001d8: lui       $a0, 0    # R_MIPS_HI16 cpu_data
+000001dc: addiu     $a0, $a0, 0    # R_MIPS_LO16 cpu_data
+000001e0: lw        $v0, 8($a0)
+000001e4: and       $v0, $v0, $s5
+000001e8: bnez      $v0, 0x188
+000001ec: addiu     $a0, $v1, 0x1c0
+000001f0: di        $a0
+000001f4: andi      $a0, $a0, 1
+000001f8: ehb
+000001fc: lw        $v0, 0x1c0($v1)
+00000200: addiu     $v0, $v0, -1
+00000204: sw        $v0, 0x1c0($v1)
+00000208: beqz      $a0, 0x214
+0000020c: di
+00000210: ei
+00000214: ehb
+00000218: j         0x1a0    # R_MIPS_26 <section>
+0000021c: addiu     $s0, $s0, 1
+00000220: di        $v1
+00000224: andi      $v1, $v1, 1
+00000228: ehb
+0000022c: lw        $v0, 0x1c0($s0)
+00000230: addiu     $v0, $v0, -1
+00000234: sw        $v0, 0x1c0($s0)
+00000238: beqz      $v1, 0x244
+0000023c: di
+00000240: ei
+00000244: ehb
+00000248: j         0xcc    # R_MIPS_26 <section>
+0000024c: lui       $a0, 0    # R_MIPS_HI16 $LC2 => '%s'
+00000250: lui       $v1, 0    # R_MIPS_HI16 printk
+00000254: addiu     $v1, $v1, 0    # R_MIPS_LO16 printk
+00000258: jalr      $v1
+0000025c: addiu     $a0, $a0, 0    # R_MIPS_LO16 $LC6
+00000260: lui       $v0, 0    # R_MIPS_HI16 free_netdev
+00000264: addiu     $v0, $v0, 0    # R_MIPS_LO16 free_netdev
+00000268: jalr      $v0
+0000026c: move      $a0, $s3
+00000270: j         0x68    # R_MIPS_26 <section>
+00000274: move      $s0, $zero
+00000278: lui       $v1, 0    # R_MIPS_HI16 sprintf
+0000027c: move      $a3, $s0
+00000280: move      $a1, $s7
+00000284: move      $a2, $fp
+00000288: addiu     $v1, $v1, 0    # R_MIPS_LO16 sprintf
+0000028c: jalr      $v1
+00000290: move      $a0, $s3
+00000294: lw        $v0, 0x30($sp)
+00000298: lui       $v1, 0    # R_MIPS_HI16 memset
+0000029c: addiu     $a0, $v0, 0x68
+000002a0: move      $a1, $zero
+000002a4: addiu     $v1, $v1, 0    # R_MIPS_LO16 memset
+000002a8: jalr      $v1
+000002ac: addiu     $a2, $zero, 0x39e8
+000002b0: lui       $v0, 0    # R_MIPS_HI16 mode
+000002b4: lw        $a3, ($v0)    # R_MIPS_LO16 mode
+000002b8: lui       $s1, 0    # R_MIPS_HI16 <section>
+000002bc: lui       $v0, 0    # R_MIPS_HI16 <section>
+000002c0: lw        $t0, 0x438($v0)    # R_MIPS_LO16 <section>
+000002c4: lw        $v1, 0x418($s1)    # R_MIPS_LO16 <section>
+000002c8: lui       $a0, 0    # R_MIPS_HI16 mac
+000002cc: lw        $a2, ($a0)    # R_MIPS_LO16 mac
+000002d0: lui       $v0, 0    # R_MIPS_HI16 RaCfgInit
+000002d4: lw        $a0, 0x30($sp)
+000002d8: move      $a1, $s3
+000002dc: sw        $t0, 0x14($sp)
+000002e0: addiu     $v0, $v0, 0    # R_MIPS_LO16 RaCfgInit
+000002e4: jalr      $v0
+000002e8: sw        $v1, 0x10($sp)
+000002ec: lui       $v1, 0    # R_MIPS_HI16 register_netdev
+000002f0: addiu     $v1, $v1, 0    # R_MIPS_LO16 register_netdev
+000002f4: jalr      $v1
+000002f8: move      $a0, $s3
+000002fc: lbu       $v1, 0x13d($s3)
+00000300: lw        $a2, 0x24($s3)
+00000304: lbu       $a3, 0x13c($s3)
+00000308: sw        $v1, 0x10($sp)
+0000030c: move      $s0, $v0
+00000310: lbu       $v0, 0x13e($s3)
+00000314: lui       $a0, 0    # R_MIPS_HI16 $LC7
+00000318: sw        $v0, 0x14($sp)
+0000031c: lbu       $v1, 0x13f($s3)
+00000320: addiu     $a0, $a0, 0    # R_MIPS_LO16 $LC7
+00000324: sw        $v1, 0x18($sp)
+00000328: lbu       $v0, 0x140($s3)
+0000032c: sw        $v0, 0x1c($sp)
+00000330: lbu       $v1, 0x141($s3)
+00000334: sw        $v1, 0x20($sp)
+00000338: lui       $v1, 0    # R_MIPS_HI16 printk
+0000033c: addiu     $v1, $v1, 0    # R_MIPS_LO16 printk
+00000340: jalr      $v1
+00000344: move      $a1, $s3
+00000348: addiu     $v1, $zero, 0x100
+0000034c: sh        $v1, 0xc6($s3)
+00000350: lw        $v0, 0x418($s1)    # R_MIPS_LO16 <section>
+00000354: bnez      $v0, 0x6c
+00000358: lw        $ra, 0x5c($sp)
+0000035c: lui       $a0, 0    # R_MIPS_HI16 $LC8
+00000360: lui       $v1, 0    # R_MIPS_HI16 printk
+00000364: addiu     $v1, $v1, 0    # R_MIPS_LO16 printk
+00000368: jalr      $v1
+0000036c: addiu     $a0, $a0, 0    # R_MIPS_LO16 $LC8
+00000370: addiu     $v1, $zero, 1
+00000374: j         0x68    # R_MIPS_26 <section>
+00000378: sw        $v1, 0x418($s1)    # R_MIPS_LO16 <section>
+0000037c: lui       $a0, 0    # R_MIPS_HI16 $LC3
+00000380: lui       $v1, 0    # R_MIPS_HI16 printk
+00000384: addiu     $v1, $v1, 0    # R_MIPS_LO16 printk
+00000388: jalr      $v1
+0000038c: addiu     $a0, $a0, 0    # R_MIPS_LO16 $LC3
+00000390: j         0x68    # R_MIPS_26 <section>
+00000394: addiu     $s0, $zero, -0xc
+
+## mii_open — U7/U9 identical; .text.mii_open, 288 bytes, SHA-256 b635d022696b870780847047dd80624cfd6fe0f2cb2d63ed8629a314b2690cef
+00000000: addiu     $sp, $sp, -0x20
+00000004: lui       $v0, 0    # R_MIPS_HI16 reset_wifi_inic
+00000008: sw        $s1, 0x14($sp)
+0000000c: sw        $s0, 0x10($sp)
+00000010: sw        $ra, 0x1c($sp)
+00000014: addiu     $s0, $a0, 0x360
+00000018: sw        $s2, 0x18($sp)
+0000001c: addiu     $v0, $v0, 0    # R_MIPS_LO16 reset_wifi_inic
+00000020: jalr      $v0
+00000024: move      $s1, $a0
+00000028: lw        $a1, 4($s0)
+0000002c: beqz      $a1, 0x70
+00000030: lui       $a0, 0    # R_MIPS_HI16 $LC11
+00000034: lw        $v0, 0xc0($a1)
+00000038: andi      $v0, $v0, 1
+0000003c: bnez      $v0, 0x88
+00000040: lui       $v1, 0    # R_MIPS_HI16 printk
+00000044: lui       $a0, 0    # R_MIPS_HI16 $LC12
+00000048: addiu     $v1, $v1, 0    # R_MIPS_LO16 printk
+0000004c: jalr      $v1
+00000050: addiu     $a0, $a0, 0    # R_MIPS_LO16 $LC12
+00000054: addiu     $v0, $zero, -0x13
+00000058: lw        $ra, 0x1c($sp)
+0000005c: lw        $s2, 0x18($sp)
+00000060: lw        $s1, 0x14($sp)
+00000064: lw        $s0, 0x10($sp)
+00000068: jr        $ra
+0000006c: addiu     $sp, $sp, 0x20
+00000070: lui       $v1, 0    # R_MIPS_HI16 printk
+00000074: addiu     $v1, $v1, 0    # R_MIPS_LO16 printk
+00000078: jalr      $v1
+0000007c: addiu     $a0, $a0, 0    # R_MIPS_LO16 $LC11
+00000080: j         0x58    # R_MIPS_26 <section>
+00000084: addiu     $v0, $zero, -0x13
+00000088: lui       $v0, 0    # R_MIPS_HI16 printk
+0000008c: lui       $a0, 0    # R_MIPS_HI16 $LC13
+00000090: addiu     $a0, $a0, 0    # R_MIPS_LO16 $LC13
+00000094: addiu     $s2, $v0, 0    # R_MIPS_LO16 printk
+00000098: jalr      $s2
+0000009c: move      $a1, $s1
+000000a0: lui       $v0, 0    # R_MIPS_HI16 RaCfgInterfaceOpen
+000000a4: addiu     $v0, $v0, 0    # R_MIPS_LO16 RaCfgInterfaceOpen
+000000a8: jalr      $v0
+000000ac: move      $a0, $s0
+000000b0: lw        $v1, 8($s0)
+000000b4: andi      $v1, $v1, 0x20
+000000b8: bnez      $v1, 0x108
+000000bc: nop
+000000c0: lui       $v0, 0    # R_MIPS_HI16 netif_carrier_on
+000000c4: addiu     $v0, $v0, 0    # R_MIPS_LO16 netif_carrier_on
+000000c8: jalr      $v0
+000000cc: move      $a0, $s1
+000000d0: lw        $v1, 0x190($s1)
+000000d4: addiu     $v1, $v1, 8
+000000d8: ll        $v0, ($v1)
+000000dc: ins       $v0, $zero, 0, 1
+000000e0: sc        $v0, ($v1)
+000000e4: beqz      $v0, 0x120
+000000e8: nop
+000000ec: lui       $v0, 0    # R_MIPS_HI16 RaCfgSetUp
+000000f0: addiu     $v0, $v0, 0    # R_MIPS_LO16 RaCfgSetUp
+000000f4: move      $a0, $s0
+000000f8: jalr      $v0
+000000fc: move      $a1, $s1
+00000100: j         0x58    # R_MIPS_26 <section>
+00000104: move      $v0, $zero
+00000108: lui       $a0, 0    # R_MIPS_HI16 $LC14
+0000010c: addiu     $a0, $a0, 0    # R_MIPS_LO16 $LC14
+00000110: jalr      $s2
+00000114: move      $a1, $s1
+00000118: j         0xc4    # R_MIPS_26 <section>
+0000011c: lui       $v0, 0    # R_MIPS_HI16 netif_carrier_on
+
+## mii_close — U7/U9 identical; .text.mii_close, 204 bytes, SHA-256 73007a3437ee52f7845b772b422f5d384be91f4af446810ac29a793368cb47dc
+00000000: addiu     $sp, $sp, -0x20
+00000004: sw        $s2, 0x18($sp)
+00000008: sw        $s0, 0x10($sp)
+0000000c: sw        $ra, 0x1c($sp)
+00000010: sw        $s1, 0x14($sp)
+00000014: addiu     $s0, $a0, 0x360
+00000018: lw        $v0, 8($s0)
+0000001c: andi      $v0, $v0, 0x10
+00000020: bnez      $v0, 0xac
+00000024: move      $s2, $a0
+00000028: lui       $v0, 0    # R_MIPS_HI16 printk
+0000002c: addiu     $s1, $v0, 0    # R_MIPS_LO16 printk
+00000030: lw        $v0, 0x190($s2)
+00000034: addiu     $v1, $zero, -1
+00000038: addiu     $v0, $v0, 8
+0000003c: ll        $a0, ($v0)
+00000040: ins       $a0, $v1, 0, 1
+00000044: sc        $a0, ($v0)
+00000048: beqz      $a0, 0xcc
+0000004c: nop
+00000050: lui       $v0, 0    # R_MIPS_HI16 netif_carrier_off
+00000054: addiu     $v0, $v0, 0    # R_MIPS_LO16 netif_carrier_off
+00000058: jalr      $v0
+0000005c: move      $a0, $s2
+00000060: lui       $a0, 0    # R_MIPS_HI16 $LC10
+00000064: sb        $zero, 0x3221($s0)
+00000068: jalr      $s1
+0000006c: addiu     $a0, $a0, 0    # R_MIPS_LO16 $LC10
+00000070: lui       $v0, 0    # R_MIPS_HI16 RaCfgStateReset
+00000074: addiu     $v0, $v0, 0    # R_MIPS_LO16 RaCfgStateReset
+00000078: jalr      $v0
+0000007c: move      $a0, $s0
+00000080: lui       $v0, 0    # R_MIPS_HI16 RaCfgInterfaceClose
+00000084: addiu     $v0, $v0, 0    # R_MIPS_LO16 RaCfgInterfaceClose
+00000088: jalr      $v0
+0000008c: move      $a0, $s0
+00000090: lw        $ra, 0x1c($sp)
+00000094: move      $v0, $zero
+00000098: lw        $s2, 0x18($sp)
+0000009c: lw        $s1, 0x14($sp)
+000000a0: lw        $s0, 0x10($sp)
+000000a4: jr        $ra
+000000a8: addiu     $sp, $sp, 0x20
+000000ac: lui       $v0, 0    # R_MIPS_HI16 printk
+000000b0: lui       $a0, 0    # R_MIPS_HI16 $LC9
+000000b4: addiu     $a0, $a0, 0    # R_MIPS_LO16 $LC9
+000000b8: addiu     $s1, $v0, 0    # R_MIPS_LO16 printk
+000000bc: jalr      $s1
+000000c0: move      $a1, $s2
+000000c4: j         0x34    # R_MIPS_26 <section>
+000000c8: lw        $v0, 0x190($s2)
+
+## mii_send_packet — U7; .text.mii_send_packet, 360 bytes, SHA-256 894b2b9ac24ac83b8314d481bd40fd540035a9078a5c3da04e346d5303011d7a; instruction bytes match; referenced literals differ
+00000000: addiu     $sp, $sp, -0x30
+00000004: sw        $s1, 0x28($sp)
+00000008: sw        $s0, 0x24($sp)
+0000000c: sw        $ra, 0x2c($sp)
+00000010: move      $s0, $a0
+00000014: beqz      $a0, 0x12c
+00000018: move      $s1, $a1
+0000001c: lui       $v1, 0    # R_MIPS_HI16 RaCfgDropRemoteInBandFrame
+00000020: addiu     $v1, $v1, 0    # R_MIPS_LO16 RaCfgDropRemoteInBandFrame
+00000024: jalr      $v1
+00000028: move      $a0, $s0
+0000002c: bnez      $v0, 0x70
+00000030: addiu     $a0, $s1, 0x360
+00000034: lbu       $v1, 0x8d($a0)
+00000038: addiu     $v0, $zero, 1
+0000003c: beq       $v1, $v0, 0x88
+00000040: lui       $v1, 0    # R_MIPS_HI16 Insert_Vlan_Tag
+00000044: move      $a1, $s0
+00000048: move      $a2, $zero
+0000004c: addiu     $v1, $v1, 0    # R_MIPS_LO16 Insert_Vlan_Tag
+00000050: jalr      $v1
+00000054: move      $a3, $zero
+00000058: beqz      $v0, 0x70
+0000005c: lui       $v1, 0    # R_MIPS_HI16 rlk_inic_mii_xmit
+00000060: move      $a0, $v0
+00000064: addiu     $v1, $v1, 0    # R_MIPS_LO16 rlk_inic_mii_xmit
+00000068: jalr      $v1
+0000006c: move      $a1, $s1
+00000070: lw        $ra, 0x2c($sp)
+00000074: move      $v0, $zero
+00000078: lw        $s1, 0x28($sp)
+0000007c: lw        $s0, 0x24($sp)
+00000080: jr        $ra
+00000084: addiu     $sp, $sp, 0x30
+00000088: lbu       $v0, 0x3a49($a0)
+0000008c: beqz      $v0, 0xf0
+00000090: lui       $v0, 0    # R_MIPS_HI16 kfree_skb
+00000094: lw        $t0, 0xa4($s0)
+00000098: lbu       $v0, 6($t0)
+0000009c: andi      $v0, $v0, 1
+000000a0: bnez      $v0, 0xec
+000000a4: ori       $v0, $zero, 0x888e
+000000a8: lhu       $v1, 0x6a($s0)
+000000ac: bne       $v1, $v0, 0xec
+000000b0: lui       $v0, 0    # R_MIPS_HI16 syncmiimac
+000000b4: lw        $v1, ($v0)    # R_MIPS_LO16 syncmiimac
+000000b8: bnez      $v1, 0x114
+000000bc: lui       $v1, 0    # R_MIPS_HI16 rlk_inic_mii_xmit
+000000c0: lw        $v0, 0x54($s0)
+000000c4: lui       $v1, 0    # R_MIPS_HI16 SendFragmentPackets
+000000c8: addiu     $a1, $zero, 0xb
+000000cc: move      $a2, $zero
+000000d0: move      $a3, $zero
+000000d4: sw        $t0, 0x18($sp)
+000000d8: sw        $v0, 0x1c($sp)
+000000dc: sw        $zero, 0x10($sp)
+000000e0: addiu     $v1, $v1, 0    # R_MIPS_LO16 SendFragmentPackets
+000000e4: jalr      $v1
+000000e8: sw        $zero, 0x14($sp)
+000000ec: lui       $v0, 0    # R_MIPS_HI16 kfree_skb
+000000f0: addiu     $v0, $v0, 0    # R_MIPS_LO16 kfree_skb
+000000f4: jalr      $v0
+000000f8: move      $a0, $s0
+000000fc: lw        $ra, 0x2c($sp)
+00000100: move      $v0, $zero
+00000104: lw        $s1, 0x28($sp)
+00000108: lw        $s0, 0x24($sp)
+0000010c: jr        $ra
+00000110: addiu     $sp, $sp, 0x30
+00000114: move      $a0, $s0
+00000118: addiu     $v1, $v1, 0    # R_MIPS_LO16 rlk_inic_mii_xmit
+0000011c: jalr      $v1
+00000120: move      $a1, $s1
+00000124: j         0x74    # R_MIPS_26 <section>
+00000128: lw        $ra, 0x2c($sp)
+0000012c: lui       $a0, 0    # R_MIPS_HI16 $LC16
+00000130: lui       $a1, 0    # R_MIPS_HI16 $LC17 => 'skb'
+00000134: lui       $a2, 0    # R_MIPS_HI16 $LC18 => '/home/daniel_juang/BCS5350/Clearwire-new/osdk_np/buildroot/build_apps/ralink_iNIC/module-v2.4.0.0/mii/rt_mii_dev.c'
+00000138: lui       $a3, 0    # R_MIPS_HI16 <section>
+0000013c: addiu     $v0, $zero, 0x18e
+00000140: lui       $v1, 0    # R_MIPS_HI16 printk
+00000144: addiu     $a0, $a0, 0    # R_MIPS_LO16 $LC16
+00000148: addiu     $a1, $a1, 0    # R_MIPS_LO16 $LC17 => 'skb'
+0000014c: addiu     $a2, $a2, 0    # R_MIPS_LO16 $LC18 => '/home/daniel_juang/BCS5350/Clearwire-new/osdk_np/buildroot/build_apps/ralink_iNIC/module-v2.4.0.0/mii/rt_mii_dev.c'
+00000150: addiu     $a3, $a3, 0xc00    # R_MIPS_LO16 <section>
+00000154: addiu     $v1, $v1, 0    # R_MIPS_LO16 printk
+00000158: jalr      $v1
+0000015c: sw        $v0, 0x10($sp)
+00000160: j         0x20    # R_MIPS_26 <section>
+00000164: lui       $v1, 0    # R_MIPS_HI16 RaCfgDropRemoteInBandFrame
+## mii_send_packet — U9; .text.mii_send_packet, 360 bytes, SHA-256 894b2b9ac24ac83b8314d481bd40fd540035a9078a5c3da04e346d5303011d7a; instruction bytes match; referenced literals differ
+00000000: addiu     $sp, $sp, -0x30
+00000004: sw        $s1, 0x28($sp)
+00000008: sw        $s0, 0x24($sp)
+0000000c: sw        $ra, 0x2c($sp)
+00000010: move      $s0, $a0
+00000014: beqz      $a0, 0x12c
+00000018: move      $s1, $a1
+0000001c: lui       $v1, 0    # R_MIPS_HI16 RaCfgDropRemoteInBandFrame
+00000020: addiu     $v1, $v1, 0    # R_MIPS_LO16 RaCfgDropRemoteInBandFrame
+00000024: jalr      $v1
+00000028: move      $a0, $s0
+0000002c: bnez      $v0, 0x70
+00000030: addiu     $a0, $s1, 0x360
+00000034: lbu       $v1, 0x8d($a0)
+00000038: addiu     $v0, $zero, 1
+0000003c: beq       $v1, $v0, 0x88
+00000040: lui       $v1, 0    # R_MIPS_HI16 Insert_Vlan_Tag
+00000044: move      $a1, $s0
+00000048: move      $a2, $zero
+0000004c: addiu     $v1, $v1, 0    # R_MIPS_LO16 Insert_Vlan_Tag
+00000050: jalr      $v1
+00000054: move      $a3, $zero
+00000058: beqz      $v0, 0x70
+0000005c: lui       $v1, 0    # R_MIPS_HI16 rlk_inic_mii_xmit
+00000060: move      $a0, $v0
+00000064: addiu     $v1, $v1, 0    # R_MIPS_LO16 rlk_inic_mii_xmit
+00000068: jalr      $v1
+0000006c: move      $a1, $s1
+00000070: lw        $ra, 0x2c($sp)
+00000074: move      $v0, $zero
+00000078: lw        $s1, 0x28($sp)
+0000007c: lw        $s0, 0x24($sp)
+00000080: jr        $ra
+00000084: addiu     $sp, $sp, 0x30
+00000088: lbu       $v0, 0x3a49($a0)
+0000008c: beqz      $v0, 0xf0
+00000090: lui       $v0, 0    # R_MIPS_HI16 kfree_skb
+00000094: lw        $t0, 0xa4($s0)
+00000098: lbu       $v0, 6($t0)
+0000009c: andi      $v0, $v0, 1
+000000a0: bnez      $v0, 0xec
+000000a4: ori       $v0, $zero, 0x888e
+000000a8: lhu       $v1, 0x6a($s0)
+000000ac: bne       $v1, $v0, 0xec
+000000b0: lui       $v0, 0    # R_MIPS_HI16 syncmiimac
+000000b4: lw        $v1, ($v0)    # R_MIPS_LO16 syncmiimac
+000000b8: bnez      $v1, 0x114
+000000bc: lui       $v1, 0    # R_MIPS_HI16 rlk_inic_mii_xmit
+000000c0: lw        $v0, 0x54($s0)
+000000c4: lui       $v1, 0    # R_MIPS_HI16 SendFragmentPackets
+000000c8: addiu     $a1, $zero, 0xb
+000000cc: move      $a2, $zero
+000000d0: move      $a3, $zero
+000000d4: sw        $t0, 0x18($sp)
+000000d8: sw        $v0, 0x1c($sp)
+000000dc: sw        $zero, 0x10($sp)
+000000e0: addiu     $v1, $v1, 0    # R_MIPS_LO16 SendFragmentPackets
+000000e4: jalr      $v1
+000000e8: sw        $zero, 0x14($sp)
+000000ec: lui       $v0, 0    # R_MIPS_HI16 kfree_skb
+000000f0: addiu     $v0, $v0, 0    # R_MIPS_LO16 kfree_skb
+000000f4: jalr      $v0
+000000f8: move      $a0, $s0
+000000fc: lw        $ra, 0x2c($sp)
+00000100: move      $v0, $zero
+00000104: lw        $s1, 0x28($sp)
+00000108: lw        $s0, 0x24($sp)
+0000010c: jr        $ra
+00000110: addiu     $sp, $sp, 0x30
+00000114: move      $a0, $s0
+00000118: addiu     $v1, $v1, 0    # R_MIPS_LO16 rlk_inic_mii_xmit
+0000011c: jalr      $v1
+00000120: move      $a1, $s1
+00000124: j         0x74    # R_MIPS_26 <section>
+00000128: lw        $ra, 0x2c($sp)
+0000012c: lui       $a0, 0    # R_MIPS_HI16 $LC16
+00000130: lui       $a1, 0    # R_MIPS_HI16 $LC17 => 'skb'
+00000134: lui       $a2, 0    # R_MIPS_HI16 $LC18 => '/home/daniel/Beceem/Clearwire/osdk_np/buildroot/build_apps/ralink_iNIC/module-v2.4.0.0/mii/rt_mii_dev.c'
+00000138: lui       $a3, 0    # R_MIPS_HI16 <section>
+0000013c: addiu     $v0, $zero, 0x18e
+00000140: lui       $v1, 0    # R_MIPS_HI16 printk
+00000144: addiu     $a0, $a0, 0    # R_MIPS_LO16 $LC16
+00000148: addiu     $a1, $a1, 0    # R_MIPS_LO16 $LC17 => 'skb'
+0000014c: addiu     $a2, $a2, 0    # R_MIPS_LO16 $LC18 => '/home/daniel/Beceem/Clearwire/osdk_np/buildroot/build_apps/ralink_iNIC/module-v2.4.0.0/mii/rt_mii_dev.c'
+00000150: addiu     $a3, $a3, 0xc00    # R_MIPS_LO16 <section>
+00000154: addiu     $v1, $v1, 0    # R_MIPS_LO16 printk
+00000158: jalr      $v1
+0000015c: sw        $v0, 0x10($sp)
+00000160: j         0x20    # R_MIPS_26 <section>
+00000164: lui       $v1, 0    # R_MIPS_HI16 RaCfgDropRemoteInBandFrame
+
+## in_band_rcv — U7; .text.in_band_rcv, 172 bytes, SHA-256 1a7456690979df27a16cd63cfd0b3020908d8b8ee6fb281d308c142a72277989; instruction bytes match; referenced literals differ
+00000000: addiu     $sp, $sp, -0x28
+00000004: sw        $s1, 0x20($sp)
+00000008: sw        $ra, 0x24($sp)
+0000000c: sw        $s0, 0x1c($sp)
+00000010: lhu       $v0, 0x6a($a0)
+00000014: move      $s1, $a0
+00000018: lui       $v1, 0    # R_MIPS_HI16 gAdapter
+0000001c: ori       $a0, $zero, 0xffff
+00000020: bne       $v0, $a0, 0x70
+00000024: lw        $s0, ($v1)    # R_MIPS_LO16 gAdapter
+00000028: beqz      $s0, 0x58
+0000002c: lui       $v1, 0    # R_MIPS_HI16 racfg_frame_handle
+00000030: move      $a0, $s0
+00000034: addiu     $v1, $v1, 0    # R_MIPS_LO16 racfg_frame_handle
+00000038: jalr      $v1
+0000003c: move      $a1, $s1
+00000040: lw        $ra, 0x24($sp)
+00000044: sltiu     $v0, $v0, 1
+00000048: lw        $s1, 0x20($sp)
+0000004c: lw        $s0, 0x1c($sp)
+00000050: jr        $ra
+00000054: addiu     $sp, $sp, 0x28
+00000058: lw        $ra, 0x24($sp)
+0000005c: addiu     $v0, $zero, 1
+00000060: lw        $s1, 0x20($sp)
+00000064: lw        $s0, 0x1c($sp)
+00000068: jr        $ra
+0000006c: addiu     $sp, $sp, 0x28
+00000070: lui       $a0, 0    # R_MIPS_HI16 $LC16
+00000074: lui       $a1, 0    # R_MIPS_HI16 $LC20 => 'skb->protocol == 0xFFFF'
+00000078: lui       $a2, 0    # R_MIPS_HI16 $LC18 => '/home/daniel_juang/BCS5350/Clearwire-new/osdk_np/buildroot/build_apps/ralink_iNIC/module-v2.4.0.0/mii/rt_mii_dev.c'
+0000007c: lui       $a3, 0    # R_MIPS_HI16 <section>
+00000080: addiu     $v0, $zero, 0xcb
+00000084: lui       $v1, 0    # R_MIPS_HI16 printk
+00000088: addiu     $a0, $a0, 0    # R_MIPS_LO16 $LC16
+0000008c: addiu     $a1, $a1, 0    # R_MIPS_LO16 $LC20 => 'skb->protocol == 0xFFFF'
+00000090: addiu     $a2, $a2, 0    # R_MIPS_LO16 $LC18 => '/home/daniel_juang/BCS5350/Clearwire-new/osdk_np/buildroot/build_apps/ralink_iNIC/module-v2.4.0.0/mii/rt_mii_dev.c'
+00000094: addiu     $a3, $a3, 0xc10    # R_MIPS_LO16 <section>
+00000098: addiu     $v1, $v1, 0    # R_MIPS_LO16 printk
+0000009c: jalr      $v1
+000000a0: sw        $v0, 0x10($sp)
+000000a4: j         0x28    # R_MIPS_26 <section>
+000000a8: nop
+## in_band_rcv — U9; .text.in_band_rcv, 172 bytes, SHA-256 1a7456690979df27a16cd63cfd0b3020908d8b8ee6fb281d308c142a72277989; instruction bytes match; referenced literals differ
+00000000: addiu     $sp, $sp, -0x28
+00000004: sw        $s1, 0x20($sp)
+00000008: sw        $ra, 0x24($sp)
+0000000c: sw        $s0, 0x1c($sp)
+00000010: lhu       $v0, 0x6a($a0)
+00000014: move      $s1, $a0
+00000018: lui       $v1, 0    # R_MIPS_HI16 gAdapter
+0000001c: ori       $a0, $zero, 0xffff
+00000020: bne       $v0, $a0, 0x70
+00000024: lw        $s0, ($v1)    # R_MIPS_LO16 gAdapter
+00000028: beqz      $s0, 0x58
+0000002c: lui       $v1, 0    # R_MIPS_HI16 racfg_frame_handle
+00000030: move      $a0, $s0
+00000034: addiu     $v1, $v1, 0    # R_MIPS_LO16 racfg_frame_handle
+00000038: jalr      $v1
+0000003c: move      $a1, $s1
+00000040: lw        $ra, 0x24($sp)
+00000044: sltiu     $v0, $v0, 1
+00000048: lw        $s1, 0x20($sp)
+0000004c: lw        $s0, 0x1c($sp)
+00000050: jr        $ra
+00000054: addiu     $sp, $sp, 0x28
+00000058: lw        $ra, 0x24($sp)
+0000005c: addiu     $v0, $zero, 1
+00000060: lw        $s1, 0x20($sp)
+00000064: lw        $s0, 0x1c($sp)
+00000068: jr        $ra
+0000006c: addiu     $sp, $sp, 0x28
+00000070: lui       $a0, 0    # R_MIPS_HI16 $LC16
+00000074: lui       $a1, 0    # R_MIPS_HI16 $LC20 => 'skb->protocol == 0xFFFF'
+00000078: lui       $a2, 0    # R_MIPS_HI16 $LC18 => '/home/daniel/Beceem/Clearwire/osdk_np/buildroot/build_apps/ralink_iNIC/module-v2.4.0.0/mii/rt_mii_dev.c'
+0000007c: lui       $a3, 0    # R_MIPS_HI16 <section>
+00000080: addiu     $v0, $zero, 0xcb
+00000084: lui       $v1, 0    # R_MIPS_HI16 printk
+00000088: addiu     $a0, $a0, 0    # R_MIPS_LO16 $LC16
+0000008c: addiu     $a1, $a1, 0    # R_MIPS_LO16 $LC20 => 'skb->protocol == 0xFFFF'
+00000090: addiu     $a2, $a2, 0    # R_MIPS_LO16 $LC18 => '/home/daniel/Beceem/Clearwire/osdk_np/buildroot/build_apps/ralink_iNIC/module-v2.4.0.0/mii/rt_mii_dev.c'
+00000094: addiu     $a3, $a3, 0xc10    # R_MIPS_LO16 <section>
+00000098: addiu     $v1, $v1, 0    # R_MIPS_LO16 printk
+0000009c: jalr      $v1
+000000a0: sw        $v0, 0x10($sp)
+000000a4: j         0x28    # R_MIPS_26 <section>
+000000a8: nop
+
+## my_br_handle_frame — U7; .text.my_br_handle_frame, 356 bytes, SHA-256 b51d5a62bb2d8dd9383067be3042f7c4de58a75177d9f599cb9f43d10e8c3859; instruction bytes match; referenced literals differ
+00000000: addiu     $sp, $sp, -0x28
+00000004: sw        $s1, 0x1c($sp)
+00000008: sw        $s0, 0x18($sp)
+0000000c: sw        $ra, 0x24($sp)
+00000010: sw        $s2, 0x20($sp)
+00000014: lui       $v0, 0    # R_MIPS_HI16 gAdapter
+00000018: move      $s0, $a1
+0000001c: move      $s1, $a0
+00000020: beqz      $a1, 0x110
+00000024: lw        $s2, ($v0)    # R_MIPS_LO16 gAdapter
+00000028: lhu       $v1, 0x6a($s0)
+0000002c: ori       $a1, $zero, 0xffff
+00000030: beq       $v1, $a1, 0x100
+00000034: srl       $v1, $v1, 8
+00000038: addiu     $v0, $zero, 0x81
+0000003c: beq       $v1, $v0, 0x6c
+00000040: lui       $v0, 0    # R_MIPS_HI16 <section>
+00000044: lw        $t9, 0x4dc($v0)    # R_MIPS_LO16 <section>
+00000048: beqz      $t9, 0x14c
+0000004c: move      $a0, $s1
+00000050: move      $a1, $s0
+00000054: lw        $ra, 0x24($sp)
+00000058: lw        $s2, 0x20($sp)
+0000005c: lw        $s1, 0x1c($sp)
+00000060: lw        $s0, 0x18($sp)
+00000064: jr        $t9
+00000068: addiu     $sp, $sp, 0x28
+0000006c: lw        $a0, 0xa4($s0)
+00000070: lhu       $v0, 2($a0)
+00000074: bne       $v0, $a1, 0x44
+00000078: lui       $v0, 0    # R_MIPS_HI16 <section>
+0000007c: beqz      $s2, 0x48
+00000080: lw        $t9, 0x4dc($v0)    # R_MIPS_LO16 <section>
+00000084: addiu     $v0, $a0, -0xe
+00000088: lui       $v1, 0    # R_MIPS_HI16 memmove
+0000008c: addiu     $a0, $a0, -0xa
+00000090: addiu     $v1, $v1, 0    # R_MIPS_LO16 memmove
+00000094: move      $a1, $v0
+00000098: sw        $v0, 0xa4($s0)
+0000009c: jalr      $v1
+000000a0: addiu     $a2, $zero, 0xc
+000000a4: lw        $a0, 0xa4($s0)
+000000a8: lw        $v0, 0x54($s0)
+000000ac: addiu     $a0, $a0, 0x12
+000000b0: addiu     $v0, $v0, -0x12
+000000b4: addiu     $v1, $zero, -1
+000000b8: sw        $a0, 0xa4($s0)
+000000bc: sw        $v0, 0x54($s0)
+000000c0: sh        $v1, 0x6a($s0)
+000000c4: lui       $v1, 0    # R_MIPS_HI16 racfg_frame_handle
+000000c8: move      $a0, $s2
+000000cc: addiu     $v1, $v1, 0    # R_MIPS_LO16 racfg_frame_handle
+000000d0: jalr      $v1
+000000d4: move      $a1, $s0
+000000d8: beqz      $v0, 0xe8
+000000dc: lw        $ra, 0x24($sp)
+000000e0: move      $s0, $zero
+000000e4: lw        $ra, 0x24($sp)
+000000e8: move      $v0, $s0
+000000ec: lw        $s2, 0x20($sp)
+000000f0: lw        $s1, 0x1c($sp)
+000000f4: lw        $s0, 0x18($sp)
+000000f8: jr        $ra
+000000fc: addiu     $sp, $sp, 0x28
+00000100: beqz      $s2, 0x44
+00000104: lui       $v0, 0    # R_MIPS_HI16 <section>
+00000108: j         0xc8    # R_MIPS_26 <section>
+0000010c: lui       $v1, 0    # R_MIPS_HI16 racfg_frame_handle
+00000110: lui       $a0, 0    # R_MIPS_HI16 $LC16
+00000114: lui       $a1, 0    # R_MIPS_HI16 $LC17 => 'skb'
+00000118: lui       $a2, 0    # R_MIPS_HI16 $LC18 => '/home/daniel_juang/BCS5350/Clearwire-new/osdk_np/buildroot/build_apps/ralink_iNIC/module-v2.4.0.0/mii/rt_mii_dev.c'
+0000011c: lui       $a3, 0    # R_MIPS_HI16 <section>
+00000120: addiu     $v0, $zero, 0x82
+00000124: lui       $v1, 0    # R_MIPS_HI16 printk
+00000128: addiu     $a0, $a0, 0    # R_MIPS_LO16 $LC16
+0000012c: addiu     $a1, $a1, 0    # R_MIPS_LO16 $LC17 => 'skb'
+00000130: addiu     $a2, $a2, 0    # R_MIPS_LO16 $LC18 => '/home/daniel_juang/BCS5350/Clearwire-new/osdk_np/buildroot/build_apps/ralink_iNIC/module-v2.4.0.0/mii/rt_mii_dev.c'
+00000134: addiu     $a3, $a3, 0xc1c    # R_MIPS_LO16 <section>
+00000138: addiu     $v1, $v1, 0    # R_MIPS_LO16 printk
+0000013c: jalr      $v1
+00000140: sw        $v0, 0x10($sp)
+00000144: j         0x2c    # R_MIPS_26 <section>
+00000148: lhu       $v1, 0x6a($s0)
+0000014c: lui       $v0, 0    # R_MIPS_HI16 kfree_skb
+00000150: addiu     $v0, $v0, 0    # R_MIPS_LO16 kfree_skb
+00000154: jalr      $v0
+00000158: move      $a0, $s0
+0000015c: j         0xe4    # R_MIPS_26 <section>
+00000160: move      $s0, $zero
+## my_br_handle_frame — U9; .text.my_br_handle_frame, 356 bytes, SHA-256 b51d5a62bb2d8dd9383067be3042f7c4de58a75177d9f599cb9f43d10e8c3859; instruction bytes match; referenced literals differ
+00000000: addiu     $sp, $sp, -0x28
+00000004: sw        $s1, 0x1c($sp)
+00000008: sw        $s0, 0x18($sp)
+0000000c: sw        $ra, 0x24($sp)
+00000010: sw        $s2, 0x20($sp)
+00000014: lui       $v0, 0    # R_MIPS_HI16 gAdapter
+00000018: move      $s0, $a1
+0000001c: move      $s1, $a0
+00000020: beqz      $a1, 0x110
+00000024: lw        $s2, ($v0)    # R_MIPS_LO16 gAdapter
+00000028: lhu       $v1, 0x6a($s0)
+0000002c: ori       $a1, $zero, 0xffff
+00000030: beq       $v1, $a1, 0x100
+00000034: srl       $v1, $v1, 8
+00000038: addiu     $v0, $zero, 0x81
+0000003c: beq       $v1, $v0, 0x6c
+00000040: lui       $v0, 0    # R_MIPS_HI16 <section>
+00000044: lw        $t9, 0x4dc($v0)    # R_MIPS_LO16 <section>
+00000048: beqz      $t9, 0x14c
+0000004c: move      $a0, $s1
+00000050: move      $a1, $s0
+00000054: lw        $ra, 0x24($sp)
+00000058: lw        $s2, 0x20($sp)
+0000005c: lw        $s1, 0x1c($sp)
+00000060: lw        $s0, 0x18($sp)
+00000064: jr        $t9
+00000068: addiu     $sp, $sp, 0x28
+0000006c: lw        $a0, 0xa4($s0)
+00000070: lhu       $v0, 2($a0)
+00000074: bne       $v0, $a1, 0x44
+00000078: lui       $v0, 0    # R_MIPS_HI16 <section>
+0000007c: beqz      $s2, 0x48
+00000080: lw        $t9, 0x4dc($v0)    # R_MIPS_LO16 <section>
+00000084: addiu     $v0, $a0, -0xe
+00000088: lui       $v1, 0    # R_MIPS_HI16 memmove
+0000008c: addiu     $a0, $a0, -0xa
+00000090: addiu     $v1, $v1, 0    # R_MIPS_LO16 memmove
+00000094: move      $a1, $v0
+00000098: sw        $v0, 0xa4($s0)
+0000009c: jalr      $v1
+000000a0: addiu     $a2, $zero, 0xc
+000000a4: lw        $a0, 0xa4($s0)
+000000a8: lw        $v0, 0x54($s0)
+000000ac: addiu     $a0, $a0, 0x12
+000000b0: addiu     $v0, $v0, -0x12
+000000b4: addiu     $v1, $zero, -1
+000000b8: sw        $a0, 0xa4($s0)
+000000bc: sw        $v0, 0x54($s0)
+000000c0: sh        $v1, 0x6a($s0)
+000000c4: lui       $v1, 0    # R_MIPS_HI16 racfg_frame_handle
+000000c8: move      $a0, $s2
+000000cc: addiu     $v1, $v1, 0    # R_MIPS_LO16 racfg_frame_handle
+000000d0: jalr      $v1
+000000d4: move      $a1, $s0
+000000d8: beqz      $v0, 0xe8
+000000dc: lw        $ra, 0x24($sp)
+000000e0: move      $s0, $zero
+000000e4: lw        $ra, 0x24($sp)
+000000e8: move      $v0, $s0
+000000ec: lw        $s2, 0x20($sp)
+000000f0: lw        $s1, 0x1c($sp)
+000000f4: lw        $s0, 0x18($sp)
+000000f8: jr        $ra
+000000fc: addiu     $sp, $sp, 0x28
+00000100: beqz      $s2, 0x44
+00000104: lui       $v0, 0    # R_MIPS_HI16 <section>
+00000108: j         0xc8    # R_MIPS_26 <section>
+0000010c: lui       $v1, 0    # R_MIPS_HI16 racfg_frame_handle
+00000110: lui       $a0, 0    # R_MIPS_HI16 $LC16
+00000114: lui       $a1, 0    # R_MIPS_HI16 $LC17 => 'skb'
+00000118: lui       $a2, 0    # R_MIPS_HI16 $LC18 => '/home/daniel/Beceem/Clearwire/osdk_np/buildroot/build_apps/ralink_iNIC/module-v2.4.0.0/mii/rt_mii_dev.c'
+0000011c: lui       $a3, 0    # R_MIPS_HI16 <section>
+00000120: addiu     $v0, $zero, 0x82
+00000124: lui       $v1, 0    # R_MIPS_HI16 printk
+00000128: addiu     $a0, $a0, 0    # R_MIPS_LO16 $LC16
+0000012c: addiu     $a1, $a1, 0    # R_MIPS_LO16 $LC17 => 'skb'
+00000130: addiu     $a2, $a2, 0    # R_MIPS_LO16 $LC18 => '/home/daniel/Beceem/Clearwire/osdk_np/buildroot/build_apps/ralink_iNIC/module-v2.4.0.0/mii/rt_mii_dev.c'
+00000134: addiu     $a3, $a3, 0xc1c    # R_MIPS_LO16 <section>
+00000138: addiu     $v1, $v1, 0    # R_MIPS_LO16 printk
+0000013c: jalr      $v1
+00000140: sw        $v0, 0x10($sp)
+00000144: j         0x2c    # R_MIPS_26 <section>
+00000148: lhu       $v1, 0x6a($s0)
+0000014c: lui       $v0, 0    # R_MIPS_HI16 kfree_skb
+00000150: addiu     $v0, $v0, 0    # R_MIPS_LO16 kfree_skb
+00000154: jalr      $v0
+00000158: move      $a0, $s0
+0000015c: j         0xe4    # R_MIPS_26 <section>
+00000160: move      $s0, $zero
+
+## racfg_inband_hook_init — U7/U9 identical; .text.racfg_inband_hook_init, 152 bytes, SHA-256 6c05e7d028c91544466a0c10fbec60b86f4e6811ed428528e94e06919d6e22c0
+00000000: addiu     $sp, $sp, -0x20
+00000004: sw        $s1, 0x18($sp)
+00000008: sw        $ra, 0x1c($sp)
+0000000c: sw        $s0, 0x14($sp)
+00000010: lui       $s1, 0    # R_MIPS_HI16 br_handle_frame_hook
+00000014: lw        $v1, ($s1)    # R_MIPS_LO16 br_handle_frame_hook
+00000018: beqz      $v1, 0x7c
+0000001c: lui       $v0, 0    # R_MIPS_HI16 <section>
+00000020: lui       $a0, 0    # R_MIPS_HI16 $LC21
+00000024: lui       $s0, 0    # R_MIPS_HI16 printk
+00000028: move      $a1, $v1
+0000002c: addiu     $a0, $a0, 0    # R_MIPS_LO16 $LC21
+00000030: addiu     $s0, $s0, 0    # R_MIPS_LO16 printk
+00000034: jalr      $s0
+00000038: sw        $v1, 0x4dc($v0)    # R_MIPS_LO16 <section>
+0000003c: lui       $v1, 0    # R_MIPS_HI16 <section>
+00000040: addiu     $v1, $v1, 0    # R_MIPS_LO16 <section>
+00000044: lui       $a0, 0    # R_MIPS_HI16 $LC22
+00000048: addiu     $a0, $a0, 0    # R_MIPS_LO16 $LC22
+0000004c: move      $a1, $v1
+00000050: jalr      $s0
+00000054: sw        $v1, ($s1)    # R_MIPS_LO16 br_handle_frame_hook
+00000058: lui       $a0, 0    # R_MIPS_HI16 <section>
+0000005c: lui       $t9, 0    # R_MIPS_HI16 dev_add_pack
+00000060: lw        $ra, 0x1c($sp)
+00000064: lw        $s1, 0x18($sp)
+00000068: lw        $s0, 0x14($sp)
+0000006c: addiu     $a0, $a0, 0x460    # R_MIPS_LO16 <section>
+00000070: addiu     $t9, $t9, 0    # R_MIPS_LO16 dev_add_pack
+00000074: jr        $t9
+00000078: addiu     $sp, $sp, 0x20
+0000007c: lui       $a0, 0    # R_MIPS_HI16 $LC23
+00000080: lui       $v1, 0    # R_MIPS_HI16 printk
+00000084: addiu     $v1, $v1, 0    # R_MIPS_LO16 printk
+00000088: jalr      $v1
+0000008c: addiu     $a0, $a0, 0    # R_MIPS_LO16 $LC23
+00000090: j         0x5c    # R_MIPS_26 <section>
+00000094: lui       $a0, 0    # R_MIPS_HI16 <section>
+
+## racfg_frame_handle — U7/U9 identical; .text.racfg_frame_handle, 2060 bytes, SHA-256 cc56bd77af33fe70b7f4f67d083e994738d4dcf54ac31193425c0e66a3f33283
+00000000: addiu     $sp, $sp, -0x40
+00000004: sw        $s4, 0x28($sp)
+00000008: sw        $s3, 0x24($sp)
+0000000c: sw        $ra, 0x3c($sp)
+00000010: sw        $fp, 0x38($sp)
+00000014: sw        $s7, 0x34($sp)
+00000018: sw        $s6, 0x30($sp)
+0000001c: sw        $s5, 0x2c($sp)
+00000020: sw        $s2, 0x20($sp)
+00000024: sw        $s1, 0x1c($sp)
+00000028: sw        $s0, 0x18($sp)
+0000002c: lhu       $v1, 0x6a($a1)
+00000030: ori       $v0, $zero, 0xffff
+00000034: move      $s3, $a1
+00000038: move      $s4, $a0
+0000003c: beq       $v1, $v0, 0x7c
+00000040: lw        $s1, 0xa4($a1)
+00000044: move      $a2, $zero
+00000048: lw        $ra, 0x3c($sp)
+0000004c: move      $v0, $a2
+00000050: lw        $fp, 0x38($sp)
+00000054: lw        $s7, 0x34($sp)
+00000058: lw        $s6, 0x30($sp)
+0000005c: lw        $s5, 0x2c($sp)
+00000060: lw        $s4, 0x28($sp)
+00000064: lw        $s3, 0x24($sp)
+00000068: lw        $s2, 0x20($sp)
+0000006c: lw        $s1, 0x1c($sp)
+00000070: lw        $s0, 0x18($sp)
+00000074: jr        $ra
+00000078: addiu     $sp, $sp, 0x40
+0000007c: lwl       $v1, ($s1)
+00000080: lui       $v0, 0x1814
+00000084: ori       $v0, $v0, 0x2880
+00000088: lwr       $v1, 3($s1)
+0000008c: wsbh      $v1, $v1
+00000090: rotr      $v1, $v1, 0x10
+00000094: bne       $v1, $v0, 0x48
+00000098: move      $a2, $zero
+0000009c: lbu       $a3, 4($s1)
+000000a0: lbu       $t0, 6($s1)
+000000a4: lbu       $t1, 8($s1)
+000000a8: lbu       $t2, 0x10($s1)
+000000ac: lbu       $t3, 0xa($s1)
+000000b0: lbu       $v0, 5($s1)
+000000b4: lbu       $v1, 7($s1)
+000000b8: lbu       $a0, 9($s1)
+000000bc: lbu       $a1, 0x11($s1)
+000000c0: lbu       $a2, 0xb($s1)
+000000c4: lw        $t4, 0x9c($s4)
+000000c8: sll       $a3, $a3, 8
+000000cc: sll       $t0, $t0, 8
+000000d0: sll       $t1, $t1, 8
+000000d4: sll       $t2, $t2, 8
+000000d8: sll       $t3, $t3, 8
+000000dc: or        $v0, $v0, $a3
+000000e0: or        $v1, $v1, $t0
+000000e4: or        $a0, $a0, $t1
+000000e8: or        $a1, $a1, $t2
+000000ec: or        $a2, $a2, $t3
+000000f0: wsbh      $v0, $v0
+000000f4: wsbh      $v1, $v1
+000000f8: wsbh      $a0, $a0
+000000fc: wsbh      $a1, $a1
+00000100: wsbh      $a2, $a2
+00000104: andi      $s0, $v0, 0xffff
+00000108: andi      $fp, $v1, 0xffff
+0000010c: andi      $s5, $a0, 0xffff
+00000110: andi      $s7, $a1, 0xffff
+00000114: beqz      $t4, 0x1fc
+00000118: andi      $s2, $a2, 0xffff
+0000011c: lbu       $v0, 0x199($s4)
+00000120: beqz      $v0, 0x1fc
+00000124: lui       $v0, 0    # R_MIPS_HI16 syncmiimac
+00000128: lw        $v1, ($v0)    # R_MIPS_LO16 syncmiimac
+0000012c: bnez      $v1, 0x314
+00000130: nop
+00000134: lbu       $v0, 0x1a1($s4)
+00000138: beqz      $v0, 0x150
+0000013c: ori       $v0, $zero, 0x8009
+00000140: lbu       $v0, 0x1a0($s4)
+00000144: beqz      $v0, 0x5c4
+00000148: lui       $v0, 0    # R_MIPS_HI16 memcmp
+0000014c: ori       $v0, $zero, 0x8009
+00000150: sltu      $v0, $s0, $v0
+00000154: beqz      $v0, 0x390
+00000158: ori       $v0, $zero, 0x800a
+0000015c: ori       $v0, $zero, 0x8006
+00000160: sltu      $v0, $s0, $v0
+00000164: beqz      $v0, 0x3b8
+00000168: lui       $v0, 0    # R_MIPS_HI16 IoctlRspHandler
+0000016c: ori       $v0, $zero, 0x8001
+00000170: beq       $s0, $v0, 0x214
+00000174: ori       $v0, $zero, 0x8005
+00000178: beq       $s0, $v0, 0x438
+0000017c: addiu     $v0, $zero, 1
+00000180: beq       $s0, $v0, 0x214
+00000184: nop
+00000188: j         0x48    # R_MIPS_26 <section>
+0000018c: addiu     $a2, $zero, 1
+00000190: sltiu     $v0, $a1, 3
+00000194: bnez      $v0, 0x7c0
+00000198: lui       $a0, 0    # R_MIPS_HI16 $LC16
+0000019c: lui       $v0, 0    # R_MIPS_HI16 malloc_sizes
+000001a0: lw        $a0, 4($v0)    # R_MIPS_LO16 malloc_sizes
+000001a4: lui       $v1, 0    # R_MIPS_HI16 kmem_cache_alloc
+000001a8: addiu     $v1, $v1, 0    # R_MIPS_LO16 kmem_cache_alloc
+000001ac: jalr      $v1
+000001b0: addiu     $a1, $zero, 0x20
+000001b4: beqz      $v0, 0x7a4
+000001b8: move      $s0, $v0
+000001bc: lui       $a3, 0    # R_MIPS_HI16 <section>
+000001c0: move      $a0, $s4
+000001c4: sw        $s4, ($v0)
+000001c8: sw        $s3, 4($v0)
+000001cc: addiu     $a3, $a3, 0    # R_MIPS_LO16 <section>
+000001d0: lui       $v1, 0    # R_MIPS_HI16 <section>
+000001d4: addiu     $a1, $a0, 0x608
+000001d8: addiu     $a2, $a0, 0x5f0
+000001dc: addiu     $v1, $v1, 0    # R_MIPS_LO16 <section>
+000001e0: jalr      $v1
+000001e4: sw        $s0, 0x10($sp)
+000001e8: beqz      $v0, 0x188
+000001ec: lui       $v0, 0    # R_MIPS_HI16 kfree
+000001f0: addiu     $v0, $v0, 0    # R_MIPS_LO16 kfree
+000001f4: jalr      $v0
+000001f8: move      $a0, $s0
+000001fc: lui       $v0, 0    # R_MIPS_HI16 kfree_skb
+00000200: addiu     $v0, $v0, 0    # R_MIPS_LO16 kfree_skb
+00000204: jalr      $v0
+00000208: move      $a0, $s3
+0000020c: j         0x48    # R_MIPS_26 <section>
+00000210: addiu     $a2, $zero, 1
+00000214: lw        $a1, 0xa4($s3)
+00000218: lbu       $v0, 6($a1)
+0000021c: lbu       $v1, 7($a1)
+00000220: sll       $v0, $v0, 8
+00000224: lbu       $a2, 0xa($a1)
+00000228: or        $v1, $v1, $v0
+0000022c: lbu       $a0, 0xb($a1)
+00000230: wsbh      $v1, $v1
+00000234: andi      $v1, $v1, 0xffff
+00000238: sll       $a2, $a2, 8
+0000023c: sltiu     $v0, $v1, 7
+00000240: or        $a0, $a0, $a2
+00000244: wsbh      $a0, $a0
+00000248: beqz      $v0, 0x188
+0000024c: andi      $a1, $a0, 0xffff
+00000250: sll       $v0, $v1, 2
+00000254: lui       $v1, 0    # R_MIPS_HI16 <section>
+00000258: addiu     $v1, $v1, 0    # R_MIPS_LO16 <section>
+0000025c: addu      $v1, $v1, $v0
+00000260: lw        $a0, ($v1)
+00000264: jr        $a0
+00000268: nop
+0000026c: lui       $a0, 0    # R_MIPS_HI16 $LC17
+00000270: lui       $v1, 0    # R_MIPS_HI16 printk
+00000274: addiu     $v1, $v1, 0    # R_MIPS_LO16 printk
+00000278: jalr      $v1
+0000027c: addiu     $a0, $a0, 0    # R_MIPS_LO16 $LC17
+00000280: j         0x200    # R_MIPS_26 <section>
+00000284: lui       $v0, 0    # R_MIPS_HI16 kfree_skb
+00000288: lui       $v0, 0    # R_MIPS_HI16 printk
+0000028c: lui       $a0, 0    # R_MIPS_HI16 $LC14
+00000290: addiu     $s1, $v0, 0    # R_MIPS_LO16 printk
+00000294: jalr      $s1
+00000298: addiu     $a0, $a0, 0    # R_MIPS_LO16 $LC14
+0000029c: lui       $v1, 0    # R_MIPS_HI16 malloc_sizes
+000002a0: lw        $a0, 4($v1)    # R_MIPS_LO16 malloc_sizes
+000002a4: lui       $v1, 0    # R_MIPS_HI16 kmem_cache_alloc
+000002a8: addiu     $v1, $v1, 0    # R_MIPS_LO16 kmem_cache_alloc
+000002ac: jalr      $v1
+000002b0: addiu     $a1, $zero, 0x20
+000002b4: beqz      $v0, 0x7d8
+000002b8: move      $s0, $v0
+000002bc: lui       $a3, 0    # R_MIPS_HI16 <section>
+000002c0: move      $a0, $s4
+000002c4: sw        $s4, ($v0)
+000002c8: sw        $s3, 4($v0)
+000002cc: j         0x1d0    # R_MIPS_26 <section>
+000002d0: addiu     $a3, $a3, 0    # R_MIPS_LO16 <section>
+000002d4: lui       $a0, 0    # R_MIPS_HI16 $LC13
+000002d8: lui       $v1, 0    # R_MIPS_HI16 printk
+000002dc: addiu     $v1, $v1, 0    # R_MIPS_LO16 printk
+000002e0: jalr      $v1
+000002e4: addiu     $a0, $a0, 0    # R_MIPS_LO16 $LC13
+000002e8: lui       $a3, 0    # R_MIPS_HI16 <section>
+000002ec: lui       $v1, 0    # R_MIPS_HI16 <section>
+000002f0: move      $a0, $s4
+000002f4: addiu     $a3, $a3, 0    # R_MIPS_LO16 <section>
+000002f8: addiu     $a1, $s4, 0x608
+000002fc: addiu     $a2, $s4, 0x5f0
+00000300: addiu     $v1, $v1, 0    # R_MIPS_LO16 <section>
+00000304: jalr      $v1
+00000308: sw        $s4, 0x10($sp)
+0000030c: j         0x200    # R_MIPS_26 <section>
+00000310: lui       $v0, 0    # R_MIPS_HI16 kfree_skb
+00000314: lbu       $v0, 0x1a1($s4)
+00000318: beqz      $v0, 0x150
+0000031c: ori       $v0, $zero, 0x8009
+00000320: lbu       $v0, 0x1a0($s4)
+00000324: bnez      $v0, 0x150
+00000328: ori       $v0, $zero, 0x8009
+0000032c: lbu       $v0, 0x3a48($s4)
+00000330: beqz      $v0, 0x3d0
+00000334: addiu     $s6, $s1, -0xe
+00000338: lbu       $v0, -8($s1)
+0000033c: andi      $v0, $v0, 0x7d
+00000340: sb        $v0, -8($s1)
+00000344: lw        $a1, 0x68($s4)
+00000348: lui       $v1, 0    # R_MIPS_HI16 memcmp
+0000034c: addiu     $a1, $a1, 0x13c
+00000350: move      $a0, $s6
+00000354: addiu     $v1, $v1, 0    # R_MIPS_LO16 memcmp
+00000358: jalr      $v1
+0000035c: addiu     $a2, $zero, 6
+00000360: bnez      $v0, 0x1fc
+00000364: lui       $v1, 0    # R_MIPS_HI16 memcmp
+00000368: lw        $a1, 0x68($s4)
+0000036c: addiu     $a0, $s6, 6
+00000370: addiu     $a1, $a1, 0x13c
+00000374: addiu     $v1, $v1, 0    # R_MIPS_LO16 memcmp
+00000378: jalr      $v1
+0000037c: addiu     $a2, $zero, 6
+00000380: beqz      $v0, 0x14c
+00000384: lui       $v0, 0    # R_MIPS_HI16 kfree_skb
+00000388: j         0x204    # R_MIPS_26 <section>
+0000038c: addiu     $v0, $v0, 0    # R_MIPS_LO16 kfree_skb
+00000390: beq       $s0, $v0, 0x3b4
+00000394: sltu      $v0, $s0, $v0
+00000398: beqz      $v0, 0x3e0
+0000039c: ori       $v0, $zero, 0x800b
+000003a0: lbu       $v0, 0x1a1($s4)
+000003a4: beqz      $v0, 0x3b8
+000003a8: lui       $v0, 0    # R_MIPS_HI16 IoctlRspHandler
+000003ac: beqz      $fp, 0x200
+000003b0: lui       $v0, 0    # R_MIPS_HI16 kfree_skb
+000003b4: lui       $v0, 0    # R_MIPS_HI16 IoctlRspHandler
+000003b8: move      $a0, $s4
+000003bc: addiu     $v0, $v0, 0    # R_MIPS_LO16 IoctlRspHandler
+000003c0: jalr      $v0
+000003c4: move      $a1, $s3
+000003c8: j         0x48    # R_MIPS_26 <section>
+000003cc: addiu     $a2, $zero, 1
+000003d0: lbu       $v0, -8($s1)
+000003d4: andi      $v0, $v0, 0xfe
+000003d8: j         0x344    # R_MIPS_26 <section>
+000003dc: sb        $v0, -8($s1)
+000003e0: beq       $s0, $v0, 0x4c8
+000003e4: ori       $v0, $zero, 0x800c
+000003e8: bne       $s0, $v0, 0x188
+000003ec: nop
+000003f0: lbu       $v0, 0xc($s1)
+000003f4: lbu       $v1, 8($s1)
+000003f8: lbu       $a2, 0xd($s1)
+000003fc: lbu       $a1, 9($s1)
+00000400: sll       $v0, $v0, 8
+00000404: sll       $v1, $v1, 8
+00000408: or        $a2, $a2, $v0
+0000040c: lui       $v0, 0    # R_MIPS_HI16 IgmpTunnelRcvPkt
+00000410: or        $a1, $a1, $v1
+00000414: wsbh      $a2, $a2
+00000418: wsbh      $a1, $a1
+0000041c: andi      $a2, $a2, 0xffff
+00000420: andi      $a1, $a1, 0xffff
+00000424: addiu     $v0, $v0, 0    # R_MIPS_LO16 IgmpTunnelRcvPkt
+00000428: jalr      $v0
+0000042c: addiu     $a0, $s1, 0x20
+00000430: j         0x200    # R_MIPS_26 <section>
+00000434: lui       $v0, 0    # R_MIPS_HI16 kfree_skb
+00000438: addiu     $v0, $zero, 4
+0000043c: bne       $fp, $v0, 0x650
+00000440: lui       $v0, 0    # R_MIPS_HI16 FeedbackRspHandler
+00000444: lbu       $v0, 0x3a2d($s4)
+00000448: lbu       $v1, 0x1a0($s4)
+0000044c: addiu     $v0, $v0, 1
+00000450: beqz      $v1, 0x1fc
+00000454: sb        $v0, 0x3a2d($s4)
+00000458: addiu     $s0, $s4, 0x6b4
+0000045c: addiu     $s1, $s4, 0x5fc
+00000460: lui       $a3, 0    # R_MIPS_HI16 rlk_inic_mbss_restart
+00000464: lui       $s2, 0    # R_MIPS_HI16 <section>
+00000468: addiu     $s2, $s2, 0    # R_MIPS_LO16 <section>
+0000046c: sb        $zero, 0x1a0($s4)
+00000470: move      $a0, $s4
+00000474: move      $a1, $s0
+00000478: move      $a2, $s1
+0000047c: addiu     $a3, $a3, 0    # R_MIPS_LO16 rlk_inic_mbss_restart
+00000480: jalr      $s2
+00000484: sw        $s4, 0x10($sp)
+00000488: lui       $a3, 0    # R_MIPS_HI16 rlk_inic_wds_restart
+0000048c: move      $a0, $s4
+00000490: move      $a1, $s0
+00000494: move      $a2, $s1
+00000498: addiu     $a3, $a3, 0    # R_MIPS_LO16 rlk_inic_wds_restart
+0000049c: jalr      $s2
+000004a0: sw        $s4, 0x10($sp)
+000004a4: lui       $a3, 0    # R_MIPS_HI16 rlk_inic_apcli_restart
+000004a8: move      $a0, $s4
+000004ac: move      $a1, $s0
+000004b0: move      $a2, $s1
+000004b4: addiu     $a3, $a3, 0    # R_MIPS_LO16 rlk_inic_apcli_restart
+000004b8: jalr      $s2
+000004bc: sw        $s4, 0x10($sp)
+000004c0: j         0x200    # R_MIPS_26 <section>
+000004c4: lui       $v0, 0    # R_MIPS_HI16 kfree_skb
+000004c8: bnez      $s2, 0x604
+000004cc: nop
+000004d0: lw        $v1, 0x3a40($s4)
+000004d4: sh        $s7, 0x3a44($s4)
+000004d8: beqz      $v1, 0x4ec
+000004dc: sh        $zero, 0x3a46($s4)
+000004e0: lw        $a1, 0x54($v1)
+000004e4: bnez      $a1, 0x768
+000004e8: lui       $a0, 0    # R_MIPS_HI16 $LC18
+000004ec: move      $v0, $zero
+000004f0: addiu     $v0, $v0, 1
+000004f4: sh        $v0, 0x3a46($s4)
+000004f8: beqz      $v1, 0x72c
+000004fc: move      $a0, $v1
+00000500: lw        $v0, 0x54($a0)
+00000504: addu      $v0, $s5, $v0
+00000508: sltiu     $v0, $v0, 0x5f1
+0000050c: beqz      $v0, 0x668
+00000510: lui       $v0, 0    # R_MIPS_HI16 kfree_skb
+00000514: lui       $v1, 0    # R_MIPS_HI16 skb_put
+00000518: addiu     $v1, $v1, 0    # R_MIPS_LO16 skb_put
+0000051c: jalr      $v1
+00000520: move      $a1, $s5
+00000524: lui       $v1, 0    # R_MIPS_HI16 memcpy
+00000528: addiu     $v1, $v1, 0    # R_MIPS_LO16 memcpy
+0000052c: move      $a0, $v0
+00000530: addiu     $a1, $s1, 0x20
+00000534: jalr      $v1
+00000538: move      $a2, $s5
+0000053c: lui       $v0, 0    # R_MIPS_HI16 kfree_skb
+00000540: addiu     $v0, $v0, 0    # R_MIPS_LO16 kfree_skb
+00000544: jalr      $v0
+00000548: move      $a0, $s3
+0000054c: sltiu     $v1, $s5, 0x400
+00000550: beqz      $v1, 0x48
+00000554: addiu     $a2, $zero, 1
+00000558: lw        $v0, 0x3a40($s4)
+0000055c: lw        $a1, ($s4)
+00000560: lw        $s0, 0xa4($v0)
+00000564: lui       $v1, 0    # R_MIPS_HI16 memcmp
+00000568: addiu     $a1, $a1, 0x13c
+0000056c: move      $a0, $s0
+00000570: addiu     $v1, $v1, 0    # R_MIPS_LO16 memcmp
+00000574: jalr      $v1
+00000578: addiu     $a2, $zero, 5
+0000057c: bnez      $v0, 0x684
+00000580: move      $a0, $zero
+00000584: lw        $v1, ($s4)
+00000588: lbu       $a0, 5($s0)
+0000058c: lbu       $v0, 0x141($v1)
+00000590: subu      $a0, $a0, $v0
+00000594: sltiu     $v1, $a0, 8
+00000598: bnez      $v1, 0x688
+0000059c: sll       $v0, $a0, 4
+000005a0: lw        $v0, 0x3a40($s4)
+000005a4: sh        $zero, 0x3a46($s4)
+000005a8: sh        $zero, 0x3a44($s4)
+000005ac: sw        $zero, 0x54($v0)
+000005b0: lw        $v1, 0x3a40($s4)
+000005b4: addiu     $a2, $zero, 1
+000005b8: lw        $v0, 0xa4($v1)
+000005bc: j         0x48    # R_MIPS_26 <section>
+000005c0: sw        $v0, 0x98($v1)
+000005c4: lw        $a1, 4($s4)
+000005c8: addiu     $a1, $a1, 0x13c
+000005cc: addiu     $s6, $v0, 0    # R_MIPS_LO16 memcmp
+000005d0: addiu     $a0, $s1, -0xe
+000005d4: jalr      $s6
+000005d8: addiu     $a2, $zero, 6
+000005dc: bnez      $v0, 0x1fc
+000005e0: addiu     $a0, $s1, -8
+000005e4: lw        $a1, 0x68($s4)
+000005e8: addiu     $a1, $a1, 0x13c
+000005ec: jalr      $s6
+000005f0: addiu     $a2, $zero, 6
+000005f4: beqz      $v0, 0x14c
+000005f8: lui       $v0, 0    # R_MIPS_HI16 kfree_skb
+000005fc: j         0x204    # R_MIPS_26 <section>
+00000600: addiu     $v0, $v0, 0    # R_MIPS_LO16 kfree_skb
+00000604: lhu       $v0, 0x3a44($s4)
+00000608: bne       $v0, $s7, 0x61c
+0000060c: lui       $a0, 0    # R_MIPS_HI16 $LC19
+00000610: lhu       $v0, 0x3a46($s4)
+00000614: beq       $v0, $s2, 0x67c
+00000618: nop
+0000061c: lui       $v1, 0    # R_MIPS_HI16 printk
+00000620: addiu     $v1, $v1, 0    # R_MIPS_LO16 printk
+00000624: jalr      $v1
+00000628: addiu     $a0, $a0, 0    # R_MIPS_LO16 $LC19
+0000062c: lw        $a0, 0x3a40($s4)
+00000630: sh        $zero, 0x3a46($s4)
+00000634: sh        $zero, 0x3a44($s4)
+00000638: sw        $zero, 0x54($a0)
+0000063c: lw        $v1, 0x3a40($s4)
+00000640: addiu     $a2, $zero, 1
+00000644: lw        $v0, 0xa4($v1)
+00000648: j         0x48    # R_MIPS_26 <section>
+0000064c: sw        $v0, 0x98($v1)
+00000650: move      $a0, $s4
+00000654: addiu     $v0, $v0, 0    # R_MIPS_LO16 FeedbackRspHandler
+00000658: jalr      $v0
+0000065c: move      $a1, $s3
+00000660: j         0x48    # R_MIPS_26 <section>
+00000664: addiu     $a2, $zero, 1
+00000668: addiu     $v0, $v0, 0    # R_MIPS_LO16 kfree_skb
+0000066c: jalr      $v0
+00000670: move      $a0, $s3
+00000674: j         0x630    # R_MIPS_26 <section>
+00000678: lw        $a0, 0x3a40($s4)
+0000067c: j         0x4f0    # R_MIPS_26 <section>
+00000680: lw        $v1, 0x3a40($s4)
+00000684: sll       $v0, $a0, 4
+00000688: sll       $v1, $a0, 2
+0000068c: addu      $v1, $v1, $v0
+00000690: addu      $v1, $s4, $v1
+00000694: lw        $a1, 0x9c($v1)
+00000698: lw        $v0, 0xc0($a1)
+0000069c: andi      $v0, $v0, 1
+000006a0: beqz      $v0, 0x5a0
+000006a4: nop
+000006a8: lw        $v0, 0x3a40($s4)
+000006ac: sw        $a1, 0x18($v0)
+000006b0: lw        $s0, 0x3a40($s4)
+000006b4: lw        $a1, 0x9c($v1)
+000006b8: lui       $v1, 0    # R_MIPS_HI16 eth_type_trans
+000006bc: addiu     $v1, $v1, 0    # R_MIPS_LO16 eth_type_trans
+000006c0: jalr      $v1
+000006c4: move      $a0, $s0
+000006c8: sh        $v0, 0x6a($s0)
+000006cc: lw        $a0, 0x3a40($s4)
+000006d0: addiu     $v1, $zero, 1
+000006d4: lw        $v0, 0x68($a0)
+000006d8: ins       $v0, $v1, 0x1c, 2
+000006dc: sw        $v0, 0x68($a0)
+000006e0: lui       $v1, 0    # R_MIPS_HI16 netif_receive_skb
+000006e4: addiu     $v1, $v1, 0    # R_MIPS_LO16 netif_receive_skb
+000006e8: jalr      $v1
+000006ec: lw        $a0, 0x3a40($s4)
+000006f0: lui       $v1, 0    # R_MIPS_HI16 dev_alloc_skb
+000006f4: addiu     $v1, $v1, 0    # R_MIPS_LO16 dev_alloc_skb
+000006f8: jalr      $v1
+000006fc: addiu     $a0, $zero, 0x5f2
+00000700: move      $a0, $v0
+00000704: beqz      $v0, 0x188
+00000708: sw        $v0, 0x3a40($s4)
+0000070c: lw        $v1, 0xa4($v0)
+00000710: lw        $v0, 0x98($v0)
+00000714: addiu     $v1, $v1, 2
+00000718: addiu     $v0, $v0, 2
+0000071c: sw        $v0, 0x98($a0)
+00000720: sw        $v1, 0xa4($a0)
+00000724: j         0x48    # R_MIPS_26 <section>
+00000728: addiu     $a2, $zero, 1
+0000072c: lui       $v1, 0    # R_MIPS_HI16 dev_alloc_skb
+00000730: addiu     $v1, $v1, 0    # R_MIPS_LO16 dev_alloc_skb
+00000734: jalr      $v1
+00000738: addiu     $a0, $zero, 0x5f2
+0000073c: move      $a0, $v0
+00000740: beqz      $v0, 0x7ec
+00000744: sw        $v0, 0x3a40($s4)
+00000748: lw        $v1, 0xa4($v0)
+0000074c: lw        $v0, 0x98($v0)
+00000750: addiu     $v1, $v1, 2
+00000754: addiu     $v0, $v0, 2
+00000758: sw        $v0, 0x98($a0)
+0000075c: sw        $v1, 0xa4($a0)
+00000760: j         0x500    # R_MIPS_26 <section>
+00000764: lw        $a0, 0x3a40($s4)
+00000768: lui       $s0, 0    # R_MIPS_HI16 printk
+0000076c: addiu     $s0, $s0, 0    # R_MIPS_LO16 printk
+00000770: jalr      $s0
+00000774: addiu     $a0, $a0, 0    # R_MIPS_LO16 $LC18
+00000778: lui       $a0, 0    # R_MIPS_HI16 $LC19
+0000077c: jalr      $s0
+00000780: addiu     $a0, $a0, 0    # R_MIPS_LO16 $LC19
+00000784: lw        $v1, 0x3a40($s4)
+00000788: sw        $zero, 0x54($v1)
+0000078c: lw        $a0, 0x3a40($s4)
+00000790: lw        $v0, 0xa4($a0)
+00000794: sw        $v0, 0x98($a0)
+00000798: lhu       $v0, 0x3a46($s4)
+0000079c: j         0x4f0    # R_MIPS_26 <section>
+000007a0: lw        $v1, 0x3a40($s4)
+000007a4: lui       $a0, 0    # R_MIPS_HI16 $LC15
+000007a8: lui       $v1, 0    # R_MIPS_HI16 printk
+000007ac: addiu     $v1, $v1, 0    # R_MIPS_LO16 printk
+000007b0: jalr      $v1
+000007b4: addiu     $a0, $a0, 0    # R_MIPS_LO16 $LC15
+000007b8: j         0x48    # R_MIPS_26 <section>
+000007bc: addiu     $a2, $zero, 1
+000007c0: lui       $v1, 0    # R_MIPS_HI16 printk
+000007c4: addiu     $v1, $v1, 0    # R_MIPS_LO16 printk
+000007c8: jalr      $v1
+000007cc: addiu     $a0, $a0, 0    # R_MIPS_LO16 $LC16
+000007d0: j         0x1a0    # R_MIPS_26 <section>
+000007d4: lui       $v0, 0    # R_MIPS_HI16 malloc_sizes
+000007d8: lui       $a0, 0    # R_MIPS_HI16 $LC15
+000007dc: jalr      $s1
+000007e0: addiu     $a0, $a0, 0    # R_MIPS_LO16 $LC15
+000007e4: j         0x48    # R_MIPS_26 <section>
+000007e8: addiu     $a2, $zero, 1
+000007ec: lui       $v0, 0    # R_MIPS_HI16 kfree_skb
+000007f0: addiu     $v0, $v0, 0    # R_MIPS_LO16 kfree_skb
+000007f4: jalr      $v0
+000007f8: move      $a0, $s3
+000007fc: sh        $zero, 0x3a44($s4)
+00000800: sh        $zero, 0x3a46($s4)
+00000804: j         0x48    # R_MIPS_26 <section>
+00000808: addiu     $a2, $zero, 1
+
+## rlk_inic_mii_xmit — U7/U9 identical; .text.rlk_inic_mii_xmit, 200 bytes, SHA-256 eb92aa290b8b1165679691e6ce3651f1f331f2be7e7762e8f99e134d49538cde
+00000000: addiu     $sp, $sp, -0x18
+00000004: sw        $ra, 0x14($sp)
+00000008: lw        $a2, 0xa4($a0)
+0000000c: addiu     $v0, $zero, 0xff
+00000010: lbu       $v1, 0xc($a2)
+00000014: move      $t0, $a0
+00000018: beq       $v1, $v0, 0x58
+0000001c: addiu     $a3, $a1, 0x360
+00000020: lw        $v1, 4($a3)
+00000024: beqz      $v1, 0xb0
+00000028: lui       $a0, 0    # R_MIPS_HI16 $LC15
+0000002c: lw        $v0, 0xa4($t0)
+00000030: sw        $v1, 0x18($t0)
+00000034: lui       $v1, 0    # R_MIPS_HI16 dev_queue_xmit
+00000038: sw        $v0, 0x90($t0)
+0000003c: addiu     $v1, $v1, 0    # R_MIPS_LO16 dev_queue_xmit
+00000040: jalr      $v1
+00000044: move      $a0, $t0
+00000048: lw        $ra, 0x14($sp)
+0000004c: move      $v0, $zero
+00000050: jr        $ra
+00000054: addiu     $sp, $sp, 0x18
+00000058: lbu       $v0, 0xd($a2)
+0000005c: bne       $v0, $v1, 0x20
+00000060: lui       $v0, 0    # R_MIPS_HI16 syncmiimac
+00000064: lw        $a0, ($v0)    # R_MIPS_LO16 syncmiimac
+00000068: addiu     $v1, $zero, 1
+0000006c: bne       $a0, $v1, 0x20
+00000070: nop
+00000074: lbu       $v0, 0x3a48($a3)
+00000078: beqz      $v0, 0xa0
+0000007c: nop
+00000080: lbu       $v0, 0x1a1($a3)
+00000084: beqz      $v0, 0xa0
+00000088: addiu     $v1, $zero, -0x7e
+0000008c: lbu       $v0, ($a2)
+00000090: andi      $v0, $v0, 0x7c
+00000094: or        $v0, $v0, $v1
+00000098: j         0x20    # R_MIPS_26 <section>
+0000009c: sb        $v0, ($a2)
+000000a0: lbu       $v0, 6($a2)
+000000a4: ori       $v0, $v0, 1
+000000a8: j         0x20    # R_MIPS_26 <section>
+000000ac: sb        $v0, 6($a2)
+000000b0: lui       $v1, 0    # R_MIPS_HI16 printk
+000000b4: addiu     $v1, $v1, 0    # R_MIPS_LO16 printk
+000000b8: jalr      $v1
+000000bc: addiu     $a0, $a0, 0    # R_MIPS_LO16 $LC15
+000000c0: j         0x4c    # R_MIPS_26 <section>
+000000c4: lw        $ra, 0x14($sp)
+
+## rlk_inic_set_mac — U7/U9 identical; .text.rlk_inic_set_mac, 672 bytes, SHA-256 029192e39b004d6a2d36b70356dcd6240ff310a2f5bd97755fab4ccfadd1accd
+00000000: addiu     $sp, $sp, -0x50
+00000004: sw        $s5, 0x3c($sp)
+00000008: sw        $s4, 0x38($sp)
+0000000c: sw        $s3, 0x34($sp)
+00000010: sw        $s1, 0x2c($sp)
+00000014: sw        $s0, 0x28($sp)
+00000018: sw        $ra, 0x4c($sp)
+0000001c: sw        $fp, 0x48($sp)
+00000020: sw        $s7, 0x44($sp)
+00000024: sw        $s6, 0x40($sp)
+00000028: sw        $s2, 0x30($sp)
+0000002c: lui       $v0, 0    # R_MIPS_HI16 AtoH
+00000030: lw        $s2, 0x68($a0)
+00000034: move      $s5, $a0
+00000038: move      $s1, $a1
+0000003c: addiu     $s4, $v0, 0    # R_MIPS_LO16 AtoH
+00000040: move      $s0, $zero
+00000044: addiu     $s3, $zero, 6
+00000048: addu      $a1, $s2, $s0
+0000004c: move      $a0, $s1
+00000050: addiu     $a1, $a1, 0x13c
+00000054: addiu     $a2, $zero, 1
+00000058: jalr      $s4
+0000005c: addiu     $s0, $s0, 1
+00000060: bne       $s0, $s3, 0x48
+00000064: addiu     $s1, $s1, 3
+00000068: lbu       $a1, 0x8f($s5)
+0000006c: beqz      $a1, 0x128
+00000070: lui       $v0, 0    # R_MIPS_HI16 memmove
+00000074: addiu     $s4, $v0, 0    # R_MIPS_LO16 memmove
+00000078: lui       $v1, 0    # R_MIPS_HI16 $LC23
+0000007c: lui       $v0, 0    # R_MIPS_HI16 printk
+00000080: addiu     $s6, $s2, 0x13c
+00000084: addiu     $s7, $v1, 0    # R_MIPS_LO16 $LC23
+00000088: addiu     $fp, $v0, 0    # R_MIPS_LO16 printk
+0000008c: move      $s3, $s5
+00000090: move      $s1, $zero
+00000094: lw        $s2, 0x9c($s3)
+00000098: bnez      $s2, 0x130
+0000009c: sll       $v0, $s1, 4
+000000a0: addiu     $s1, $s1, 1
+000000a4: slt       $v0, $s1, $a1
+000000a8: bnez      $v0, 0x94
+000000ac: addiu     $s3, $s3, 0x14
+000000b0: lui       $v0, 0    # R_MIPS_HI16 memmove
+000000b4: addiu     $s7, $v0, 0    # R_MIPS_LO16 memmove
+000000b8: lui       $v1, 0    # R_MIPS_HI16 $LC24
+000000bc: lui       $v0, 0    # R_MIPS_HI16 printk
+000000c0: addiu     $fp, $v1, 0    # R_MIPS_LO16 $LC24
+000000c4: addiu     $t0, $v0, 0    # R_MIPS_LO16 printk
+000000c8: move      $s3, $s5
+000000cc: move      $s2, $zero
+000000d0: addiu     $s4, $zero, 4
+000000d4: lw        $s1, 0x13c($s3)
+000000d8: bnez      $s1, 0x1a8
+000000dc: addiu     $s3, $s3, 0x14
+000000e0: addiu     $s2, $s2, 1
+000000e4: bne       $s2, $s4, 0xd4
+000000e8: nop
+000000ec: lw        $s2, 0x18c($s5)
+000000f0: bnez      $s2, 0x220
+000000f4: addiu     $s1, $s5, 0x184
+000000f8: lw        $ra, 0x4c($sp)
+000000fc: lw        $fp, 0x48($sp)
+00000100: lw        $s7, 0x44($sp)
+00000104: lw        $s6, 0x40($sp)
+00000108: lw        $s5, 0x3c($sp)
+0000010c: lw        $s4, 0x38($sp)
+00000110: lw        $s3, 0x34($sp)
+00000114: lw        $s2, 0x30($sp)
+00000118: lw        $s1, 0x2c($sp)
+0000011c: lw        $s0, 0x28($sp)
+00000120: jr        $ra
+00000124: addiu     $sp, $sp, 0x50
+00000128: j         0xb0    # R_MIPS_26 <section>
+0000012c: addiu     $s6, $s2, 0x13c
+00000130: sll       $s0, $s1, 2
+00000134: addu      $s0, $s0, $v0
+00000138: addu      $s0, $s5, $s0
+0000013c: addiu     $s0, $s0, 0x94
+00000140: move      $a0, $s0
+00000144: move      $a1, $s6
+00000148: jalr      $s4
+0000014c: addiu     $a2, $zero, 6
+00000150: lbu       $v1, 0x99($s3)
+00000154: move      $a1, $s0
+00000158: addu      $v1, $v1, $s1
+0000015c: sb        $v1, 0x99($s3)
+00000160: addiu     $a0, $s2, 0x13c
+00000164: jalr      $s4
+00000168: addiu     $a2, $zero, 6
+0000016c: lbu       $v1, 0x13e($s2)
+00000170: lbu       $a2, 0x13c($s2)
+00000174: lbu       $a3, 0x13d($s2)
+00000178: sw        $v1, 0x10($sp)
+0000017c: lbu       $v0, 0x13f($s2)
+00000180: move      $a1, $s1
+00000184: sw        $v0, 0x14($sp)
+00000188: lbu       $v1, 0x140($s2)
+0000018c: move      $a0, $s7
+00000190: sw        $v1, 0x18($sp)
+00000194: lbu       $v0, 0x141($s2)
+00000198: jalr      $fp
+0000019c: sw        $v0, 0x1c($sp)
+000001a0: j         0xa0    # R_MIPS_26 <section>
+000001a4: lbu       $a1, 0x8f($s5)
+000001a8: sll       $v0, $s2, 4
+000001ac: sll       $s0, $s2, 2
+000001b0: addu      $s0, $s0, $v0
+000001b4: addu      $s0, $s5, $s0
+000001b8: addiu     $s0, $s0, 0x134
+000001bc: sw        $t0, 0x20($sp)
+000001c0: move      $a0, $s0
+000001c4: move      $a1, $s6
+000001c8: jalr      $s7
+000001cc: addiu     $a2, $zero, 6
+000001d0: move      $a1, $s0
+000001d4: addiu     $a0, $s1, 0x13c
+000001d8: jalr      $s7
+000001dc: addiu     $a2, $zero, 6
+000001e0: lbu       $v1, 0x13e($s1)
+000001e4: lbu       $a2, 0x13c($s1)
+000001e8: lbu       $a3, 0x13d($s1)
+000001ec: sw        $v1, 0x10($sp)
+000001f0: lbu       $v0, 0x13f($s1)
+000001f4: lw        $t0, 0x20($sp)
+000001f8: sw        $v0, 0x14($sp)
+000001fc: lbu       $v1, 0x140($s1)
+00000200: move      $a1, $s2
+00000204: sw        $v1, 0x18($sp)
+00000208: lbu       $v0, 0x141($s1)
+0000020c: move      $a0, $fp
+00000210: jalr      $t0
+00000214: sw        $v0, 0x1c($sp)
+00000218: j         0xe0    # R_MIPS_26 <section>
+0000021c: lw        $t0, 0x20($sp)
+00000220: lui       $s0, 0    # R_MIPS_HI16 memmove
+00000224: move      $a1, $s6
+00000228: addiu     $s0, $s0, 0    # R_MIPS_LO16 memmove
+0000022c: move      $a0, $s1
+00000230: jalr      $s0
+00000234: addiu     $a2, $zero, 6
+00000238: lbu       $v1, 0x189($s5)
+0000023c: lbu       $v0, 0x8f($s5)
+00000240: move      $a1, $s1
+00000244: addu      $v0, $v0, $v1
+00000248: addiu     $a0, $s2, 0x13c
+0000024c: sb        $v0, 0x189($s5)
+00000250: jalr      $s0
+00000254: addiu     $a2, $zero, 6
+00000258: lbu       $v1, 0x13e($s2)
+0000025c: lbu       $a2, 0x13c($s2)
+00000260: lbu       $a3, 0x13d($s2)
+00000264: sw        $v1, 0x10($sp)
+00000268: lbu       $v0, 0x13f($s2)
+0000026c: lui       $a0, 0    # R_MIPS_HI16 $LC25
+00000270: sw        $v0, 0x14($sp)
+00000274: lbu       $v1, 0x140($s2)
+00000278: addiu     $a0, $a0, 0    # R_MIPS_LO16 $LC25
+0000027c: sw        $v1, 0x18($sp)
+00000280: lbu       $v0, 0x141($s2)
+00000284: lui       $v1, 0    # R_MIPS_HI16 printk
+00000288: move      $a1, $zero
+0000028c: addiu     $v1, $v1, 0    # R_MIPS_LO16 printk
+00000290: jalr      $v1
+00000294: sw        $v0, 0x1c($sp)
+00000298: j         0xfc    # R_MIPS_26 <section>
+0000029c: lw        $ra, 0x4c($sp)
+
+## rlk_inic_check_mac — U7/U9 identical; .text.rlk_inic_check_mac, 248 bytes, SHA-256 c5af69458ad76a4ee21524b7f374dd8c66bc064a2613052c9098de42c04cd975
+00000000: addiu     $sp, $sp, -0x30
+00000004: sw        $s0, 0x24($sp)
+00000008: sw        $ra, 0x2c($sp)
+0000000c: sw        $s1, 0x28($sp)
+00000010: lw        $a1, 4($a0)
+00000014: move      $s0, $a0
+00000018: beqz      $a1, 0x60
+0000001c: lw        $a0, 0x68($a0)
+00000020: lui       $v1, 0    # R_MIPS_HI16 memcmp
+00000024: addiu     $a0, $a0, 0x13c
+00000028: addiu     $a1, $a1, 0x13c
+0000002c: addiu     $v1, $v1, 0    # R_MIPS_LO16 memcmp
+00000030: jalr      $v1
+00000034: addiu     $a2, $zero, 6
+00000038: bnez      $v0, 0x74
+0000003c: lui       $t9, 0    # R_MIPS_HI16 printk
+00000040: lui       $a0, 0    # R_MIPS_HI16 $LC26
+00000044: addiu     $a0, $a0, 0    # R_MIPS_LO16 $LC26
+00000048: addiu     $t9, $t9, 0    # R_MIPS_LO16 printk
+0000004c: lw        $ra, 0x2c($sp)
+00000050: lw        $s1, 0x28($sp)
+00000054: lw        $s0, 0x24($sp)
+00000058: jr        $t9
+0000005c: addiu     $sp, $sp, 0x30
+00000060: lw        $ra, 0x2c($sp)
+00000064: lw        $s1, 0x28($sp)
+00000068: lw        $s0, 0x24($sp)
+0000006c: jr        $ra
+00000070: addiu     $sp, $sp, 0x30
+00000074: lui       $v0, 0    # R_MIPS_HI16 printk
+00000078: lui       $a0, 0    # R_MIPS_HI16 $LC27 => 'Warning! MAC addr not equal to MII master => '
+0000007c: addiu     $s1, $v0, 0    # R_MIPS_LO16 printk
+00000080: jalr      $s1
+00000084: addiu     $a0, $a0, 0    # R_MIPS_LO16 $LC27 => 'Warning! MAC addr not equal to MII master => '
+00000088: lw        $v1, 4($s0)
+0000008c: lbu       $a0, 0x13f($v1)
+00000090: lbu       $a1, 0x13c($v1)
+00000094: lbu       $a2, 0x13d($v1)
+00000098: lbu       $a3, 0x13e($v1)
+0000009c: sw        $a0, 0x10($sp)
+000000a0: lbu       $v0, 0x140($v1)
+000000a4: lui       $a0, 0    # R_MIPS_HI16 $LC28
+000000a8: sw        $v0, 0x14($sp)
+000000ac: lbu       $t0, 0x141($v1)
+000000b0: addiu     $a0, $a0, 0    # R_MIPS_LO16 $LC28
+000000b4: jalr      $s1
+000000b8: sw        $t0, 0x18($sp)
+000000bc: lui       $a1, 0    # R_MIPS_HI16 mac
+000000c0: lui       $v1, 0    # R_MIPS_HI16 strlen
+000000c4: addiu     $v1, $v1, 0    # R_MIPS_LO16 strlen
+000000c8: jalr      $v1
+000000cc: lw        $a0, ($a1)    # R_MIPS_LO16 mac
+000000d0: bnez      $v0, 0xe8
+000000d4: nop
+000000d8: lui       $a0, 0    # R_MIPS_HI16 $LC29
+000000dc: addiu     $a0, $a0, 0    # R_MIPS_LO16 $LC29
+000000e0: j         0x4c    # R_MIPS_26 <section>
+000000e4: move      $t9, $s1
+000000e8: lui       $a0, 0    # R_MIPS_HI16 $LC30
+000000ec: addiu     $a0, $a0, 0    # R_MIPS_LO16 $LC30
+000000f0: j         0x4c    # R_MIPS_26 <section>
+000000f4: move      $t9, $s1
+
+## Function-level comparison
+Selected function instruction bytes identical: 18/18
+Functions with differing relocation target signatures: 0
+Functions referencing changed local literals: 4
+Code differences: none
+Relocation target differences: none
+Literal-content differences: RaCfgTaskThread, mii_send_packet, in_band_rcv, my_br_handle_frame

@@ -4,7 +4,7 @@
 
 **目前没有找到可确认直接刷入 WIXFBR-131 的第三方预编译固件。** 最接近的公开代码参考是旧的 OpenWrt 衍生仓库 [`jhbsz/LC4`](https://github.com/jhbsz/LC4)，但现有证据显示它提供的是 Beceem WiMAX **USB dongle** 软件包，而不是 CLEAR Hub Express 的板级支持。不能把该仓库构建出的镜像直接刷入这台设备。
 
-短期最现实的路径是以当前 U7/U9 原厂固件为基线，做受控的用户空间修改；如果目标一定是换 OpenWrt，则需先做板级移植项目，而不是套用一个现成 target/image。
+短期最现实的路径是以当前 U7/U9 原厂固件为基线，做受控的用户空间修改；如果目标一定是换 OpenWrt，则需先做 BCS5350 主平台与 RT3050F 附属 iNIC 的板级移植项目，而不是套用现成 target/image。当前静态分析已把 boot/NP-WP handoff、GDMA/共享内存、RT3052 iNIC 私有链路、升级器擦写调用和 RF 校准工具推进到函数级；仍不能生成安全可刷的替代镜像，因为缺少硬件资源映射、源码/构建目标和确认过的恢复/Flash 布局。
 
 ## 设备识别（来自本仓库镜像）
 
@@ -42,16 +42,19 @@
 | 路径 | 适配判断 | 建议 |
 |---|---|---|
 | 直接刷公开的 OpenWrt/LC4 镜像 | **不建议 / 未证明兼容** | 不要试刷；没有 WIXFBR-131 target，也没有完整板级支持证据 |
-| 基于 U7/U9 做轻量用户空间修改 | **最可行** | 尽量保留原内核、内核模块、`macxvi350.bin` 和校准配置；先验证升级器和镜像尺寸/校验规则 |
-| 把 LC4/OpenWrt 移植到本机 | **理论可做，投入较大** | 需要精确硬件 revision、内核源码/config、MIPS 工具链、驱动源码/许可、MTD layout、串口恢复方案；专有 WiMAX blob 仍需保留 |
+| 基于 U7/U9 做轻量用户空间修改 | **相对最可行，但仍须先有备份/恢复方案** | 保留原内核、模块、`macxvi350.bin` 与校准数据；在离线副本上改包并核对文件系统/镜像边界。已知 updater 会按 `/proc/mtd` 标签匹配设备，且存在擦除/分块写入路径；目前不知道实际运行参数、分区映射和包级校验，不能把静态分析当作可刷写流程。 |
+| 把 LC4/OpenWrt 移植到本机 | **长期平台移植；现阶段无法产出可刷镜像** | 先确认 BCS5350 的内核入口/内存映射/IRQ/时钟复位和私有 GDMA+NP/WP shared-memory 协议，再重建 RT3050F iNIC MII/RaCfg、AR8236 拓扑和射频校准保留路径；需要可构建内核树、板级资料、Flash 布局和验证过的恢复路径。专有 WiMAX blob 与闭源模块许可仍需单独处理。 |
 
-## 在考虑刷写前必须确认
+## 适配步骤与当前状态
 
-1. 机身标签的硬件版本、FCC ID、PCB revision，与固件网页上的 PID/MID/HID 是否一致。
-2. U-Boot 的完整环境变量、MTD 分区表、`fwupgrade` 对升级包的验证/写入逻辑以及 boot fallback。
-3. 内核配置、设备树/板级代码（该年代 MIPS 设备通常使用 board file）、所有 `.ko` 的 ELF 架构与依赖。
-4. WiMAX/射频校准数据是否设备唯一，以及能否从独立分区完整备份还原。
-5. 可用的串口/JTAG 或可靠的救砖路径；没有这些不应写入任何实验镜像。
+1. **固定机型边界（已完成）**：按用户确认，BCS5350-2 是主 SoC，RT3050F 是附属芯片；PA 完整型号记录为 `MGFS39E2527A-01`。不再把 RT305x 当作整机主 target。
+2. **恢复启动链（静态完成）**：已核对 U7/U9 的 NP/WP Linux 2.6.29.4 镜像和相同 handoff stub；检查结果见 [`boot-architecture.md`](boot-architecture.md) 与 [`kernel-entry-disassembly.txt`](kernel-entry-disassembly.txt)。NP/WP 的启动参数、共享内存生产者及完整引导控制仍不全。
+3. **描出闭源私有接口（静态推进）**：iNIC MII/RaCfg 函数见 [`inic-driver-analysis.md`](inic-driver-analysis.md)；GDMA/SHM 硬编码地址、descriptor/FIFO、IRQ/tasklet 与 cache/shm 调用见 [`beceem-platform-analysis.md`](beceem-platform-analysis.md)。这界定了重写范围，但没有 register map 和共享内存协议说明，不能安全实现寄存器驱动。
+4. **约束更新与 RF 校准风险（静态完成到可见路径）**：`fwupgrade` 按 `/proc/mtd` 标签解析设备，并含 erase/write 路径；`adjust_power` 引用 `/dev/mtd5`、DSD 临时文件、band0/band1 和 PA1/PA2 配置。二者分析见 [`flash-update-analysis.md`](flash-update-analysis.md)。分区偏移/大小、运行参数、包验证和数据格式仍未知；任何校准区都按设备关键数据处理，不得覆盖或假设可重建。
+5. **取得构建/板级条件（阻塞，未能从当前归档完成）**：需要可信的 BCS5350 source/config 或可验证的构建基线、MIPS 工具链与板级 register/memory/IRQ 资料；还需 RT3050F MII wiring/时序与 AR8236 MDIO/port map。若这些没有现成资料，单靠当前二进制不能做成可信主线 target。
+6. **验证恢复途径（阻塞，不做写入）**：需要准确 Flash map、可完整备份/还原设备唯一数据，以及已验证的串口/JTAG/boot fallback。当前设备串口输出已全部提供且极其有限；本工作不要求补交日志，也不运行固件/模块、不执行未知写入、不试刷。
+
+**阶段结论：** 软件静态分析足以提出一份分层移植计划，但不足以声称“已适配”或制作安全固件。现在可做的是继续重建/文档化私有接口，或在完全离线副本上研究用户空间；实际板级 bring-up/烧录必须等上述硬阻塞由既有证据补足。
 
 ## 来源与证据强度
 

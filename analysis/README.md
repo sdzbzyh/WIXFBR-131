@@ -97,8 +97,11 @@ python3 analysis/inventory_rootfs.py
 python3 analysis/analyze_binaries.py
 python3 analysis/extract_jffs2.py
 python3 analysis/disassemble_kernel_entry.py
+python3 analysis/disassemble_flash_tools.py
+python3 analysis/disassemble_inic_driver.py
+python3 analysis/disassemble_beceem_gdma.py
 ```
 
 这些脚本处理归档/镜像中的数据，不执行任何固件二进制或模块。`analysis/disassemble_kernel_entry.py` 只用 Capstone 对已提取 raw kernel 的入口指令做静态解码，输出见 `analysis/kernel-entry-disassembly.txt`；不会模拟/执行指令。完整 SquashFS 提取用 Actions workflow 完成；没有启动模拟器或加载固件模块。
 
-双启动角色与 NP/WP 私有链路见 [`boot-architecture.md`](boot-architecture.md)。板级角色按用户确认记录为 BCS5350 主 SoC、RT3050F 附属芯片；`MGFS39E2527A` 已由器件资料识别为 Mitsubishi 2.5–2.7 GHz RF 功率放大器。其用户空间功率调整工具引用 `/dev/mtd5`，但这不足以确定分区用途/布局。完整证据及待确认引脚、RF 校准和分区事项见 [`board-hardware.md`](board-hardware.md)。第三方固件可行性评估见 [`third-party-firmware-assessment.md`](third-party-firmware-assessment.md)。
+双启动角色与 NP/WP 私有链路见 [`boot-architecture.md`](boot-architecture.md)。板级角色按用户确认记录为 BCS5350 主 SoC、RT3050F 附属芯片；`MGFS39E2527A-01` 已按用户确认型号记录为 Mitsubishi 2.5–2.7 GHz RF 功率放大器。原厂更新程序/射频功率工具的静态逆向见 [`flash-update-analysis.md`](flash-update-analysis.md)；RT3052 iNIC 的 MII/in-band 和固件上传路径见 [`inic-driver-analysis.md`](inic-driver-analysis.md)；Beceem GDMA/共享内存的函数级反汇编与移植边界见 [`beceem-platform-analysis.md`](beceem-platform-analysis.md)。这些证据仍不足以确定 MTD 分区用途/布局或物理板级连接。完整板级证据及移植限制见 [`board-hardware.md`](board-hardware.md)。第三方固件可行性评估见 [`third-party-firmware-assessment.md`](third-party-firmware-assessment.md)。

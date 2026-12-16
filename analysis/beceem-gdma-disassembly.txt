@@ -1,0 +1,1194 @@
+# Static MIPS32 big-endian ET_REL disassembly: bcm_gdma.ko
+# U7/U9 binaries differ; selected functions are compared individually. Neither module was loaded or executed.
+# U7 SHA-256: 5dc10c297af9535b983c11072e4f328c9ebc57eb2a6653a3583daef196b73f14
+# U9 SHA-256: 25596a7656fd5cf8e38398d9f863e9dcc369f988d1480a13ad0d88739c8b679d
+# Relocation annotations identify unresolved kernel/Beceem APIs and local data references.
+
+## gdma_init — U7/U9 identical; .text.gdma_init, 508 bytes, SHA-256 750cb5ab03409a1e305f1084c6ad66b62264fd57f97e21e347c5489f11aafc51
+00000000: addiu     $sp, $sp, -0x30
+00000004: sw        $s4, 0x28($sp)
+00000008: lui       $s4, 0xaf00
+0000000c: sw        $ra, 0x2c($sp)
+00000010: sw        $s3, 0x24($sp)
+00000014: sw        $s2, 0x20($sp)
+00000018: sw        $s1, 0x1c($sp)
+0000001c: sw        $s0, 0x18($sp)
+00000020: ori       $v0, $s4, 0x67fc
+00000024: lw        $v0, ($v0)
+00000028: bnez      $v0, 0x4c
+0000002c: lui       $v0, 0    # R_MIPS_HI16 malloc_sizes
+00000030: lui       $a0, 0    # R_MIPS_HI16 $LC6 => "SORRY, GDMA IS NOT SUPPORTED ON WP HENCE CAN'T BE USED HERE..."
+00000034: lui       $v0, 0    # R_MIPS_HI16 printk
+00000038: addiu     $v0, $v0, 0    # R_MIPS_LO16 printk
+0000003c: jalr      $v0
+00000040: addiu     $a0, $a0, 0    # R_MIPS_LO16 $LC6 => "SORRY, GDMA IS NOT SUPPORTED ON WP HENCE CAN'T BE USED HERE..."
+00000044: j         0x1d8    # R_MIPS_26 <section>
+00000048: addiu     $s0, $zero, -0x16
+0000004c: addiu     $s3, $v0, 0    # R_MIPS_LO16 malloc_sizes
+00000050: lw        $a0, 0xc($s3)
+00000054: lui       $v0, 0    # R_MIPS_HI16 kmem_cache_alloc
+00000058: addiu     $s1, $v0, 0    # R_MIPS_LO16 kmem_cache_alloc
+0000005c: jalr      $s1
+00000060: ori       $a1, $zero, 0x80d0
+00000064: lui       $s2, 0    # R_MIPS_HI16 pgdma_adapter
+00000068: move      $s0, $v0
+0000006c: bnez      $v0, 0x90
+00000070: sw        $v0, ($s2)    # R_MIPS_LO16 pgdma_adapter
+00000074: lui       $a0, 0    # R_MIPS_HI16 $LC7 => ' Failed to allocate memory for the GDMA APAPTER..'
+00000078: lui       $v0, 0    # R_MIPS_HI16 printk
+0000007c: addiu     $v0, $v0, 0    # R_MIPS_LO16 printk
+00000080: jalr      $v0
+00000084: addiu     $a0, $a0, 0    # R_MIPS_LO16 $LC7 => ' Failed to allocate memory for the GDMA APAPTER..'
+00000088: j         0x1d8    # R_MIPS_26 <section>
+0000008c: addiu     $s0, $zero, -0xc
+00000090: lw        $a0, 0x5c($s3)
+00000094: jalr      $s1
+00000098: ori       $a1, $zero, 0x80d0
+0000009c: sw        $v0, ($s0)
+000000a0: lw        $v0, ($s2)    # R_MIPS_LO16 pgdma_adapter
+000000a4: lw        $v0, ($v0)
+000000a8: bnez      $v0, 0xcc
+000000ac: lui       $v0, 0xbef8
+000000b0: lui       $a0, 0    # R_MIPS_HI16 $LC8 => ' Failed to allocate memory for the GDMA DESC..'
+000000b4: lui       $v0, 0    # R_MIPS_HI16 printk
+000000b8: addiu     $v0, $v0, 0    # R_MIPS_LO16 printk
+000000bc: jalr      $v0
+000000c0: addiu     $a0, $a0, 0    # R_MIPS_LO16 $LC8 => ' Failed to allocate memory for the GDMA DESC..'
+000000c4: j         0x1c0    # R_MIPS_26 <section>
+000000c8: addiu     $s0, $zero, -0xc
+000000cc: ori       $v0, $v0, 0xde40
+000000d0: sw        $zero, ($v0)
+000000d4: lui       $v0, 0    # R_MIPS_HI16 shm_lock_init
+000000d8: addiu     $v0, $v0, 0    # R_MIPS_LO16 shm_lock_init
+000000dc: jalr      $v0
+000000e0: move      $a0, $zero
+000000e4: lui       $a1, 0    # R_MIPS_HI16 gdma_intr_handler
+000000e8: lui       $a3, 0    # R_MIPS_HI16 $LC9 => 'gdma_driver'
+000000ec: lui       $v0, 0    # R_MIPS_HI16 request_irq
+000000f0: addiu     $a1, $a1, 0    # R_MIPS_LO16 gdma_intr_handler
+000000f4: addiu     $a3, $a3, 0    # R_MIPS_LO16 $LC9 => 'gdma_driver'
+000000f8: addiu     $a0, $zero, 0x3a
+000000fc: move      $a2, $zero
+00000100: addiu     $v0, $v0, 0    # R_MIPS_LO16 request_irq
+00000104: jalr      $v0
+00000108: sw        $zero, 0x10($sp)
+0000010c: beqz      $v0, 0x148
+00000110: lw        $a0, ($s2)    # R_MIPS_LO16 pgdma_adapter
+00000114: lui       $a0, 0    # R_MIPS_HI16 $LC10
+00000118: lui       $v0, 0    # R_MIPS_HI16 printk
+0000011c: addiu     $v0, $v0, 0    # R_MIPS_LO16 printk
+00000120: jalr      $v0
+00000124: addiu     $a0, $a0, 0    # R_MIPS_LO16 $LC10
+00000128: lw        $v0, ($s2)    # R_MIPS_LO16 pgdma_adapter
+0000012c: lw        $a0, ($v0)
+00000130: lui       $v0, 0    # R_MIPS_HI16 bcm_kfree
+00000134: addiu     $v0, $v0, 0    # R_MIPS_LO16 bcm_kfree
+00000138: jalr      $v0
+0000013c: move      $s0, $zero
+00000140: j         0x1c4    # R_MIPS_26 <section>
+00000144: lui       $v0, 0    # R_MIPS_HI16 pgdma_adapter
+00000148: lui       $a1, 0    # R_MIPS_HI16 gdma_desc_processor
+0000014c: lui       $v0, 0    # R_MIPS_HI16 tasklet_init
+00000150: addiu     $a0, $a0, 0x1c
+00000154: addiu     $a1, $a1, 0    # R_MIPS_LO16 gdma_desc_processor
+00000158: addiu     $v0, $v0, 0    # R_MIPS_LO16 tasklet_init
+0000015c: jalr      $v0
+00000160: move      $a2, $zero
+00000164: lw        $a2, ($s2)    # R_MIPS_LO16 pgdma_adapter
+00000168: lui       $a0, 0    # R_MIPS_HI16 is_callback_pending
+0000016c: lui       $v0, 0    # R_MIPS_HI16 register_shm_func_handler
+00000170: addiu     $a0, $a0, 0    # R_MIPS_LO16 is_callback_pending
+00000174: addiu     $a2, $a2, 0x1c
+00000178: addiu     $v0, $v0, 0    # R_MIPS_LO16 register_shm_func_handler
+0000017c: jalr      $v0
+00000180: addiu     $a1, $zero, 3
+00000184: ori       $v0, $s4, 0xc818
+00000188: lw        $v1, ($v0)
+0000018c: lui       $a0, 0    # R_MIPS_HI16 PowerSaveModeDeInitCallback
+00000190: sw        $zero, ($v0)
+00000194: lui       $a2, 0    # R_MIPS_HI16 PowerSaveModeInitCallback
+00000198: lui       $v0, 0    # R_MIPS_HI16 RegisterPowerSaveCallbackFunc
+0000019c: addiu     $a0, $a0, 0    # R_MIPS_LO16 PowerSaveModeDeInitCallback
+000001a0: addiu     $a2, $a2, 0    # R_MIPS_LO16 PowerSaveModeInitCallback
+000001a4: move      $a1, $zero
+000001a8: move      $a3, $zero
+000001ac: addiu     $v0, $v0, 0    # R_MIPS_LO16 RegisterPowerSaveCallbackFunc
+000001b0: jalr      $v0
+000001b4: sw        $zero, 0x10($sp)
+000001b8: j         0x1d8    # R_MIPS_26 <section>
+000001bc: move      $s0, $zero
+000001c0: lui       $v0, 0    # R_MIPS_HI16 pgdma_adapter
+000001c4: lw        $a0, ($v0)    # R_MIPS_LO16 pgdma_adapter
+000001c8: lui       $v0, 0    # R_MIPS_HI16 bcm_kfree
+000001cc: addiu     $v0, $v0, 0    # R_MIPS_LO16 bcm_kfree
+000001d0: jalr      $v0
+000001d4: nop
+000001d8: lw        $ra, 0x2c($sp)
+000001dc: move      $v0, $s0
+000001e0: lw        $s4, 0x28($sp)
+000001e4: lw        $s3, 0x24($sp)
+000001e8: lw        $s2, 0x20($sp)
+000001ec: lw        $s1, 0x1c($sp)
+000001f0: lw        $s0, 0x18($sp)
+000001f4: jr        $ra
+000001f8: addiu     $sp, $sp, 0x30
+
+## gdma_exit — U7/U9 identical; .text.gdma_exit, 140 bytes, SHA-256 036e4a347d78b76ec7c34b7f376b0e32eb23f6f5b777bed779be30851e7b6474
+00000000: addiu     $sp, $sp, -0x20
+00000004: lui       $v0, 0    # R_MIPS_HI16 free_irq
+00000008: sw        $ra, 0x1c($sp)
+0000000c: addiu     $a0, $zero, 0x3a
+00000010: move      $a1, $zero
+00000014: addiu     $v0, $v0, 0    # R_MIPS_LO16 free_irq
+00000018: sw        $s1, 0x18($sp)
+0000001c: jalr      $v0
+00000020: sw        $s0, 0x14($sp)
+00000024: lui       $v0, 0    # R_MIPS_HI16 unregister_shm_func_handler
+00000028: addiu     $v0, $v0, 0    # R_MIPS_LO16 unregister_shm_func_handler
+0000002c: jalr      $v0
+00000030: addiu     $a0, $zero, 3
+00000034: lui       $v0, 0    # R_MIPS_HI16 pgdma_adapter
+00000038: lw        $a0, ($v0)    # R_MIPS_LO16 pgdma_adapter
+0000003c: lw        $v0, 0x28($a0)
+00000040: beqz      $v0, 0x54
+00000044: lui       $v0, 0    # R_MIPS_HI16 tasklet_kill
+00000048: addiu     $v0, $v0, 0    # R_MIPS_LO16 tasklet_kill
+0000004c: jalr      $v0
+00000050: addiu     $a0, $a0, 0x1c
+00000054: lui       $s0, 0    # R_MIPS_HI16 pgdma_adapter
+00000058: lw        $v0, ($s0)    # R_MIPS_LO16 pgdma_adapter
+0000005c: lw        $a0, ($v0)
+00000060: lui       $v0, 0    # R_MIPS_HI16 bcm_kfree
+00000064: addiu     $s1, $v0, 0    # R_MIPS_LO16 bcm_kfree
+00000068: jalr      $s1
+0000006c: nop
+00000070: lw        $a0, ($s0)    # R_MIPS_LO16 pgdma_adapter
+00000074: move      $t9, $s1
+00000078: lw        $ra, 0x1c($sp)
+0000007c: lw        $s1, 0x18($sp)
+00000080: lw        $s0, 0x14($sp)
+00000084: jr        $t9
+00000088: addiu     $sp, $sp, 0x20
+
+## bcm_irq_cnxt — U7/U9 identical; .text.bcm_irq_cnxt, 284 bytes, SHA-256 12b7625ce6b491bbfd222e1ea703001477b70e83ce248a08dea401a508167f36
+00000000: addiu     $v0, $zero, 2
+00000004: bne       $a0, $v0, 0x114
+00000008: nop
+0000000c: di        $a2
+00000010: andi      $a2, $a2, 1
+00000014: ehb
+00000018: lw        $v0, 0x14($gp)
+0000001c: addiu     $v0, $v0, 1
+00000020: sw        $v0, 0x14($gp)
+00000024: lui       $v0, 0    # R_MIPS_HI16 cpu_data
+00000028: addiu     $v1, $v0, 0    # R_MIPS_LO16 cpu_data
+0000002c: addiu     $v0, $zero, 1
+00000030: bne       $a1, $v0, 0x80
+00000034: lui       $a0, 0    # R_MIPS_HI16 pgdma_adapter
+00000038: lw        $v0, 8($v1)
+0000003c: ext       $v0, $v0, 0x10, 1
+00000040: beqz      $v0, 0x68
+00000044: lw        $v1, ($a0)    # R_MIPS_LO16 pgdma_adapter
+00000048: addiu     $v0, $v1, 0x14
+0000004c: ll        $v1, ($v0)
+00000050: addiu     $v1, $v1, 1
+00000054: sc        $v1, ($v0)
+00000058: beqz      $v1, 0x11c
+0000005c: nop
+00000060: j         0xdc    # R_MIPS_26 <section>
+00000064: move      $v0, $a2
+00000068: di        $a0
+0000006c: andi      $a0, $a0, 1
+00000070: ehb
+00000074: lw        $v0, 0x14($v1)
+00000078: j         0xc4    # R_MIPS_26 <section>
+0000007c: addiu     $v0, $v0, 1
+00000080: lw        $v0, 8($v1)
+00000084: ext       $v0, $v0, 0x10, 1
+00000088: beqz      $v0, 0xb0
+0000008c: lw        $v1, ($a0)    # R_MIPS_LO16 pgdma_adapter
+00000090: addiu     $v0, $v1, 0x14
+00000094: ll        $v1, ($v0)
+00000098: addiu     $v1, $v1, -1
+0000009c: sc        $v1, ($v0)
+000000a0: beqz      $v1, 0x124
+000000a4: nop
+000000a8: j         0xdc    # R_MIPS_26 <section>
+000000ac: move      $v0, $a2
+000000b0: di        $a0
+000000b4: andi      $a0, $a0, 1
+000000b8: ehb
+000000bc: lw        $v0, 0x14($v1)
+000000c0: addiu     $v0, $v0, -1
+000000c4: sw        $v0, 0x14($v1)
+000000c8: beqz      $a0, 0xd4
+000000cc: di
+000000d0: ei
+000000d4: ehb
+000000d8: move      $v0, $a2
+000000dc: beqz      $v0, 0xe8
+000000e0: di
+000000e4: ei
+000000e8: ehb
+000000ec: lw        $v1, 0x14($gp)
+000000f0: addiu     $v1, $v1, -1
+000000f4: sw        $v1, 0x14($gp)
+000000f8: lw        $v0, 8($gp)
+000000fc: andi      $v0, $v0, 4
+00000100: beqz      $v0, 0x114
+00000104: lui       $t9, 0    # R_MIPS_HI16 preempt_schedule
+00000108: addiu     $t9, $t9, 0    # R_MIPS_LO16 preempt_schedule
+0000010c: jr        $t9
+00000110: nop
+00000114: jr        $ra
+00000118: nop
+
+## gdma_intr_handler — U7/U9 identical; .text.gdma_intr_handler, 184 bytes, SHA-256 bfbbf36e7ca844bdcba9d6c2811d0923dc29c2c0e31d4d4b6d083045c949edb3
+00000000: addiu     $sp, $sp, -0x18
+00000004: lui       $v0, 0xaf00
+00000008: sw        $ra, 0x14($sp)
+0000000c: ori       $v0, $v0, 0xc81c
+00000010: lw        $v0, ($v0)
+00000014: andi      $v0, $v0, 1
+00000018: beqz      $v0, 0xa8
+0000001c: lui       $v0, 0    # R_MIPS_HI16 pgdma_adapter
+00000020: lw        $a0, ($v0)    # R_MIPS_LO16 pgdma_adapter
+00000024: lw        $v0, 0x30($a0)
+00000028: bnez      $v0, 0xa8
+0000002c: addiu     $a1, $a0, 0x20
+00000030: lui       $v0, 0    # R_MIPS_HI16 cpu_data
+00000034: lw        $v0, 8($v0)    # R_MIPS_LO16 cpu_data
+00000038: ext       $v0, $v0, 0x10, 1
+0000003c: beqz      $v0, 0x60
+00000040: addiu     $v0, $zero, 1
+00000044: ll        $a2, ($a1)
+00000048: or        $v1, $a2, $v0
+0000004c: sc        $v1, ($a1)
+00000050: beqz      $v1, 0xb8
+00000054: and       $v1, $a2, $v0
+00000058: j         0x90    # R_MIPS_26 <section>
+0000005c: nop
+00000060: di        $a1
+00000064: andi      $a1, $a1, 1
+00000068: ehb
+0000006c: lw        $v1, 0x20($a0)
+00000070: lw        $v0, 0x20($a0)
+00000074: andi      $v1, $v1, 1
+00000078: ori       $v0, $v0, 1
+0000007c: sw        $v0, 0x20($a0)
+00000080: beqz      $a1, 0x8c
+00000084: di
+00000088: ei
+0000008c: ehb
+00000090: bnez      $v1, 0xac
+00000094: lw        $ra, 0x14($sp)
+00000098: lui       $v0, 0    # R_MIPS_HI16 __tasklet_schedule
+0000009c: addiu     $v0, $v0, 0    # R_MIPS_LO16 __tasklet_schedule
+000000a0: jalr      $v0
+000000a4: addiu     $a0, $a0, 0x1c
+000000a8: lw        $ra, 0x14($sp)
+000000ac: addiu     $v0, $zero, 1
+000000b0: jr        $ra
+000000b4: addiu     $sp, $sp, 0x18
+
+## gdma_desc_processor — U7/U9 identical; .text.gdma_desc_processor, 640 bytes, SHA-256 f926d3ac578d78a9d742cb87cd41ec008836e1f4c38b1de9cfa80819618f1dbd
+00000000: addiu     $sp, $sp, -0x28
+00000004: lui       $v0, 0    # R_MIPS_HI16 submit_to_gdma
+00000008: sw        $ra, 0x24($sp)
+0000000c: sw        $s4, 0x20($sp)
+00000010: sw        $s3, 0x1c($sp)
+00000014: sw        $s2, 0x18($sp)
+00000018: sw        $s1, 0x14($sp)
+0000001c: addiu     $v0, $v0, 0    # R_MIPS_LO16 submit_to_gdma
+00000020: jalr      $v0
+00000024: sw        $s0, 0x10($sp)
+00000028: lui       $v0, 0    # R_MIPS_HI16 pgdma_adapter
+0000002c: lw        $v1, ($v0)    # R_MIPS_LO16 pgdma_adapter
+00000030: lw        $v0, 0x14($v1)
+00000034: beqz      $v0, 0x50
+00000038: lui       $v0, 0    # R_MIPS_HI16 local_bh_disable
+0000003c: di        $v0
+00000040: andi      $v0, $v0, 1
+00000044: ehb
+00000048: j         0x5c    # R_MIPS_26 <section>
+0000004c: sw        $v0, 0x18($v1)
+00000050: addiu     $v0, $v0, 0    # R_MIPS_LO16 local_bh_disable
+00000054: jalr      $v0
+00000058: nop
+0000005c: lw        $v0, 0x14($gp)
+00000060: addiu     $v0, $v0, 1
+00000064: sw        $v0, 0x14($gp)
+00000068: lui       $v0, 0    # R_MIPS_HI16 shm_lock
+0000006c: move      $a0, $zero
+00000070: addiu     $v0, $v0, 0    # R_MIPS_LO16 shm_lock
+00000074: jalr      $v0
+00000078: addiu     $a1, $zero, 1
+0000007c: lui       $v0, 0xbef8
+00000080: ori       $v0, $v0, 0xde40
+00000084: lw        $s1, ($v0)
+00000088: lui       $v0, 0xaf00
+0000008c: ori       $v0, $v0, 0xc810
+00000090: lw        $s0, ($v0)
+00000094: lui       $v0, 0    # R_MIPS_HI16 shm_unlock
+00000098: addiu     $v0, $v0, 0    # R_MIPS_LO16 shm_unlock
+0000009c: jalr      $v0
+000000a0: move      $a0, $zero
+000000a4: lui       $v0, 0    # R_MIPS_HI16 pgdma_adapter
+000000a8: lw        $v1, ($v0)    # R_MIPS_LO16 pgdma_adapter
+000000ac: lw        $v0, 0x14($v1)
+000000b0: beqz      $v0, 0xf8
+000000b4: nop
+000000b8: lw        $v1, 0x18($v1)
+000000bc: move      $v0, $v1
+000000c0: beqz      $v0, 0xcc
+000000c4: di
+000000c8: ei
+000000cc: ehb
+000000d0: lw        $v1, 0x14($gp)
+000000d4: addiu     $v1, $v1, -1
+000000d8: sw        $v1, 0x14($gp)
+000000dc: lw        $v0, 8($gp)
+000000e0: andi      $v0, $v0, 4
+000000e4: beql      $v0, $zero, 0x118
+000000e8: lui       $a1, 0    # R_MIPS_HI16 pgdma_adapter
+000000ec: lui       $v0, 0    # R_MIPS_HI16 preempt_schedule
+000000f0: j         0x10c    # R_MIPS_26 <section>
+000000f4: addiu     $v0, $v0, 0    # R_MIPS_LO16 preempt_schedule
+000000f8: lw        $v1, 0x14($gp)
+000000fc: lui       $v0, 0    # R_MIPS_HI16 local_bh_enable
+00000100: addiu     $v1, $v1, -1
+00000104: sw        $v1, 0x14($gp)
+00000108: addiu     $v0, $v0, 0    # R_MIPS_LO16 local_bh_enable
+0000010c: jalr      $v0
+00000110: nop
+00000114: lui       $a1, 0    # R_MIPS_HI16 pgdma_adapter
+00000118: lw        $v1, ($a1)    # R_MIPS_LO16 pgdma_adapter
+0000011c: addiu     $a0, $zero, 0x12c
+00000120: lw        $v0, 4($v1)
+00000124: lw        $a2, ($v1)
+00000128: divu      $zero, $v0, $a0
+0000012c: teq       $a0, $zero, 7
+00000130: lui       $v0, 7
+00000134: ori       $v0, $v0, 0xf000
+00000138: and       $v0, $s0, $v0
+0000013c: addiu     $v1, $s1, -0x11
+00000140: sra       $v0, $v0, 0xe
+00000144: addu      $s1, $v1, $v0
+00000148: move      $s3, $a1
+0000014c: addiu     $s4, $zero, 2
+00000150: addiu     $s2, $zero, 0x12c
+00000154: mfhi      $a0
+00000158: sll       $a0, $a0, 5
+0000015c: j         0x1b4    # R_MIPS_26 <section>
+00000160: addu      $s0, $a2, $a0
+00000164: beql      $v0, $zero, 0x178
+00000168: sw        $zero, 0x18($s0)
+0000016c: jalr      $v0
+00000170: lw        $a0, 0xc($s0)
+00000174: sw        $zero, 0x18($s0)
+00000178: lw        $v1, ($s3)    # R_MIPS_LO16 pgdma_adapter
+0000017c: lw        $v0, 4($v1)
+00000180: addiu     $v0, $v0, 1
+00000184: divu      $zero, $v0, $s2
+00000188: teq       $s2, $zero, 7
+0000018c: mfhi      $v0
+00000190: sw        $v0, 4($v1)
+00000194: lw        $v0, ($s3)    # R_MIPS_LO16 pgdma_adapter
+00000198: lw        $v1, 4($v0)
+0000019c: lw        $a0, ($v0)
+000001a0: divu      $zero, $v1, $s2
+000001a4: teq       $s2, $zero, 7
+000001a8: mfhi      $v0
+000001ac: sll       $v0, $v0, 5
+000001b0: addu      $s0, $a0, $v0
+000001b4: lw        $v0, 0x10($s0)
+000001b8: subu      $v0, $s1, $v0
+000001bc: blez      $v0, 0x1dc
+000001c0: move      $a1, $zero
+000001c4: lw        $v0, 0x18($s0)
+000001c8: bne       $v0, $s4, 0x1dc
+000001cc: lw        $v0, ($s3)    # R_MIPS_LO16 pgdma_adapter
+000001d0: lw        $v0, 0x30($v0)
+000001d4: beql      $v0, $zero, 0x164
+000001d8: lw        $v0, 0x14($s0)
+000001dc: lw        $v0, 0x10($s0)
+000001e0: bne       $v0, $s1, 0x264
+000001e4: lw        $ra, 0x24($sp)
+000001e8: lui       $v0, 0xaf00
+000001ec: ori       $v0, $v0, 0xc810
+000001f0: lw        $v0, ($v0)
+000001f4: andi      $v0, $v0, 1
+000001f8: bnez      $v0, 0x264
+000001fc: addiu     $v0, $zero, 2
+00000200: lw        $v1, 0x18($s0)
+00000204: bne       $v1, $v0, 0x268
+00000208: lw        $s4, 0x20($sp)
+0000020c: lui       $v0, 0    # R_MIPS_HI16 pgdma_adapter
+00000210: lw        $v0, ($v0)    # R_MIPS_LO16 pgdma_adapter
+00000214: lw        $v0, 0x30($v0)
+00000218: bnez      $v0, 0x26c
+0000021c: lw        $s3, 0x1c($sp)
+00000220: lw        $v0, 0x14($s0)
+00000224: beql      $v0, $zero, 0x23c
+00000228: sw        $zero, 0x18($s0)
+0000022c: lw        $a0, 0xc($s0)
+00000230: jalr      $v0
+00000234: move      $a1, $zero
+00000238: sw        $zero, 0x18($s0)
+0000023c: lui       $v0, 0    # R_MIPS_HI16 pgdma_adapter
+00000240: lw        $a0, ($v0)    # R_MIPS_LO16 pgdma_adapter
+00000244: addiu     $v1, $zero, 0x12c
+00000248: lw        $v0, 4($a0)
+0000024c: addiu     $v0, $v0, 1
+00000250: divu      $zero, $v0, $v1
+00000254: teq       $v1, $zero, 7
+00000258: mfhi      $v0
+0000025c: sw        $v0, 4($a0)
+00000260: lw        $ra, 0x24($sp)
+00000264: lw        $s4, 0x20($sp)
+00000268: lw        $s3, 0x1c($sp)
+0000026c: lw        $s2, 0x18($sp)
+00000270: lw        $s1, 0x14($sp)
+00000274: lw        $s0, 0x10($sp)
+00000278: jr        $ra
+0000027c: addiu     $sp, $sp, 0x28
+
+## submit_to_gdma — U7/U9 identical; .text.submit_to_gdma, 460 bytes, SHA-256 47a858efc58b354aaf70f014ad8edfbe5d43ab2f57d84dcb53f431b1cb9d2d8f
+00000000: addiu     $sp, $sp, -0x38
+00000004: sw        $ra, 0x34($sp)
+00000008: sw        $s6, 0x30($sp)
+0000000c: sw        $s5, 0x2c($sp)
+00000010: sw        $s4, 0x28($sp)
+00000014: sw        $s3, 0x24($sp)
+00000018: sw        $s2, 0x20($sp)
+0000001c: sw        $s1, 0x1c($sp)
+00000020: sw        $s0, 0x18($sp)
+00000024: lui       $v0, 0    # R_MIPS_HI16 pgdma_adapter
+00000028: lw        $v1, ($v0)    # R_MIPS_LO16 pgdma_adapter
+0000002c: lw        $v0, 0x14($v1)
+00000030: beqz      $v0, 0x4c
+00000034: lui       $v0, 0    # R_MIPS_HI16 local_bh_disable
+00000038: di        $v0
+0000003c: andi      $v0, $v0, 1
+00000040: ehb
+00000044: j         0x58    # R_MIPS_26 <section>
+00000048: sw        $v0, 0x18($v1)
+0000004c: addiu     $v0, $v0, 0    # R_MIPS_LO16 local_bh_disable
+00000050: jalr      $v0
+00000054: nop
+00000058: lw        $v0, 0x14($gp)
+0000005c: addiu     $v0, $v0, 1
+00000060: sw        $v0, 0x14($gp)
+00000064: lui       $a1, 0    # R_MIPS_HI16 pgdma_adapter
+00000068: lw        $v1, ($a1)    # R_MIPS_LO16 pgdma_adapter
+0000006c: addiu     $a0, $zero, 0x12c
+00000070: lw        $v0, 8($v1)
+00000074: lw        $a2, ($v1)
+00000078: divu      $zero, $v0, $a0
+0000007c: teq       $a0, $zero, 7
+00000080: lui       $v0, 0xaf00
+00000084: ori       $s6, $v0, 0xc810
+00000088: lui       $v0, 0    # R_MIPS_HI16 submit_to_dma_fifo
+0000008c: move      $s2, $a1
+00000090: addiu     $s5, $v0, 0    # R_MIPS_LO16 submit_to_dma_fifo
+00000094: addiu     $s4, $zero, 1
+00000098: addiu     $s3, $zero, 2
+0000009c: addiu     $s1, $zero, 0x12c
+000000a0: mfhi      $v1
+000000a4: sll       $v1, $v1, 5
+000000a8: j         0x108    # R_MIPS_26 <section>
+000000ac: addu      $s0, $a2, $v1
+000000b0: lw        $a2, 4($s0)
+000000b4: lw        $a3, 8($s0)
+000000b8: jalr      $s5
+000000bc: sw        $zero, 0x10($sp)
+000000c0: beq       $v0, $s3, 0x134
+000000c4: lui       $v0, 0    # R_MIPS_HI16 pgdma_adapter
+000000c8: sw        $s3, 0x18($s0)
+000000cc: lw        $v1, ($s2)    # R_MIPS_LO16 pgdma_adapter
+000000d0: lw        $v0, 8($v1)
+000000d4: addiu     $v0, $v0, 1
+000000d8: divu      $zero, $v0, $s1
+000000dc: teq       $s1, $zero, 7
+000000e0: mfhi      $v0
+000000e4: sw        $v0, 8($v1)
+000000e8: lw        $v0, ($s2)    # R_MIPS_LO16 pgdma_adapter
+000000ec: lw        $v1, 8($v0)
+000000f0: lw        $a0, ($v0)
+000000f4: divu      $zero, $v1, $s1
+000000f8: teq       $s1, $zero, 7
+000000fc: mfhi      $v0
+00000100: sll       $v0, $v0, 5
+00000104: addu      $s0, $a0, $v0
+00000108: lw        $v0, ($s6)
+0000010c: andi      $v0, $v0, 4
+00000110: bnez      $v0, 0x130
+00000114: move      $a0, $s0
+00000118: lw        $v0, 0x18($s0)
+0000011c: bne       $v0, $s4, 0x130
+00000120: lw        $v0, ($s2)    # R_MIPS_LO16 pgdma_adapter
+00000124: lw        $v0, 0x30($v0)
+00000128: beql      $v0, $zero, 0xb0
+0000012c: lw        $a1, ($s0)
+00000130: lui       $v0, 0    # R_MIPS_HI16 pgdma_adapter
+00000134: lw        $v1, ($v0)    # R_MIPS_LO16 pgdma_adapter
+00000138: lw        $v0, 0x14($v1)
+0000013c: beqz      $v0, 0x184
+00000140: nop
+00000144: lw        $v1, 0x18($v1)
+00000148: move      $v0, $v1
+0000014c: beqz      $v0, 0x158
+00000150: di
+00000154: ei
+00000158: ehb
+0000015c: lw        $v1, 0x14($gp)
+00000160: addiu     $v1, $v1, -1
+00000164: sw        $v1, 0x14($gp)
+00000168: lw        $v0, 8($gp)
+0000016c: andi      $v0, $v0, 4
+00000170: beqz      $v0, 0x1a4
+00000174: lw        $ra, 0x34($sp)
+00000178: lui       $v0, 0    # R_MIPS_HI16 preempt_schedule
+0000017c: j         0x198    # R_MIPS_26 <section>
+00000180: addiu     $v0, $v0, 0    # R_MIPS_LO16 preempt_schedule
+00000184: lw        $v1, 0x14($gp)
+00000188: lui       $v0, 0    # R_MIPS_HI16 local_bh_enable
+0000018c: addiu     $v1, $v1, -1
+00000190: sw        $v1, 0x14($gp)
+00000194: addiu     $v0, $v0, 0    # R_MIPS_LO16 local_bh_enable
+00000198: jalr      $v0
+0000019c: nop
+000001a0: lw        $ra, 0x34($sp)
+000001a4: move      $v0, $zero
+000001a8: lw        $s6, 0x30($sp)
+000001ac: lw        $s5, 0x2c($sp)
+000001b0: lw        $s4, 0x28($sp)
+000001b4: lw        $s3, 0x24($sp)
+000001b8: lw        $s2, 0x20($sp)
+000001bc: lw        $s1, 0x1c($sp)
+000001c0: lw        $s0, 0x18($sp)
+000001c4: jr        $ra
+000001c8: addiu     $sp, $sp, 0x38
+
+## create_gdma_desc — U7/U9 identical; .text.create_gdma_desc, 424 bytes, SHA-256 c465b37753c72461f7ad87b1bd199904a7a32e41bce923a212c04b9f3d56accb
+00000000: addiu     $sp, $sp, -0x28
+00000004: sw        $s4, 0x20($sp)
+00000008: sw        $s3, 0x1c($sp)
+0000000c: sw        $s2, 0x18($sp)
+00000010: sw        $s1, 0x14($sp)
+00000014: sw        $s0, 0x10($sp)
+00000018: sw        $ra, 0x24($sp)
+0000001c: lui       $v0, 0    # R_MIPS_HI16 pgdma_adapter
+00000020: lw        $v1, ($v0)    # R_MIPS_LO16 pgdma_adapter
+00000024: move      $s4, $a0
+00000028: lw        $v0, 0x14($v1)
+0000002c: move      $s1, $a1
+00000030: move      $s2, $a2
+00000034: move      $s3, $a3
+00000038: beqz      $v0, 0x54
+0000003c: lw        $s0, 0x3c($sp)
+00000040: di        $v0
+00000044: andi      $v0, $v0, 1
+00000048: ehb
+0000004c: j         0x64    # R_MIPS_26 <section>
+00000050: sw        $v0, 0x18($v1)
+00000054: lui       $v0, 0    # R_MIPS_HI16 local_bh_disable
+00000058: addiu     $v0, $v0, 0    # R_MIPS_LO16 local_bh_disable
+0000005c: jalr      $v0
+00000060: nop
+00000064: lw        $v0, 0x14($gp)
+00000068: addiu     $v0, $v0, 1
+0000006c: sw        $v0, 0x14($gp)
+00000070: lui       $v0, 0    # R_MIPS_HI16 pgdma_adapter
+00000074: lw        $a2, ($v0)    # R_MIPS_LO16 pgdma_adapter
+00000078: addiu     $a3, $zero, 0x12c
+0000007c: lw        $a0, 0xc($a2)
+00000080: lw        $v1, ($a2)
+00000084: divu      $zero, $a0, $a3
+00000088: teq       $a3, $zero, 7
+0000008c: mfhi      $v0
+00000090: sll       $v0, $v0, 5
+00000094: addu      $a1, $v1, $v0
+00000098: lw        $v0, 0x18($a1)
+0000009c: beqz      $v0, 0xd0
+000000a0: addiu     $v0, $a0, 1
+000000a4: lui       $a0, 0    # R_MIPS_HI16 $LC2
+000000a8: lui       $s0, 0    # R_MIPS_HI16 printk
+000000ac: addiu     $s0, $s0, 0    # R_MIPS_LO16 printk
+000000b0: jalr      $s0
+000000b4: addiu     $a0, $a0, 0    # R_MIPS_LO16 $LC2
+000000b8: lui       $a0, 0    # R_MIPS_HI16 $LC3
+000000bc: addiu     $a0, $a0, 0    # R_MIPS_LO16 $LC3
+000000c0: jalr      $s0
+000000c4: addiu     $a1, $zero, 0x12c
+000000c8: j         0x114    # R_MIPS_26 <section>
+000000cc: addiu     $s0, $zero, 3
+000000d0: divu      $zero, $v0, $a3
+000000d4: teq       $a3, $zero, 7
+000000d8: move      $a0, $zero
+000000dc: xori      $v0, $s0, 1
+000000e0: movz      $a0, $s0, $v0
+000000e4: addiu     $v0, $zero, 1
+000000e8: move      $s0, $zero
+000000ec: mfhi      $v1
+000000f0: sw        $v1, 0xc($a2)
+000000f4: sw        $v0, 0x18($a1)
+000000f8: sw        $s4, ($a1)
+000000fc: sw        $s1, 4($a1)
+00000100: sw        $s2, 8($a1)
+00000104: sw        $s3, 0xc($a1)
+00000108: lw        $v0, 0x38($sp)
+0000010c: sw        $a0, 0x1c($a1)
+00000110: sw        $v0, 0x14($a1)
+00000114: lui       $v0, 0    # R_MIPS_HI16 pgdma_adapter
+00000118: lw        $v1, ($v0)    # R_MIPS_LO16 pgdma_adapter
+0000011c: lw        $v0, 0x14($v1)
+00000120: beqz      $v0, 0x168
+00000124: nop
+00000128: lw        $v1, 0x18($v1)
+0000012c: move      $v0, $v1
+00000130: beqz      $v0, 0x13c
+00000134: di
+00000138: ei
+0000013c: ehb
+00000140: lw        $v1, 0x14($gp)
+00000144: addiu     $v1, $v1, -1
+00000148: sw        $v1, 0x14($gp)
+0000014c: lw        $v0, 8($gp)
+00000150: andi      $v0, $v0, 4
+00000154: beqz      $v0, 0x188
+00000158: lw        $ra, 0x24($sp)
+0000015c: lui       $v0, 0    # R_MIPS_HI16 preempt_schedule
+00000160: j         0x17c    # R_MIPS_26 <section>
+00000164: addiu     $v0, $v0, 0    # R_MIPS_LO16 preempt_schedule
+00000168: lw        $v1, 0x14($gp)
+0000016c: lui       $v0, 0    # R_MIPS_HI16 local_bh_enable
+00000170: addiu     $v1, $v1, -1
+00000174: sw        $v1, 0x14($gp)
+00000178: addiu     $v0, $v0, 0    # R_MIPS_LO16 local_bh_enable
+0000017c: jalr      $v0
+00000180: nop
+00000184: lw        $ra, 0x24($sp)
+00000188: move      $v0, $s0
+0000018c: lw        $s4, 0x20($sp)
+00000190: lw        $s3, 0x1c($sp)
+00000194: lw        $s2, 0x18($sp)
+00000198: lw        $s1, 0x14($sp)
+0000019c: lw        $s0, 0x10($sp)
+000001a0: jr        $ra
+000001a4: addiu     $sp, $sp, 0x28
+
+## submit_to_dma_fifo — U7/U9 identical; .text.submit_to_dma_fifo, 580 bytes, SHA-256 93d6b06ac4beb4448ad888bc7f0d554b411217fdab78c83e0cd9e8fe0e8b963f
+00000000: addiu     $sp, $sp, -0x38
+00000004: lui       $v0, 0    # R_MIPS_HI16 shm_lock
+00000008: sw        $fp, 0x30($sp)
+0000000c: sw        $s4, 0x20($sp)
+00000010: sw        $s3, 0x1c($sp)
+00000014: sw        $s1, 0x14($sp)
+00000018: sw        $a0, 0x38($sp)
+0000001c: sw        $ra, 0x34($sp)
+00000020: move      $a0, $zero
+00000024: sw        $s7, 0x2c($sp)
+00000028: sw        $s6, 0x28($sp)
+0000002c: sw        $s5, 0x24($sp)
+00000030: sw        $s2, 0x18($sp)
+00000034: sw        $s0, 0x10($sp)
+00000038: move      $s4, $a1
+0000003c: addiu     $v0, $v0, 0    # R_MIPS_LO16 shm_lock
+00000040: addiu     $a1, $zero, 1
+00000044: move      $s3, $a2
+00000048: move      $s1, $a3
+0000004c: jalr      $v0
+00000050: lb        $fp, 0x4b($sp)
+00000054: lui       $v1, 0xaf00
+00000058: ori       $a0, $v1, 0xc810
+0000005c: lw        $v0, ($a0)
+00000060: andi      $v0, $v0, 4
+00000064: bnez      $v0, 0x1e8
+00000068: lui       $v0, 0xbef8
+0000006c: ori       $s7, $v0, 0xde40
+00000070: move      $s0, $s1
+00000074: move      $s2, $zero
+00000078: ori       $s6, $zero, 0xfff0
+0000007c: lw        $s5, ($s7)
+00000080: lw        $v0, ($s7)
+00000084: addiu     $v0, $v0, 1
+00000088: sw        $v0, ($s7)
+0000008c: bnez      $fp, 0xb0
+00000090: lw        $v1, 0x38($sp)
+00000094: lw        $a0, 0x38($sp)
+00000098: lw        $v0, 0x1c($v1)
+0000009c: addiu     $v1, $zero, 0x100
+000000a0: xori      $v0, $v0, 1
+000000a4: movz      $s2, $v1, $v0
+000000a8: j         0xfc    # R_MIPS_26 <section>
+000000ac: sw        $s5, 0x10($a0)
+000000b0: ori       $a1, $zero, 0xfff1
+000000b4: lui       $a0, 0    # R_MIPS_HI16 pgdma_adapter
+000000b8: sltu      $v0, $s1, $a1
+000000bc: move      $s0, $s6
+000000c0: lw        $v1, ($a0)    # R_MIPS_LO16 pgdma_adapter
+000000c4: movn      $s0, $s1, $v0
+000000c8: lui       $a1, 0xaf00
+000000cc: ori       $a1, $a1, 0xc810
+000000d0: lw        $v0, ($a1)
+000000d4: andi      $v0, $v0, 1
+000000d8: beqz      $v0, 0xec
+000000dc: lw        $v0, 0x30($v1)
+000000e0: beqz      $v0, 0xcc
+000000e4: lui       $a1, 0xaf00
+000000e8: lw        $v0, 0x30($v1)
+000000ec: beqz      $v0, 0xfc
+000000f0: move      $s2, $zero
+000000f4: j         0x200    # R_MIPS_26 <section>
+000000f8: addiu     $s0, $zero, 4
+000000fc: ext       $v0, $s4, 0x1d, 1
+00000100: bnez      $v0, 0x120
+00000104: ext       $v0, $s3, 0x1d, 1
+00000108: lui       $v0, 0    # R_MIPS_HI16 WrapperOfCacheHitInvalidate
+0000010c: move      $a0, $s4
+00000110: addiu     $v0, $v0, 0    # R_MIPS_LO16 WrapperOfCacheHitInvalidate
+00000114: jalr      $v0
+00000118: move      $a1, $s0
+0000011c: ext       $v0, $s3, 0x1d, 1
+00000120: bnez      $v0, 0x164
+00000124: lui       $a1, 0xaf00
+00000128: blez      $s0, 0x148
+0000012c: lui       $v1, 0    # R_MIPS_HI16 bbAsicCacheHitWriteBackInvalidate
+00000130: move      $a0, $s3
+00000134: addiu     $v1, $v1, 0    # R_MIPS_LO16 bbAsicCacheHitWriteBackInvalidate
+00000138: jalr      $v1
+0000013c: move      $a1, $s0
+00000140: j         0x164    # R_MIPS_26 <section>
+00000144: lui       $a1, 0xaf00
+00000148: lui       $a0, 0    # R_MIPS_HI16 $LC4 => 'junk len :%d'
+0000014c: lui       $v1, 0    # R_MIPS_HI16 printk
+00000150: addiu     $a0, $a0, 0    # R_MIPS_LO16 $LC4 => 'junk len :%d'
+00000154: addiu     $v1, $v1, 0    # R_MIPS_LO16 printk
+00000158: jalr      $v1
+0000015c: move      $a1, $s0
+00000160: lui       $a1, 0xaf00
+00000164: ori       $a1, $a1, 0xc800
+00000168: sw        $s3, ($a1)
+0000016c: lui       $v1, 0xaf00
+00000170: lui       $a1, 0xaf00
+00000174: ori       $v1, $v1, 0xc804
+00000178: ori       $a1, $a1, 0xc828
+0000017c: andi      $a0, $s5, 0xf
+00000180: sw        $s4, ($v1)
+00000184: sll       $v0, $a0, 0x10
+00000188: sw        $zero, ($a1)
+0000018c: lui       $v1, 0xaf00
+00000190: lui       $a1, 0xaf00
+00000194: or        $v0, $s2, $v0
+00000198: ori       $v1, $v1, 0xc808
+0000019c: ori       $a1, $a1, 0xc80c
+000001a0: sw        $s0, ($v1)
+000001a4: sw        $v0, ($a1)
+000001a8: addiu     $v0, $zero, 1
+000001ac: bnel      $fp, $v0, 0x1d8
+000001b0: subu      $s1, $s1, $s0
+000001b4: lui       $v1, 0    # R_MIPS_HI16 pgdma_adapter
+000001b8: lw        $v0, ($v1)    # R_MIPS_LO16 pgdma_adapter
+000001bc: ori       $a1, $zero, 0xfff1
+000001c0: sltu      $v1, $s1, $a1
+000001c4: bnez      $v1, 0x1d4
+000001c8: sw        $a0, 0x10($v0)
+000001cc: addu      $s4, $s4, $s6
+000001d0: addu      $s3, $s3, $s6
+000001d4: subu      $s1, $s1, $s0
+000001d8: bnez      $s1, 0x7c
+000001dc: nop
+000001e0: j         0x200    # R_MIPS_26 <section>
+000001e4: move      $s0, $zero
+000001e8: lui       $a0, 0    # R_MIPS_HI16 $LC5 => 'Space is not available in DMA CMD FIFO .......'
+000001ec: lui       $v0, 0    # R_MIPS_HI16 printk
+000001f0: addiu     $v0, $v0, 0    # R_MIPS_LO16 printk
+000001f4: jalr      $v0
+000001f8: addiu     $a0, $a0, 0    # R_MIPS_LO16 $LC5 => 'Space is not available in DMA CMD FIFO .......'
+000001fc: addiu     $s0, $zero, 2
+00000200: lui       $v0, 0    # R_MIPS_HI16 shm_unlock
+00000204: addiu     $v0, $v0, 0    # R_MIPS_LO16 shm_unlock
+00000208: jalr      $v0
+0000020c: move      $a0, $zero
+00000210: lw        $ra, 0x34($sp)
+00000214: move      $v0, $s0
+00000218: lw        $fp, 0x30($sp)
+0000021c: lw        $s7, 0x2c($sp)
+00000220: lw        $s6, 0x28($sp)
+00000224: lw        $s5, 0x24($sp)
+00000228: lw        $s4, 0x20($sp)
+0000022c: lw        $s3, 0x1c($sp)
+00000230: lw        $s2, 0x18($sp)
+00000234: lw        $s1, 0x14($sp)
+00000238: lw        $s0, 0x10($sp)
+0000023c: jr        $ra
+00000240: addiu     $sp, $sp, 0x38
+
+## bcm_memcpy_gdma — U7/U9 identical; .text.bcm_memcpy_gdma, 692 bytes, SHA-256 9aaf6a76e41af34dade8d29c8dc653cc2e4366e240e2c0b459413750e1d687b6
+00000000: addiu     $sp, $sp, -0x40
+00000004: sw        $fp, 0x38($sp)
+00000008: sw        $s7, 0x34($sp)
+0000000c: sw        $s3, 0x24($sp)
+00000010: sw        $s2, 0x20($sp)
+00000014: sw        $s1, 0x1c($sp)
+00000018: sw        $ra, 0x3c($sp)
+0000001c: sw        $s6, 0x30($sp)
+00000020: sw        $s5, 0x2c($sp)
+00000024: sw        $s4, 0x28($sp)
+00000028: sw        $s0, 0x18($sp)
+0000002c: lui       $v0, 0    # R_MIPS_HI16 pgdma_adapter
+00000030: lw        $t0, ($v0)    # R_MIPS_LO16 pgdma_adapter
+00000034: move      $s2, $a0
+00000038: lw        $v0, 0x30($t0)
+0000003c: move      $s3, $a1
+00000040: move      $s1, $a2
+00000044: move      $fp, $a3
+00000048: lw        $s7, 0x50($sp)
+0000004c: lw        $a0, 0x54($sp)
+00000050: bnez      $v0, 0x280
+00000054: addiu     $v1, $zero, 4
+00000058: bnel      $a0, $zero, 0x78
+0000005c: sltiu     $v0, $a2, 0x100
+00000060: lui       $v0, 0    # R_MIPS_HI16 create_gdma_desc
+00000064: addiu     $s5, $v0, 0    # R_MIPS_LO16 create_gdma_desc
+00000068: move      $s0, $zero
+0000006c: ori       $s6, $zero, 0xfff1
+00000070: j         0x254    # R_MIPS_26 <section>
+00000074: addiu     $s4, $zero, 3
+00000078: bnez      $v0, 0xa0
+0000007c: lui       $v0, 0xaf00
+00000080: ori       $v0, $v0, 0xc810
+00000084: lw        $v0, ($v0)
+00000088: andi      $v0, $v0, 1
+0000008c: bnez      $v0, 0xa4
+00000090: lui       $v0, 0    # R_MIPS_HI16 memcpy
+00000094: addiu     $v0, $zero, 2
+00000098: bne       $a0, $v0, 0xc0
+0000009c: nop
+000000a0: lui       $v0, 0    # R_MIPS_HI16 memcpy
+000000a4: move      $a0, $s2
+000000a8: move      $a1, $s3
+000000ac: addiu     $v0, $v0, 0    # R_MIPS_LO16 memcpy
+000000b0: jalr      $v0
+000000b4: move      $a2, $s1
+000000b8: j         0x27c    # R_MIPS_26 <section>
+000000bc: move      $s0, $zero
+000000c0: lw        $v0, 0x14($t0)
+000000c4: beqz      $v0, 0xe0
+000000c8: lui       $v0, 0    # R_MIPS_HI16 local_bh_disable
+000000cc: di        $v0
+000000d0: andi      $v0, $v0, 1
+000000d4: ehb
+000000d8: j         0xec    # R_MIPS_26 <section>
+000000dc: sw        $v0, 0x18($t0)
+000000e0: addiu     $v0, $v0, 0    # R_MIPS_LO16 local_bh_disable
+000000e4: jalr      $v0
+000000e8: nop
+000000ec: lw        $v0, 0x14($gp)
+000000f0: addiu     $v0, $v0, 1
+000000f4: sw        $v0, 0x14($gp)
+000000f8: addiu     $v0, $zero, 1
+000000fc: sw        $v0, 0x10($sp)
+00000100: lui       $v0, 0    # R_MIPS_HI16 submit_to_dma_fifo
+00000104: move      $a0, $zero
+00000108: move      $a1, $s2
+0000010c: move      $a2, $s3
+00000110: addiu     $v0, $v0, 0    # R_MIPS_LO16 submit_to_dma_fifo
+00000114: jalr      $v0
+00000118: move      $a3, $s1
+0000011c: move      $s0, $v0
+00000120: lui       $v0, 0    # R_MIPS_HI16 pgdma_adapter
+00000124: lw        $v1, ($v0)    # R_MIPS_LO16 pgdma_adapter
+00000128: lw        $v0, 0x14($v1)
+0000012c: beqz      $v0, 0x174
+00000130: nop
+00000134: lw        $v1, 0x18($v1)
+00000138: move      $v0, $v1
+0000013c: beqz      $v0, 0x148
+00000140: di
+00000144: ei
+00000148: ehb
+0000014c: lw        $v1, 0x14($gp)
+00000150: addiu     $v1, $v1, -1
+00000154: sw        $v1, 0x14($gp)
+00000158: lw        $v0, 8($gp)
+0000015c: andi      $v0, $v0, 4
+00000160: beql      $v0, $zero, 0x194
+00000164: addiu     $v0, $zero, 2
+00000168: lui       $v0, 0    # R_MIPS_HI16 preempt_schedule
+0000016c: j         0x188    # R_MIPS_26 <section>
+00000170: addiu     $v0, $v0, 0    # R_MIPS_LO16 preempt_schedule
+00000174: lw        $v1, 0x14($gp)
+00000178: lui       $v0, 0    # R_MIPS_HI16 local_bh_enable
+0000017c: addiu     $v1, $v1, -1
+00000180: sw        $v1, 0x14($gp)
+00000184: addiu     $v0, $v0, 0    # R_MIPS_LO16 local_bh_enable
+00000188: jalr      $v0
+0000018c: nop
+00000190: addiu     $v0, $zero, 2
+00000194: beq       $s0, $v0, 0x1dc
+00000198: addiu     $v0, $zero, 4
+0000019c: beq       $s0, $v0, 0x27c
+000001a0: lui       $v0, 0    # R_MIPS_HI16 pgdma_adapter
+000001a4: lw        $a0, ($v0)    # R_MIPS_LO16 pgdma_adapter
+000001a8: lui       $v0, 0xaf00
+000001ac: ori       $a1, $v0, 0xc810
+000001b0: lw        $v0, ($a1)
+000001b4: andi      $v0, $v0, 1
+000001b8: beqz      $v0, 0x280
+000001bc: move      $v1, $s0
+000001c0: lw        $v0, ($a1)
+000001c4: lw        $v1, 0x10($a0)
+000001c8: ext       $v0, $v0, 8, 4
+000001cc: beq       $v1, $v0, 0x1b0
+000001d0: move      $v1, $s0
+000001d4: j         0x284    # R_MIPS_26 <section>
+000001d8: lw        $ra, 0x3c($sp)
+000001dc: lui       $v0, 0    # R_MIPS_HI16 memcpy
+000001e0: move      $a0, $s2
+000001e4: move      $a1, $s3
+000001e8: addiu     $v0, $v0, 0    # R_MIPS_LO16 memcpy
+000001ec: jalr      $v0
+000001f0: move      $a2, $s1
+000001f4: j         0x280    # R_MIPS_26 <section>
+000001f8: move      $v1, $s0
+000001fc: bnez      $v0, 0x230
+00000200: lw        $v0, 0x58($sp)
+00000204: sw        $zero, 0x10($sp)
+00000208: jalr      $s5
+0000020c: sw        $zero, 0x14($sp)
+00000210: move      $s0, $v0
+00000214: ori       $v0, $zero, 0xfff0
+00000218: subu      $s1, $s1, $v0
+0000021c: addu      $s2, $s2, $v0
+00000220: bne       $s0, $s4, 0x254
+00000224: addu      $s3, $s3, $v0
+00000228: j         0x280    # R_MIPS_26 <section>
+0000022c: move      $v1, $s0
+00000230: move      $a0, $s2
+00000234: move      $a1, $s3
+00000238: move      $a2, $s1
+0000023c: move      $a3, $s7
+00000240: sw        $fp, 0x10($sp)
+00000244: jalr      $s5
+00000248: sw        $v0, 0x14($sp)
+0000024c: j         0x26c    # R_MIPS_26 <section>
+00000250: move      $s0, $v0
+00000254: move      $a0, $s2
+00000258: move      $a1, $s3
+0000025c: ori       $a2, $zero, 0xfff0
+00000260: move      $a3, $s7
+00000264: bnez      $s1, 0x1fc
+00000268: sltu      $v0, $s1, $s6
+0000026c: lui       $v0, 0    # R_MIPS_HI16 submit_to_gdma
+00000270: addiu     $v0, $v0, 0    # R_MIPS_LO16 submit_to_gdma
+00000274: jalr      $v0
+00000278: nop
+0000027c: move      $v1, $s0
+00000280: lw        $ra, 0x3c($sp)
+00000284: move      $v0, $v1
+00000288: lw        $fp, 0x38($sp)
+0000028c: lw        $s7, 0x34($sp)
+00000290: lw        $s6, 0x30($sp)
+00000294: lw        $s5, 0x2c($sp)
+00000298: lw        $s4, 0x28($sp)
+0000029c: lw        $s3, 0x24($sp)
+000002a0: lw        $s2, 0x20($sp)
+000002a4: lw        $s1, 0x1c($sp)
+000002a8: lw        $s0, 0x18($sp)
+000002ac: jr        $ra
+000002b0: addiu     $sp, $sp, 0x40
+
+## get_gdma_desc — U7/U9 identical; .text.get_gdma_desc, 40 bytes, SHA-256 eb7132bfcd322b6fbd1221b33e2804da1616db32fbe42e58174bd095d6400109
+00000000: addiu     $v0, $zero, 0x12c
+00000004: divu      $zero, $a0, $v0
+00000008: teq       $v0, $zero, 7
+0000000c: lui       $v1, 0    # R_MIPS_HI16 pgdma_adapter
+00000010: lw        $v1, ($v1)    # R_MIPS_LO16 pgdma_adapter
+00000014: lw        $v1, ($v1)
+00000018: mfhi      $v0
+0000001c: sll       $v0, $v0, 5
+00000020: jr        $ra
+00000024: addu      $v0, $v1, $v0
+
+## is_space_avail_in_cmd_fifo — U7/U9 identical; .text.is_space_avail_in_cmd_fifo, 24 bytes, SHA-256 93564ef3f921ceefc9409004579c69555a4a37d3055504e9e2033128f3e8286e
+00000000: lui       $v0, 0xaf00
+00000004: ori       $v0, $v0, 0xc810
+00000008: lw        $v0, ($v0)
+0000000c: xori      $v0, $v0, 4
+00000010: jr        $ra
+00000014: ext       $v0, $v0, 2, 1
+
+## free_space_avail_in_cmd_fifo — U7/U9 identical; .text.free_space_avail_in_cmd_fifo, 32 bytes, SHA-256 59c2447df430ebb68c38b80fada5f016b2ab076f9f1ecc5661af7acda89d59c7
+00000000: lui       $v0, 0xaf00
+00000004: ori       $v0, $v0, 0xc810
+00000008: lw        $v0, ($v0)
+0000000c: lui       $v1, 7
+00000010: ori       $v1, $v1, 0xf000
+00000014: and       $v0, $v0, $v1
+00000018: jr        $ra
+0000001c: srl       $v0, $v0, 0xe
+
+## get_shm_id — U7/U9 identical; .text.get_shm_id, 20 bytes, SHA-256 0811e29d7cde36e3104792ede052445769c41264a2aaea98abe64a719acdf9b5
+00000000: lui       $v0, 0xbef8
+00000004: ori       $v0, $v0, 0xde40
+00000008: lw        $v0, ($v0)
+0000000c: jr        $ra
+00000010: nop
+
+## init_shm_id — U7/U9 identical; .text.init_shm_id, 20 bytes, SHA-256 16e6b83950af84401f28eaad2d5df3dd91dc8a6ea4ec2c2dedeb82598e916b8c
+00000000: lui       $v0, 0xbef8
+00000004: ori       $v0, $v0, 0xde40
+00000008: sw        $zero, ($v0)
+0000000c: jr        $ra
+00000010: nop
+
+## incr_shm_id — U7/U9 identical; .text.incr_shm_id, 32 bytes, SHA-256 319ea31931f207f624d5bb9bbc50909321d086211fd09b1e8d7bdeefeb04684a
+00000000: lui       $a0, 0xbef8
+00000004: ori       $a0, $a0, 0xde40
+00000008: lw        $v1, ($a0)
+0000000c: move      $v0, $zero
+00000010: addiu     $v1, $v1, 1
+00000014: sw        $v1, ($a0)
+00000018: jr        $ra
+0000001c: nop
+
+## PowerSaveModeInitCallback — U7; .text.PowerSaveModeInitCallback, 100 bytes, SHA-256 0d7272c21d1bf17cedc185a9ed6bae66a9841343c72c09e17dd5608e09550249; instruction bytes match; referenced literals differ
+00000000: addiu     $sp, $sp, -0x18
+00000004: lui       $a0, 0    # R_MIPS_HI16 $LC0
+00000008: lui       $a1, 0    # R_MIPS_HI16 $LC1 => '/home/daniel_juang/BCS5350/Clearwire-new/bcsRelease/common/src/gdma_driver/bcm_gdma.c'
+0000000c: lui       $a2, 0    # R_MIPS_HI16 <section>
+00000010: lui       $v0, 0    # R_MIPS_HI16 printk
+00000014: sw        $ra, 0x14($sp)
+00000018: addiu     $a0, $a0, 0    # R_MIPS_LO16 $LC0
+0000001c: addiu     $a1, $a1, 0    # R_MIPS_LO16 $LC1 => '/home/daniel_juang/BCS5350/Clearwire-new/bcsRelease/common/src/gdma_driver/bcm_gdma.c'
+00000020: addiu     $v0, $v0, 0    # R_MIPS_LO16 printk
+00000024: jalr      $v0
+00000028: addiu     $a2, $a2, 0    # R_MIPS_LO16 <section>
+0000002c: lui       $v0, 0    # R_MIPS_HI16 pgdma_adapter
+00000030: lw        $a0, ($v0)    # R_MIPS_LO16 pgdma_adapter
+00000034: lui       $v0, 0xbef9
+00000038: ori       $a1, $v0, 0x170
+0000003c: ori       $v1, $v0, 0x250
+00000040: ori       $v0, $v0, 0x254
+00000044: sw        $zero, ($v1)
+00000048: sw        $zero, 0x30($a0)
+0000004c: sw        $zero, ($v0)
+00000050: sw        $zero, ($a1)
+00000054: lw        $ra, 0x14($sp)
+00000058: move      $v0, $zero
+0000005c: jr        $ra
+00000060: addiu     $sp, $sp, 0x18
+## PowerSaveModeInitCallback — U9; .text.PowerSaveModeInitCallback, 100 bytes, SHA-256 0d7272c21d1bf17cedc185a9ed6bae66a9841343c72c09e17dd5608e09550249; instruction bytes match; referenced literals differ
+00000000: addiu     $sp, $sp, -0x18
+00000004: lui       $a0, 0    # R_MIPS_HI16 $LC0
+00000008: lui       $a1, 0    # R_MIPS_HI16 $LC1 => '/home/daniel/Beceem/Clearwire/bcsRelease/common/src/gdma_driver/bcm_gdma.c'
+0000000c: lui       $a2, 0    # R_MIPS_HI16 <section>
+00000010: lui       $v0, 0    # R_MIPS_HI16 printk
+00000014: sw        $ra, 0x14($sp)
+00000018: addiu     $a0, $a0, 0    # R_MIPS_LO16 $LC0
+0000001c: addiu     $a1, $a1, 0    # R_MIPS_LO16 $LC1 => '/home/daniel/Beceem/Clearwire/bcsRelease/common/src/gdma_driver/bcm_gdma.c'
+00000020: addiu     $v0, $v0, 0    # R_MIPS_LO16 printk
+00000024: jalr      $v0
+00000028: addiu     $a2, $a2, 0    # R_MIPS_LO16 <section>
+0000002c: lui       $v0, 0    # R_MIPS_HI16 pgdma_adapter
+00000030: lw        $a0, ($v0)    # R_MIPS_LO16 pgdma_adapter
+00000034: lui       $v0, 0xbef9
+00000038: ori       $a1, $v0, 0x170
+0000003c: ori       $v1, $v0, 0x250
+00000040: ori       $v0, $v0, 0x254
+00000044: sw        $zero, ($v1)
+00000048: sw        $zero, 0x30($a0)
+0000004c: sw        $zero, ($v0)
+00000050: sw        $zero, ($a1)
+00000054: lw        $ra, 0x14($sp)
+00000058: move      $v0, $zero
+0000005c: jr        $ra
+00000060: addiu     $sp, $sp, 0x18
+
+## PowerSaveModeDeInitCallback — U7; .text.PowerSaveModeDeInitCallback, 152 bytes, SHA-256 33c6c9b93a0ec6e5a86fdb64b08bdd70bbec22ffb2a6ce5bc3684912f358f771; instruction bytes match; referenced literals differ
+00000000: addiu     $sp, $sp, -0x18
+00000004: sw        $s0, 0x10($sp)
+00000008: lui       $a0, 0    # R_MIPS_HI16 $LC0
+0000000c: move      $s0, $a2
+00000010: lui       $a1, 0    # R_MIPS_HI16 $LC1 => '/home/daniel_juang/BCS5350/Clearwire-new/bcsRelease/common/src/gdma_driver/bcm_gdma.c'
+00000014: lui       $a2, 0    # R_MIPS_HI16 <section>
+00000018: lui       $v0, 0    # R_MIPS_HI16 printk
+0000001c: sw        $ra, 0x14($sp)
+00000020: addiu     $a0, $a0, 0    # R_MIPS_LO16 $LC0
+00000024: addiu     $a1, $a1, 0    # R_MIPS_LO16 $LC1 => '/home/daniel_juang/BCS5350/Clearwire-new/bcsRelease/common/src/gdma_driver/bcm_gdma.c'
+00000028: addiu     $v0, $v0, 0    # R_MIPS_LO16 printk
+0000002c: jalr      $v0
+00000030: addiu     $a2, $a2, 0x1c    # R_MIPS_LO16 <section>
+00000034: lui       $v0, 0    # R_MIPS_HI16 pgdma_adapter
+00000038: lw        $v0, ($v0)    # R_MIPS_LO16 pgdma_adapter
+0000003c: lui       $v1, 0xdead
+00000040: sw        $s0, 0x30($v0)
+00000044: lui       $v0, 0xbef9
+00000048: ori       $v1, $v1, 0xdead
+0000004c: ori       $v0, $v0, 0x280
+00000050: sw        $v1, ($v0)
+00000054: lui       $v0, 0xaf00
+00000058: ori       $v1, $v0, 0xc810
+0000005c: lw        $v0, ($v1)
+00000060: andi      $v0, $v0, 1
+00000064: bnez      $v0, 0x5c
+00000068: lui       $v0, 0xdead
+0000006c: lui       $v1, 0xbef9
+00000070: ori       $a0, $v1, 0x170
+00000074: ori       $v0, $v0, 0xdead
+00000078: ori       $v1, $v1, 0x254
+0000007c: sw        $v0, ($v1)
+00000080: addiu     $v0, $zero, 1
+00000084: sw        $v0, ($a0)
+00000088: lw        $ra, 0x14($sp)
+0000008c: lw        $s0, 0x10($sp)
+00000090: jr        $ra
+00000094: addiu     $sp, $sp, 0x18
+## PowerSaveModeDeInitCallback — U9; .text.PowerSaveModeDeInitCallback, 152 bytes, SHA-256 33c6c9b93a0ec6e5a86fdb64b08bdd70bbec22ffb2a6ce5bc3684912f358f771; instruction bytes match; referenced literals differ
+00000000: addiu     $sp, $sp, -0x18
+00000004: sw        $s0, 0x10($sp)
+00000008: lui       $a0, 0    # R_MIPS_HI16 $LC0
+0000000c: move      $s0, $a2
+00000010: lui       $a1, 0    # R_MIPS_HI16 $LC1 => '/home/daniel/Beceem/Clearwire/bcsRelease/common/src/gdma_driver/bcm_gdma.c'
+00000014: lui       $a2, 0    # R_MIPS_HI16 <section>
+00000018: lui       $v0, 0    # R_MIPS_HI16 printk
+0000001c: sw        $ra, 0x14($sp)
+00000020: addiu     $a0, $a0, 0    # R_MIPS_LO16 $LC0
+00000024: addiu     $a1, $a1, 0    # R_MIPS_LO16 $LC1 => '/home/daniel/Beceem/Clearwire/bcsRelease/common/src/gdma_driver/bcm_gdma.c'
+00000028: addiu     $v0, $v0, 0    # R_MIPS_LO16 printk
+0000002c: jalr      $v0
+00000030: addiu     $a2, $a2, 0x1c    # R_MIPS_LO16 <section>
+00000034: lui       $v0, 0    # R_MIPS_HI16 pgdma_adapter
+00000038: lw        $v0, ($v0)    # R_MIPS_LO16 pgdma_adapter
+0000003c: lui       $v1, 0xdead
+00000040: sw        $s0, 0x30($v0)
+00000044: lui       $v0, 0xbef9
+00000048: ori       $v1, $v1, 0xdead
+0000004c: ori       $v0, $v0, 0x280
+00000050: sw        $v1, ($v0)
+00000054: lui       $v0, 0xaf00
+00000058: ori       $v1, $v0, 0xc810
+0000005c: lw        $v0, ($v1)
+00000060: andi      $v0, $v0, 1
+00000064: bnez      $v0, 0x5c
+00000068: lui       $v0, 0xdead
+0000006c: lui       $v1, 0xbef9
+00000070: ori       $a0, $v1, 0x170
+00000074: ori       $v0, $v0, 0xdead
+00000078: ori       $v1, $v1, 0x254
+0000007c: sw        $v0, ($v1)
+00000080: addiu     $v0, $zero, 1
+00000084: sw        $v0, ($a0)
+00000088: lw        $ra, 0x14($sp)
+0000008c: lw        $s0, 0x10($sp)
+00000090: jr        $ra
+00000094: addiu     $sp, $sp, 0x18
+
+## Selected function comparison
+Identical selected instruction bytes: 17/17
+Functions with changed relocation target signatures: 0
+Functions referencing changed literals: 2
+Code differences: none
+Literal differences: PowerSaveModeInitCallback, PowerSaveModeDeInitCallback
