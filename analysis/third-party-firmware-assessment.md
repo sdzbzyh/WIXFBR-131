@@ -33,6 +33,15 @@
 
 因此它是**研究 Beceem 软件栈和 OpenWrt 打包方式的参考资料**，不是推荐刷入的固件。
 
+### 公开 Beceem USB 驱动源码：可参考通用协议，不能替代本板 transport/BSP
+
+额外检查了两个可见 GitHub 仓库，并固定到检查时的提交：
+
+- [`mdminhazulhaque/bcm-wimax-dkms`（`e6310ccd`）](https://github.com/mdminhazulhaque/bcm-wimax-dkms/tree/e6310ccd60f8ae55cfd28b42d433672df6d4a5c6)：README 说明其模块源自 Linux 3.18.53 的 `bcm_wimax`。[`InterfaceInit.c`](https://github.com/mdminhazulhaque/bcm-wimax-dkms/blob/e6310ccd60f8ae55cfd28b42d433672df6d4a5c6/InterfaceInit.c) 包含 USB device ID 表、USB probe/disconnect、USB URB 分配及 endpoint 处理；Rx/Tx 源码使用 USB bulk pipe 和 URB。GitHub 仓库未识别出明确 license，因此不能假设可直接再发布或移植其代码。
+- [`shahratin/drxiv314-x64`（`2066778e`）](https://github.com/shahratin/drxiv314-x64/tree/2066778e63e8bdd27c6c7d15367d9b09e6d19ec4)：README 明确标为 ZTE AX226、i386/x86_64 USB modem；[`Makefile`](https://github.com/shahratin/drxiv314-x64/blob/2066778e63e8bdd27c6c7d15367d9b09e6/Makefile) 选择 `Interface/usb/`，仓库附带 `macxvi200.bin`，不是设备固件中的 `macxvi350.bin`。仓库标注 AGPL-3.0。
+
+这些源码有助于参考通用 Beceem WiMAX host/MAC 代码和协议背景，但其外部接口是 USB；本机固件则由 BCS5350 装载 `macxvi350.bin` 并启动板载 WiMAX processor，且依赖私有 GDMA/SHM/NP-WP 服务。没有证据表明 USB transport 能替代本板内部 host/firmware transport，也没有发现这两个仓库提供 BCS5350 BSP、register map 或 WIXFBR-131 target。可参考不等于可直接复用；移植前还需独立核对代码版本、内核 ABI 与许可。
+
 ### WIXFBR-117 / WIXFBR-131 社区资料：不足以证明共用固件
 
 检索到的社区设备条目声称 WIXFBR-117 与 WIXFBR-131 属相近系列，但资料标注为未测试/驱动待做，没有可用固件或板级代码。即使共享芯片，也仍可能存在不同的 WiMAX RF 校准、Flash map、无线前端和 bootloader 数据；不能据此刷入 WIXFBR-117 固件。
