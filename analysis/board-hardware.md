@@ -2,20 +2,20 @@
 
 ## 信息来源和置信度
 
-板上顶标由用户提供；未收到芯片近照、PCB 位号、原理图或走线照片。表中区分“顶标本身”“固件交叉印证”和“尚待板级验证”，不把日期码/批次码当作器件型号。
+板上顶标和板级角色由用户确认；用户说明设备串口输出有限，已提供内容是目前全部输出，不假设还能取得更完整日志。尚无芯片近照、PCB 位号、原理图或走线照片。`MGFS39E2527A` 按用户提供的完整型号及器件资料识别为 Mitsubishi 2.5–2.7 GHz QFN-40 RF 功率放大器；其器件类别和型号在本分析中视为确定，不再列作待识别项。
 
 | 板上顶标 | 识别/可能职责 | 固件内交叉证据 | 置信度与待验证项 |
 |---|---|---|---|
-| `BCS5350-2` | Beceem BCS5350 WiMAX CPE 芯片；**当前最可能的主机/系统处理器平台** | U7/U9 包含分别命名为 NP/WP 的 2.6.29.4 内核；启动信息报告 MIPS 4KEc。大量 `drxvi314_{np,wp}.ko`、`veosm_{np,wp}.ko`、`bcm_gdma.ko`、`bcmlan.ko` 与 `BCS5350` 关联。Beceem 模块元数据把共享内存虚拟网卡描述为 BCS5350 driver。 | BCS5350 型号与 WiMAX 角色：高。作为跑大端 Linux 的主处理器：高概率，但 SoC 集成方式/NP-WP 物理执行单元和板级地址映射尚未从原理图确认。`-2` 是硅版本、封装还是产品后缀，未确认。 |
-| `RT3050F` | Ralink RT3050 系列 SoC；在此板上**很可能被用作 iNIC/Wi-Fi 协处理器，而非主 OpenWrt 主机** | rootfs 有 `rt3052_iNIC.ko`（模块自述 `Ralink iNIC 802.11n WLAN MII driver`）、RT3052 无线配置和固件 `iNIC.bin` / `iNIC_ap.bin`；驱动字符串含 `MiiMasterMac`、iNIC 固件装载消息及 Beceem BCS5350 SDK 构建路径 `/home/daniel_juang/BCS5350/.../ralink_iNIC/module-v2.4.0.0/`。默认网络接口为 `ra0`。 | 型号/辅助 iNIC 角色：高。固件文件名写 RT3052，但板上顶标为 RT3050F，二者具体兼容版本和引脚连接仍需测量。不可仅凭它选择 `ramips/rt305x` 当作整机主 target。 |
+| `BCS5350-2` | Beceem BCS5350 WiMAX CPE 芯片；**主 SoC（用户确认）** | U7/U9 包含分别命名为 NP/WP 的 2.6.29.4 内核；启动信息报告 MIPS 4KEc。大量 `drxvi314_{np,wp}.ko`、`veosm_{np,wp}.ko`、`bcm_gdma.ko`、`bcmlan.ko` 与 `BCS5350` 关联。Beceem 模块元数据把共享内存虚拟网卡描述为 BCS5350 driver。 | 芯片型号/主 SoC：用户实物确认；固件交叉证据强。SoC 集成方式、NP/WP 物理执行单元和地址映射仍待原理图/实机确认。`-2` 是硅版本、封装还是产品后缀，未确认。 |
+| `RT3050F` | Ralink RT3050 系列 SoC；**附属芯片（用户确认）**，结合固件证据很可能承担 iNIC/Wi-Fi 子系统 | rootfs 有 `rt3052_iNIC.ko`（模块自述 `Ralink iNIC 802.11n WLAN MII driver`）、RT3052 无线配置和固件 `iNIC.bin` / `iNIC_ap.bin`；驱动字符串含 `MiiMasterMac`、iNIC 固件装载消息及 Beceem BCS5350 SDK 构建路径 `/home/daniel_juang/BCS5350/.../ralink_iNIC/module-v2.4.0.0/`。默认网络接口为 `ra0`。 | 附属芯片身份：用户确认；作为 iNIC/Wi-Fi 角色：固件强烈支持。文件名写 RT3052、顶标为 RT3050F，具体兼容版本和引脚连接仍需测量。不是整机主 target。 |
 | `AR8236-AL1A` | Qualcomm/Atheros AR8236 以太网交换芯片 | OpenWrt 的 legacy `ar8216`/`swconfig` 驱动支持 AR8236，控制总线为 MDIO。 | 芯片家族/可复用驱动：高。当前板上 CPU 端口、MDIO 地址、PHY/端口映射、RGMII/MII 模式与 VLAN 配置未知。OpenWrt 文档将 swconfig 标为 legacy；需在主线当前内核/target 配置中实测驱动，而不是臆造 DTS。 |
-| `39E2527A` | 尚不能识别；可能是完整器件代码，也可能是批次/追溯标记。 | rootfs 未提供该器件型号；该顶标的精确网络查询没有找到可靠制造商数据表或可验证的 MPN 对应。 | 低/未知。需要带芯片周边电路的清晰照片、封装与引脚数、PCB 丝印位号、芯片与电源/总线/晶振/存储器的连接，才能判断其是否为 RAM、Flash、电源或其他器件。当前不将其记作 Flash/RAM。 |
+| `MGFS39E2527A` | Mitsubishi MGFS39E2527A 2.5–2.7 GHz GaAs HBT RF 功率放大器，QFN-40；公开器件资料列出约 42 dB 增益、30 dBm/1 W 输出、6 V 供电和 2.85 V 参考。 | 按用户给出的完整料号确认器件型号；器件频段与 WIXFBR-131 WiMAX 频段一致。固件 FCC 声明标注 2.5–2.7 GHz。`bin/adjust_power` 字符串显示功率数据按 band/PA1/PA2 区分并带 checksum。 | 器件类别与型号：确定（用户确认的完整料号及器件资料）；具体板上偏置网络、使能/功率控制引脚和 PA1/PA2 与该器件的物理对应仍需原理图或实测。它是 RF 前端而非 RAM/Flash；适配需保留 WiMAX 发射功率/校准链路，不把 PA 本身建模成普通网卡。 |
 
 ## 为什么“看见 RT3050”不能直接得出 ramips 主机
 
 U7/U9 用户空间 ELF 是大端 MIPS；内核版本字符串和启动信息指向 MIPS 4KEc，模块 `vermagic` 是 `MIPS32_R2 32BIT`。入口反汇编还发现 NP/WP 内核在 `load_address + 0x259c` 共用一个小 handoff stub：它读取 `0xbfc024fc`，与 `0x1d1ec0de` 比较；匹配时从 `0xbfc024f8` 取跳转目标，否则返回正常启动路径。U7/U9 的 NP/WP 对应入口及 stub 字节完全一致。这个条件跳转暗示有厂商启动/交接约定，但**不能**仅凭静态代码断定地址对应的具体硬件或协议；逐条解码见 `analysis/kernel-entry-disassembly.txt`。
 
-与此同时，OpenWrt 的 SoC 资料把 RT3050 放在 `ramips` 目标，并列为 MIPS 24KEc；该 target 的常规设备画像不能自动等同于本固件里的大端 Beceem 执行环境。结合专门的 RT3052 iNIC MII 驱动和从 BCS5350 SDK 路径编译的证据，**最稳妥的工作假设是：Beceem BCS5350 是运行 NP/WP 固件的主平台，RT3050F 为通过 iNIC/MII 接入的无线子系统**。此为多源交叉推断，不是从芯片顶标单独推出的事实。
+与此同时，OpenWrt 的 SoC 资料把 RT3050 放在 `ramips` 目标，并列为 MIPS 24KEc；该 target 的常规设备画像不能自动等同于本固件里的大端 Beceem 执行环境。用户已明确 BCS5350-2 是主 SoC、RT3050F 是附属芯片；固件中的 MIPS 4KEc 大端内核、BCS5350 模块族、RT3052 iNIC MII 驱动及 SDK 构建路径与此相符。**后续适配按 BCS5350 主 SoC、RT3050F 附属 iNIC/Wi-Fi 子系统推进**。这不等于已确认两颗芯片间的每根总线/管脚连接；仍须原理图或实机测量验证。
 
 因此：
 
@@ -33,12 +33,12 @@ U7/U9 用户空间 ELF 是大端 MIPS；内核版本字符串和启动信息指�
 | `iNIC_ap.bin` | `etc/Wireless/RT3052/iNIC_ap.bin` | 392,429 | `138e15d163b41ea26efd4417e132e19240d3d18b2802d7589df4d10d4ef397df` |
 | `iNIC_e2p.bin_default` | `etc/Wireless/RT3052/iNIC_e2p.bin_default` | 512 | `589a20dfee844458ba4c9f36829b7f18f78c1325c247da523a25233bd06e2e4b` |
 
-这些文件已包含在已提交的完整 rootfs 归档中；本仓库没有重复复制它们。分析只读，不加载驱动、运行固件或烧写设备。
+这些文件已包含在已提交的完整 rootfs 归档中；本仓库没有重复复制它们。`bin/adjust_power` 的静态字符串还可见：以 `/dev/mtd5` 为输入源，临时处理 `dsd_temp.bin`/`dsd_temp2.bin`，列出 `band0`/`band1` 的总功率以及 `PA1`/`PA2` 单独值和 checksum，并更新配置键 `wimax_current_max_tx_power`。这说明出厂用户空间存在射频功率校准/调整路径，但不能据此推断 mtd5 的分区用途、大小或布局，也不能证明器件到 PA1/PA2 的具体板级连接。分析只读，不加载驱动、运行固件或烧写设备。
 
 ## 下一步板级证据清单
 
-- 从板面/芯片近照确认 BCS5350、RT3050、AR8236、`39E2527A` 的封装、位号、引脚 1 方向、所有顶标行和日期/批次码。
-- 取得串口启动完整日志：两种 kernel 的 `CPU revision`、内存大小、`/proc/cmdline`、`/proc/mtd`、MDIO/PHY 探测与网卡注册信息；保护写 Flash/升级流程，不执行未知写入。
+- 若之后方便提供板面正反面照片，可用于确认位号、周边电源/RF 偏置网络和接口走线；不需要再为识别 `MGFS39E2527A` 型号专门拍照。BCS5350-2 后缀、RT3050F、AR8236-AL1A 的引脚/外围仍可由照片辅助核查。
+- 串口输出已知有限且目前提供的内容为全部可用输出，不再把获取完整串口日志列为当前前置条件。已有启动信息只作有限证据；不从中补推未显示的 CPU revision、分区表或硬件拓扑。
 - 识别 RAM、NOR/NAND/SPI Flash 的明确 MPN 和容量；对照 U-Boot 环境与 Flash ID（脚本里会依据 `FLASHID` 选择 MXIC/Spanish JFFS2 镜像）。
 - 用断电测量/原理图/逻辑分析确认 AR8236 的 MDIO 地址、CPU 端口和 MAC 接口；确认 RT3050 的 MII/iNIC 通道及加载固件入口。
 - 反汇编 Beceem 内核和模块，重点追踪 SoC 寄存器、`shm_lock`/`bcm_memcpy_gdma`、`bcmflash_raw_*`、IRQ 和内存初始化；据此判断能否基于主线 MIPS 架构代码添加专用 SoC/platform 支持。
@@ -50,3 +50,5 @@ U7/U9 用户空间 ELF 是大端 MIPS；内核版本字符串和启动信息指�
 - Beceem BCSx350 / BCS5350 CPE 公告：<https://www.prnewswire.com/news-releases/beceem-launches-new-4g-wimax-chip-with-unprecedented-performance-capabilities-88895267.html>。
 - Beceem 采用 MIPS 4KEc 核的同期报道：<https://www.design-reuse.com/news/202517982-leading-provider-of-4g-mobile-wimax-semiconductors-taps-mips-technologies-processor-cores/>；本机内核 banner 是设备内直接证据，外部报道只作背景。
 - AR8236 产品简介（第三方器件页，非制造商数据表）：<https://www.jotrin.com/product/parts/AR8236_AL1A>。正式电气规格仍应以原厂数据表/实测为准。
+- MGFS39E2527A 产品规格汇总（第三方，列出 2.5–2.7 GHz、约 1 W RF PA）：<https://www.everythingrf.com/products/microwave-rf-amplifiers/mitsubishi-electric-us-inc/567-347-mgfs39e2527a>。
+- MGFS39E2527A-01 数据表索引（第三方镜像索引，标注 40-pin QFN；用于规格交叉参考，板上型号按用户确认的完整料号 `MGFS39E2527A` 记录）：<https://www.searchdatasheet.com/CS_CD639E25-datasheet.html>。
