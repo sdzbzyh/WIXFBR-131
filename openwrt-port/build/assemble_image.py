@@ -302,9 +302,12 @@ def install_web_layer(rootfs: Path, web_dir: Path, extra: dict[str, ExtraFile]) 
     st = original.stat()
     original.write_bytes(wrapper_src.read_bytes())
     os.chown(original, st.st_uid, st.st_gid)
-    os.chmod(original, st.st_mode & 0o7777)
+    wrapper_mode = st.st_mode & 0o7777
+    if not wrapper_mode & 0o111:
+        wrapper_mode = 0o755  # 防御：wrapper 必须可执行（2026-12-17 故障教训）
+    os.chmod(original, wrapper_mode)
     os.utime(original, ns=(st.st_atime_ns, st.st_mtime_ns))
-    extra["bin/lighttpd"] = ExtraFile(wrapper_src, st.st_mode & 0o7777)
+    extra["bin/lighttpd"] = ExtraFile(wrapper_src, wrapper_mode)
 
     return added
 

@@ -5,5 +5,8 @@ uci set ubootkit.main=ubootkit
 uci set ubootkit.main.write=0
 uci set ubootkit.main.env_write=0
 uci set ubootkit.main.webterm_shell=0
+# 诊断 telnetd（网内维护入口；改为 0 即关闭，webwatch 会实时生效）
+uci set ubootkit.diag=diag
+uci set ubootkit.diag.telnet=1
 uci commit ubootkit
 exit 0

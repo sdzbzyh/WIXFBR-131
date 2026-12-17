@@ -260,7 +260,7 @@ class WebLayer(unittest.TestCase):
         self.assertNotIn("fwupgrade", text)
 
     def test_openwrt_rc_starts_web_stack(self):
-        text = (WEB_DIR / "services" / "etc" / "openwrt.rc").read_text(encoding="utf-8")
+        text = (OVERLAY_DIR / "etc" / "openwrt.rc").read_text(encoding="utf-8")
         for needle in ("ubusd", "rpcd", "uhttpd", "/ubus", "/cgi-bin"):
             self.assertIn(needle, text)
         code = "\n".join(l for l in text.splitlines() if not l.lstrip().startswith("#"))
@@ -320,7 +320,9 @@ class SliceBuilder(unittest.TestCase):
             (root / "lib/ld-musl-mips-sf.so.1").write_bytes(b"D")
             (root / "usr/lib/libz.so").symlink_to("libz.so.1")
             (root / "usr/sbin/uhttpd").write_bytes(b"E")
+            (root / "usr/sbin/uhttpd").chmod(0o755)
             (root / "www/cgi-bin/luci").write_bytes(b"#!/usr/bin/ucode\n")
+            (root / "www/cgi-bin/luci").chmod(0o755)
             (root / "usr/share/luci/menu.d/x.json").write_text("{}")
             varch = tmp / "vendor.tar.gz"
             with tarfile.open(varch, "w:gz") as t:

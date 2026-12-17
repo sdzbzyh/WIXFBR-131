@@ -16,7 +16,7 @@ start) start ;;
 stop) stop ;;
 restart) stop; sleep 1; start ;;
 status)
-	if pidof "$NAME" >/dev/null 2>&1; then echo "$NAME running"; else echo "$NAME stopped"; fi
+	if killall -0 "$NAME" 2>/dev/null; then echo "$NAME running"; else echo "$NAME stopped"; fi
 	;;
 *) echo "usage: $0 {start|stop|restart|status}"; exit 1 ;;
 esac

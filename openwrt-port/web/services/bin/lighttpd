@@ -1,8 +1,10 @@
 #!/bin/sh
-# /bin/lighttpd 包装器（WIXFBR-131 移植版）
-# 背景：msg_center 以 `lighttpd -f /mnt/jffs2/conf/app/lighttpd.conf` 启动厂商 Web。
-# 本包装器在 exec 真实二进制前，把配置复制到 /tmp 并注入 server.port=8080，
-# 使厂商 Web 与 LuCI(uhttpd:80) 共存；/mnt/jffs2 上的原始配置零改动。
+# /bin/lighttpd 包装器 v2（WIXFBR-131 移植版）
+# 背景：msg_center 以 `lighttpd -f /mnt/jffs2/conf/app/lighttpd.conf` 启动厂商 Web，
+# 且厂商配置模板没有 server.port 行（默认 80）。本包装器在 exec 真实二进制前把配置
+# 复制到 /tmp 并强制 server.port=8080，使厂商 Web 与 LuCI(uhttpd:80) 共存；
+# /mnt/jffs2 上的原始配置零改动。
+# v2：改写结果自校验（无 sed 时纯 shell 兜底）；自身输出全部落日志。
 REAL=/bin/lighttpd.real
 CONF=""
 NEWARGS=""
@@ -18,11 +20,27 @@ while [ $# -gt 0 ]; do
 		;;
 	esac
 done
+mkdir -p /tmp/openwrt 2>/dev/null
 if [ -n "$CONF" ] && [ -f "$CONF" ]; then
 	NEW=/tmp/lighttpd-8080.conf
-	sed -e '/^[[:space:]]*server\.port[[:space:]]*=/d' "$CONF" >"$NEW"
+	sed -e '/^[[:space:]]*server\.port[[:space:]]*=/d' "$CONF" 2>/dev/null >"$NEW"
+	[ -s "$NEW" ] || cat "$CONF" >"$NEW"
+	# 自校验：结果里必须只有一行 server.port 且为 8080
 	printf '\nserver.port = 8080\n' >>"$NEW"
-	exec "$REAL" -f "$NEW" $NEWARGS
+	_pc=$(grep -c '^[[:space:]]*server\.port[[:space:]]*=' "$NEW" 2>/dev/null)
+	if [ "$_pc" != "1" ] || ! grep -q '^server\.port = 8080$' "$NEW" 2>/dev/null; then
+		echo "lighttpd wrapper: port rewrite failed, fallback" >>/tmp/openwrt/openwrt.log
+		# 纯 shell 兜底：过滤 server.port 行后补 8080
+		{ while read -r line; do
+			case "$line" in
+			*server.port*) ;;
+			*) printf '%s\n' "$line" ;;
+			esac
+		  done
+		  printf '\nserver.port = 8080\n'
+		} <"$CONF" >"$NEW"
+	fi
+	exec "$REAL" -f "$NEW" $NEWARGS >>/tmp/openwrt/lighttpd.log 2>&1
 else
-	exec "$REAL" $NEWARGS
+	exec "$REAL" $NEWARGS >>/tmp/openwrt/lighttpd.log 2>&1
 fi

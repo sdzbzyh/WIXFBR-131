@@ -137,7 +137,41 @@ def main() -> None:
                 dest.symlink_to(os.readlink(f))
             else:
                 dest.write_bytes(f.read_bytes())
+                # 保留源文件权限位（write_bytes 默认 0644 会丢掉可执行位——
+                # 2026-12-17 实机故障根因：uhttpd/rpcd/ucode/cgi 变 0644 全部无法启动）
+                os.chmod(dest, f.stat().st_mode & 0o7777)
             count += 1
+        # 归一化：ELF 可执行与 shebang 脚本必须有执行位；目录 0755
+        for f in sorted(stage.rglob("*")):
+            if f.is_symlink():
+                continue
+            if f.is_dir():
+                os.chmod(f, 0o755)
+                continue
+            if not f.is_file():
+                continue
+            mode = f.stat().st_mode & 0o7777
+            head = f.read_bytes()[:2] if f.stat().st_size >= 2 else b""
+            if head == b"#!" or head == b"\x7fE":
+                if mode != 0o755:
+                    os.chmod(f, 0o755)
+            elif mode not in (0o644, 0o755):
+                os.chmod(f, 0o644 if not (mode & 0o111) else 0o755)
+        # 自检：服务端二进制/脚本必须可执行（防止再次回归）
+        must_exec = [
+            "usr/sbin/uhttpd", "sbin/rpcd", "usr/bin/ucode", "usr/libexec/cgi-io",
+            "www/cgi-bin/luci",
+        ]
+        for rel in must_exec:
+            p = stage / rel
+            if p.is_file() and not (p.stat().st_mode & 0o111):
+                raise SystemExit(f"slice self-check failed: {rel} not executable")
+        for f in sorted(stage.rglob("*")):
+            if f.is_file() and not f.is_symlink():
+                rel = str(f.relative_to(stage))
+                if rel.startswith(("bin/", "sbin/", "usr/bin/", "usr/sbin/", "usr/libexec/")) \
+                        and not (f.stat().st_mode & 0o111):
+                    raise SystemExit(f"slice self-check failed: {rel} not executable")
         if count < args.min_files:
             raise SystemExit(f"slice too small ({count} files) — wrong rootfs?")
         uhttpd = stage / "usr/sbin/uhttpd"

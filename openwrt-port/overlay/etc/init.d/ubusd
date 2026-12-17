@@ -9,7 +9,7 @@ PIDFILE=/var/run/ubusd.pid
 
 start() {
 	mkdir -p /var/run/ubus
-	if pidof "$NAME" >/dev/null 2>&1; then
+	if killall -0 "$NAME" 2>/dev/null; then
 		echo "$NAME already running"
 		return 0
 	fi
@@ -19,7 +19,7 @@ start() {
 }
 
 stop() {
-	if pidof "$NAME" >/dev/null 2>&1; then
+	if killall -0 "$NAME" 2>/dev/null; then
 		killall "$NAME" 2>/dev/null
 		echo "$NAME stopped"
 	else

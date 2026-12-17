@@ -1,96 +1,161 @@
 #!/bin/sh
-# /etc/openwrt.rc —— OpenWrt 引导层 v2（由 /etc/inittab 在 /setup_np.msh 之后调用）
-# 顺序：目录 → uci 持久存储 → uci-defaults → 网络持久配置 → 服务（ubusd/rpcd/uhttpd）
-# 持久写入仅限 /mnt/jffs2/openwrt/（uci 存储）；本脚本不触发任何刷写/环境写操作。
+# WIXFBR-131 OpenWrt 层启动脚本 v3（在厂商 setup_np.msh 之后由 inittab sysinit 执行）
+# 顺序：目录 → uci 持久存储 → uci-defaults → 网络持久配置 → 防火墙放行 → 服务（ubusd/rpcd/uhttpd/telnetd）
+# v3 变更（2026-12-17 实机故障修复）：
+#   * 控制台只输出少量可读标记（其余全部落日志，消除串口噪音源）
+#   * webwatch 改用 killall -0 探活（厂商 busybox 无该探活命令）
+#   * webwatch 每轮幂等重放防火墙放行（厂商 cms 会整表重载 iptables）
+#   * 诊断 telnetd（网内维护入口；uci ubootkit.diag.telnet=0 可关）
+#   * 服务缺位时打明确标记，便于串口判断故障点
+# 安全边界：不写 MTD/U-Boot 环境；写入类功能全部走 uBootKit 门禁。
 
-mkdir -p /var/run /var/run/ubus /var/lock /tmp/run /tmp/ubk /tmp/openwrt /etc/openwrt 2>/dev/null
+PATH=/usr/sbin:/usr/bin:/sbin:/bin
+export PATH
+mkdir -p /tmp/openwrt
 exec 3>>/tmp/openwrt/openwrt.log
-echo "[$(date '+%F %T' 2>/dev/null)] openwrt.rc v2 start" >&3
+exec 4>>/tmp/openwrt/openwrt.log
 
-# ---- 1) uci 持久化存储种子（/etc/config 只读，可写副本放 jffs2）----
-UCI_STORE=/mnt/jffs2/openwrt/config
-if [ -d /mnt/jffs2 ] && [ ! -d "$UCI_STORE" ]; then
-	mkdir -p "$UCI_STORE" 2>/dev/null && cp -rp /etc/config/. "$UCI_STORE"/ 2>/dev/null
-	echo "[$(date '+%F %T' 2>/dev/null)] uci store seeded at $UCI_STORE" >&3
+say() { # 受控的串口标记（仅关键节点）
+	echo "openwrt.rc: $*" > /dev/console 2>/dev/null
+}
+
+say "start v3"
+echo "[$(date '+%F %T' 2>/dev/null)] ==== openwrt.rc v3 boot $(cat /proc/uptime 2>/dev/null) ====" >&3
+
+# ---- 1) 运行目录 ----
+mkdir -p /var/run/ubus /var/run /var/log /tmp/run /tmp/openwrt 2>/dev/null
+# 诊断/运行时数据一律进 /tmp（tmpfs）或 /mnt/jffs2/openwrt（持久），绝不写 rootfs
+
+# ---- 2) uci 持久存储（/mnt/jffs2/openwrt/config）----
+# /usr/bin/uci 是包装器：uci-bin -c /mnt/jffs2/openwrt/config（见 overlay）
+uci_ok=0
+if [ -x /usr/bin/uci-bin ]; then
+	uci_ok=1
+	echo "[$(date '+%F %T' 2>/dev/null)] uci store ready" >&3
+else
+	say "FAIL uci-bin missing"
 fi
 
-# ---- 2) uci-defaults（一次性初始化；根文件系统只读时保留下次重试）----
+# ---- 3) uci-defaults（一次性初始化；成功后自删）----
 for s in /etc/uci-defaults/*; do
 	[ -f "$s" ] || continue
-	if sh "$s"; then
-		rm -f "$s" 2>/dev/null
+	if sh "$s" >>/tmp/openwrt/uci-defaults.log 2>&1; then
+		rm -f "$s"
 		echo "[$(date '+%F %T' 2>/dev/null)] uci-defaults ok: $s" >&3
 	else
-		echo "[$(date '+%F %T' 2>/dev/null)] uci-defaults FAILED (kept): $s" >&3
+		echo "[$(date '+%F %T' 2>/dev/null)] uci-defaults FAIL: $s" >&3
 	fi
 done
 
-# ---- 3) hostname ----
-hn=$(uci -q get system.@system[0].hostname)
+# ---- 4) hostname ----
+hn=$(uci -q get system.@system[0].hostname 2>/dev/null)
 [ -n "$hn" ] && hostname "$hn" 2>/dev/null
 
-# ---- 4) 网络持久配置（在厂商 P0402 之后覆盖应用；不触碰 U-Boot 环境）----
-ip=$(uci -q get network.lan.ipaddr)
-mask=$(uci -q get network.lan.netmask)
-ifn=$(uci -q get network.lan.ifname)
+# ---- 5) 网络持久配置（在厂商 P0402 之后覆盖应用；不触碰 U-Boot 环境）----
+ip=$(uci -q get network.lan.ipaddr 2>/dev/null)
+mask=$(uci -q get network.lan.netmask 2>/dev/null)
+ifn=$(uci -q get network.lan.ifname 2>/dev/null)
 if [ -n "$ip" ] && [ -n "$mask" ]; then
 	[ -z "$ifn" ] && ifn=br0
 	ifconfig "$ifn" "$ip" netmask "$mask" 2>/dev/null \
 		&& echo "[$(date '+%F %T' 2>/dev/null)] netpersist: $ifn $ip/$mask" >&3
 fi
 
-# ---- 5) 服务 ----
+# ---- 6) 防火墙放行（幂等；厂商 cms 会整表重载，webwatch 周期重放）----
+fw_rules() {
+	# 删除后插入 = 幂等（兼容老版 iptables：无 -C）
+	for port in 80 8080 23; do
+		[ "$port" = 23 ] && [ "$TELNET_ON" = 0 ] && continue
+		iptables -D INPUT -p tcp --dport $port -j ACCEPT 2>/dev/null
+		iptables -I INPUT -p tcp --dport $port -j ACCEPT 2>/dev/null
+	done
+}
+
+# ---- 7) 诊断 telnetd（网内维护入口；闸门可关）----
+telnet_enabled() {
+	t=$(uci -q get ubootkit.diag.telnet 2>/dev/null)
+	[ "$t" = "0" ] && echo 0 || echo 1
+}
+TELNET_ON=$(telnet_enabled)
+start_telnetd() {
+	[ "$TELNET_ON" = 1 ] || return 0
+	if [ -x /usr/sbin/telnetd ] && ! killall -0 telnetd 2>/dev/null; then
+		/usr/sbin/telnetd -l /bin/ash >/dev/null 2>&1 &
+		echo "[$(date '+%F %T' 2>/dev/null)] telnetd started" >&3
+	fi
+}
+
+# ---- 8) 服务 ----
 export LD_LIBRARY_PATH=/usr/lib/uhttpd:/usr/lib/owrt-libs:/usr/lib:/lib
-export PATH=/usr/sbin:/usr/bin:/sbin:/bin
 
 # ubusd（ubus 总线守护）
 if [ -x /usr/sbin/ubusd ]; then
 	/usr/sbin/ubusd -s /var/run/ubus/ubus.sock >/tmp/openwrt/ubusd.log 2>&1 &
 	echo "[$(date '+%F %T' 2>/dev/null)] ubusd started pid=$!" >&3
+else
+	say "FAIL ubusd missing"
 fi
 
 sleep 1
 
-# rpcd（LuCI 后端守护；自动加载 /usr/libexec/rpcd/*.so）
+# rpcd（LuCI 后端守护；自动加载 /usr/lib/rpcd/*.so）
+rpcd_bin=""
 for r in /usr/sbin/rpcd /sbin/rpcd; do
-	if [ -x "$r" ]; then
-		"$r" -s /var/run/ubus/ubus.sock >/tmp/openwrt/rpcd.log 2>&1 &
-		echo "[$(date '+%F %T' 2>/dev/null)] rpcd started pid=$! ($r)" >&3
-		break
-	fi
+	if [ -x "$r" ]; then rpcd_bin="$r"; break; fi
 done
+if [ -n "$rpcd_bin" ]; then
+	"$rpcd_bin" -s /var/run/ubus/ubus.sock >/tmp/openwrt/rpcd.log 2>&1 &
+	echo "[$(date '+%F %T' 2>/dev/null)] rpcd started pid=$! ($rpcd_bin)" >&3
+else
+	say "FAIL rpcd missing"
+fi
 
 sleep 1
 
 # uhttpd（LuCI 主 Web + uBootKit 维护站，TCP 80）
 UH_UBUS=""
 [ -e /usr/lib/uhttpd/uhttpd_ubus.so ] && UH_UBUS="-u /ubus"
+uhttpd_bin=""
 for u in /usr/sbin/uhttpd /sbin/uhttpd; do
-	if [ -x "$u" ]; then
-		"$u" -f -h /www -x /cgi-bin $UH_UBUS \
-			-I index.html -I index.htm \
-			-t 60 -T 30 -n 4 -N 16 -r "WIXFBR-131" \
-			>/tmp/openwrt/uhttpd.log 2>&1 &
-		echo "[$(date '+%F %T' 2>/dev/null)] uhttpd started pid=$! ($u)" >&3
-		break
-	fi
+	if [ -x "$u" ]; then uhttpd_bin="$u"; break; fi
 done
+if [ -n "$uhttpd_bin" ]; then
+	"$uhttpd_bin" -f -h /www -x /cgi-bin $UH_UBUS \
+		-I index.html -I index.htm \
+		-t 60 -T 30 -n 4 -N 16 -r "WIXFBR-131" \
+		>/tmp/openwrt/uhttpd.log 2>&1 &
+	echo "[$(date '+%F %T' 2>/dev/null)] uhttpd started pid=$! ($uhttpd_bin)" >&3
+else
+	say "FAIL uhttpd missing"
+fi
 
-# ---- 6) webwatch：轻量守护（每 60 秒拉起挂掉的服务）----
+fw_rules
+start_telnetd
+say "web up (uhttpd:80 lighttpd:8080)"
+
+# ---- 9) webwatch：轻量守护（每 60 秒；探活 + 防火墙重放 + telnetd 保活）----
 ( while :; do
 	sleep 60
-	if ! pidof uhttpd >/dev/null 2>&1; then
+	# 探活：killall -0（厂商 busybox 无该探活命令）
+	if [ -n "$uhttpd_bin" ] && ! killall -0 uhttpd 2>/dev/null; then
 		echo "[$(date '+%F %T' 2>/dev/null)] webwatch: uhttpd gone, restart" >>/tmp/openwrt/openwrt.log
-		/usr/sbin/uhttpd -f -h /www -x /cgi-bin $UH_UBUS -I index.html -I index.htm \
+		"$uhttpd_bin" -f -h /www -x /cgi-bin $UH_UBUS -I index.html -I index.htm \
 			-t 60 -T 30 -n 4 -N 16 -r "WIXFBR-131" >>/tmp/openwrt/uhttpd.log 2>&1 &
 	fi
-	if ! pidof rpcd >/dev/null 2>&1; then
+	if [ -n "$rpcd_bin" ] && ! killall -0 rpcd 2>/dev/null; then
 		echo "[$(date '+%F %T' 2>/dev/null)] webwatch: rpcd gone, restart" >>/tmp/openwrt/openwrt.log
-		/usr/sbin/rpcd -s /var/run/ubus/ubus.sock >>/tmp/openwrt/rpcd.log 2>&1 &
+		"$rpcd_bin" -s /var/run/ubus/ubus.sock >>/tmp/openwrt/rpcd.log 2>&1 &
 	fi
-	if ! pidof ubusd >/dev/null 2>&1; then
+	if [ -x /usr/sbin/ubusd ] && ! killall -0 ubusd 2>/dev/null; then
 		/usr/sbin/ubusd -s /var/run/ubus/ubus.sock >>/tmp/openwrt/ubusd.log 2>&1 &
 	fi
+	# 闸门实时生效
+	TELNET_ON=$(telnet_enabled)
+	# 防火墙放行重放（cms 整表重载后恢复）
+	fw_rules
+	# telnetd 保活
+	start_telnetd
   done ) >/dev/null 2>&1 &
 
-echo "[$(date '+%F %T' 2>/dev/null)] openwrt.rc v2 done" >&3
+echo "[$(date '+%F %T' 2>/dev/null)] openwrt.rc v3 done" >&3
+say "ready"
