@@ -112,7 +112,7 @@ jobs:
 
       - name: Build OpenWrt rootfs (luci + zh-cn)
         run: |
-          set -e
+          set -eo pipefail
           cd "$HOME/ib"
           # PROFILE 只为通过 ImageBuilder 校验；内核/固件产物不使用
           PROFILE=$(python3 - <<'EOF'
@@ -129,23 +129,45 @@ jobs:
           )
           [ -n "$PROFILE" ] || { echo "FATAL: cannot resolve an ImageBuilder profile"; make info | head -40; exit 1; }
           echo "PROFILE=$PROFILE" | tee -a "$GITHUB_ENV"
+          # 按 make info 的实际包列表收敛 PACKAGES（25.x 包名可能调整）
+          make info > "$HOME/ib-info.txt" 2>&1 || true
+          python3 - <<'EOF' > "$HOME/pkgs.txt"
+          want = "luci luci-theme-bootstrap luci-i18n-base-zh-cn uhttpd uhttpd-mod-ubus uhttpd-mod-ucode rpcd rpcd-mod-file rpcd-mod-ucode ucode-mod-fs ucode-mod-uci ucode-mod-ubus".split()
+          info = open("/home/runner/ib-info.txt").read()
+          avail = [w for w in want if w in info]
+          missing = [w for w in want if w not in info]
+          print(" ".join(avail))
+          open("/home/runner/pkgs-missing.txt", "w").write(" ".join(missing))
+          hard = ("luci", "uhttpd")
+          for h in hard:
+              if h not in avail:
+                  raise SystemExit(f"FATAL: required package {h} not in ImageBuilder package list")
+          EOF
+          echo "PACKAGES: $(cat "$HOME/pkgs.txt")"
+          echo "MISSING (skipped): $(cat "$HOME/pkgs-missing.txt")"
           make image PROFILE="$PROFILE" \
-            PACKAGES="luci luci-theme-bootstrap luci-i18n-base-zh-cn uhttpd uhttpd-mod-ubus rpcd rpcd-mod-file rpcd-mod-ucode ucode-mod-fs ucode-mod-uci ucode-mod-ubus" \
+            PACKAGES="$(cat "$HOME/pkgs.txt")" \
             DISABLED_SERVICES="" \
             -j"$(nproc)" 2>&1 | tee "$HOME/ib-build.log"
-          find bin -name "*rootfs.tar.gz" | head
+          echo "== bin tree =="
+          find bin -type f | head -30
 
       - name: Extract LuCI web slice
         run: |
-          set -e
+          set -eo pipefail
+          mkdir -p openwrt-port/ci-out
           ROOTFS_TGZ=$(find "$HOME/ib/bin" -name "*rootfs.tar.gz" | head -1)
           {
             echo "== rootfs tarball =="
             echo "$ROOTFS_TGZ"
-            find "$HOME/ib/bin" -type f | sed 's/^/binfile: /' | head -30
-          } > openwrt-port/ci-out/slice-report.txt 2>/dev/null || true
-          mkdir -p openwrt-port/ci-out
-          [ -n "$ROOTFS_TGZ" ] || { echo "no rootfs tarball" >> openwrt-port/ci-out/slice-report.txt; exit 1; }
+            echo "== ib bin files =="
+            find "$HOME/ib/bin" -type f | head -30
+            echo "== ib-build.log tail =="
+            tail -25 "$HOME/ib-build.log" 2>/dev/null || true
+            echo "== ib-info.txt (packages) =="
+            head -60 "$HOME/ib-info.txt" 2>/dev/null || true
+          } > openwrt-port/ci-out/slice-report.txt 2>&1 || true
+          [ -n "$ROOTFS_TGZ" ] || { echo "no rootfs tarball" >> openwrt-port/ci-out/slice-report.txt; cat openwrt-port/ci-out/slice-report.txt; exit 1; }
           mkdir -p "$HOME/ib/rootfs"
           tar -xzf "$ROOTFS_TGZ" -C "$HOME/ib/rootfs"
           {
@@ -153,8 +175,8 @@ jobs:
             ls "$HOME/ib/rootfs" | sed 's/^/top: /'
             echo "== www/cgi-bin =="
             ls -la "$HOME/ib/rootfs/www/cgi-bin" 2>/dev/null | sed 's/^/cgi: /' || echo "cgi: MISSING"
-            echo "== usr/sbin (uhttpd/rpcd) =="
-            ls "$HOME/ib/rootfs/usr/sbin" "$HOME/ib/rootfs/sbin" 2>/dev/null | sed 's/^/sbin: /' | grep -iE 'uhttpd|rpcd|ubus|^sbin' || true
+            echo "== usr/sbin + sbin (uhttpd/rpcd) =="
+            ls "$HOME/ib/rootfs/usr/sbin" "$HOME/ib/rootfs/sbin" 2>/dev/null | sed 's/^/sbin: /' || true
             echo "== lmo count =="
             find "$HOME/ib/rootfs" -name '*.lmo' | wc -l
           } >> openwrt-port/ci-out/slice-report.txt 2>&1 || true
