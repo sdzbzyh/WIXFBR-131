@@ -86,4 +86,22 @@
   （不触碰厂商 `conf/`/校准/环境变量；可整目录删除回退）；`/mnt/jffs2` 不可用时
   uci 回落只读 `/etc/config`（读可用、commit 失败但无害）。
 - **树内构建未跑通**：`target/` 是接口与占位，不是已验证产物源。
+- **写入类功能全部默认关闭**（`ubootkit.main.{write,env_write,webterm_shell}=0`），
+  需 LuCI「设备信息」页显式开启；Bootloader/MAC/全环境复位等锁定项保留入口并说明原因。
+- **实机验证未进行**：LuCI 登录/三 Web 入口/厂商功能（WiMAX/WiFi/LED/WPS/telnetd/
+  udhcpd）/uBootKit 各页/固件升级闭环均待用户刷写后验收。
 - **U9 不在范围**；本阶段不比较、不修改 U9。
+
+## 交付物（阶段 2/3 终态）
+
+| 文件 | 说明 |
+|---|---|
+| `artifacts/openwrt-u7/U7-openwrt.bin` | 16 MiB 编程器全片镜像（CI 构建，`build_tag=ci-*`） |
+| `artifacts/openwrt-u7/U7-openwrt-rootfs.bin` | 运行时 Web 升级用纯 SquashFS（≤12 MiB） |
+| `artifacts/openwrt-u7/image-manifest.txt` | 清单（SHA-256、SquashFS 参数、保留区校验、组件针脚） |
+| `openwrt-port/ci-out/rootfs-slice.tar.gz` | LuCI 栈切片（248 文件，含 zh-cn 翻译） |
+| `openwrt-port/ci-out/ci-build-log.txt` | CI 构建日志摘要 |
+
+复查结论（2026-12-17，多轮自主复查）：镜像 16 MiB/哈希一致/保留区逐字节未动/
+空闲区 0xFF/升级镜像=主镜像前缀；切片落位正确（owrt-libs 族迁移、cgi 齐备、
+厂商文件完整）；全部 CGI 与服务脚本 dash 语法通过；27 项离线测试全绿。

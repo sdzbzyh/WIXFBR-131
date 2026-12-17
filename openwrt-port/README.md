@@ -73,7 +73,7 @@ openwrt-port/
 │                           build_luci_slice/assemble_image）
 ├── target/linux/wixfbr131/ OpenWrt 目标定义（工具链参考）
 ├── ci-out/                 CI 产物（rootfs-slice.tar.gz、构建日志）——CI 自动提交
-└── tests/                  离线测试（26 项，纯 Python）
+└── tests/                  离线测试（27 项，纯 Python）
 ```
 
 ## 五、构建
@@ -88,7 +88,7 @@ openwrt-port/
    构建含 `luci + luci-i18n-base-zh-cn` 的 rootfs；
 4. `build_luci_slice.py` 提取 LuCI 栈切片 → `openwrt-port/ci-out/rootfs-slice.tar.gz`；
 5. `assemble_image.py --web-slice …` 合成 `U7-openwrt.bin` + `U7-openwrt-rootfs.bin`；
-6. 跑 26 项离线测试，**全部产物 git commit 回仓库**（`[skip ci]` 防回环）+ Actions artifact 双备份。
+6. 跑 27 项离线测试，**全部产物 git commit 回仓库**（`[skip ci]` 防回环）+ Actions artifact 双备份。
 
 ### 5.2 本地（无 LuCI 切片的中间镜像）
 
@@ -121,7 +121,7 @@ LuCI 菜单/视图就位但 luci-base 前端需 CI 切片）。
 
 ## 七、验证状态
 
-- 离线：26 项测试全过（镜像结构/清单一致/叠加层安全/Web 层源级回归/站点 URL 适配）。
+- 离线：27 项测试全过（镜像结构/清单一致/叠加层安全/Web 层源级回归/站点 URL 适配）。
 - CI：见 Actions 运行记录（openwrt-luci-build）；产物随每次运行回仓。
 - **实机验证未进行**（用户自行刷写并验收）：LuCI 登录、三 Web 入口、厂商功能
   （WiMAX/WiFi/LED/WPS/telnetd/udhcpd）、uBootKit 各页、固件升级闭环。
