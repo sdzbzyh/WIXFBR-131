@@ -45,6 +45,47 @@ def kernel_version(raw: bytes) -> str | None:
     return match.group().decode("ascii", "replace") if match else None
 
 
+def decompress_payload(payload: bytes) -> bytes | None:
+    """Return decompressed kernel bytes, rejecting CRC-valid but malformed gzip streams."""
+    try:
+        return gzip.decompress(payload)
+    except (OSError, EOFError, zlib.error):
+        return None
+
+
+def parse_candidate(image: bytes, offset: int) -> dict | None:
+    """Return a header/payload record only when legacy header and payload CRCs pass."""
+    if offset < 0 or offset + HEADER.size > len(image):
+        return None
+    values = HEADER.unpack_from(image, offset)
+    magic, header_crc, timestamp, data_size, load, entry, data_crc, os_id, arch, typ, comp, raw_name = values
+    if magic != 0x27051956 or data_size > len(image) - offset - HEADER.size:
+        return None
+    header = bytearray(image[offset : offset + HEADER.size])
+    header[4:8] = b"\0\0\0\0"
+    if zlib.crc32(header) & 0xFFFFFFFF != header_crc:
+        return None
+    payload = image[offset + HEADER.size : offset + HEADER.size + data_size]
+    if zlib.crc32(payload) & 0xFFFFFFFF != data_crc:
+        return None
+    if arch != 5 or typ != 2 or comp != 1:
+        return None
+    return {
+        "header_crc": header_crc,
+        "timestamp": timestamp,
+        "data_size": data_size,
+        "load": load,
+        "entry": entry,
+        "data_crc": data_crc,
+        "os_id": os_id,
+        "arch": arch,
+        "type": typ,
+        "compression": comp,
+        "name": raw_name,
+        "payload": payload,
+    }
+
+
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     records = []
@@ -54,23 +95,27 @@ def main() -> None:
         for offset in all_magic_offsets(image):
             if offset + HEADER.size > len(image):
                 continue
-            values = HEADER.unpack_from(image, offset)
-            magic, header_crc, timestamp, data_size, load, entry, data_crc, os_id, arch, typ, comp, raw_name = values
-            if magic != 0x27051956 or data_size > len(image) - offset - HEADER.size:
+            candidate = parse_candidate(image, offset)
+            if candidate is None:
                 continue
-            header = bytearray(image[offset : offset + HEADER.size])
-            header[4:8] = b"\0\0\0\0"
-            if zlib.crc32(header) & 0xFFFFFFFF != header_crc:
-                continue
-            payload = image[offset + HEADER.size : offset + HEADER.size + data_size]
-            if zlib.crc32(payload) & 0xFFFFFFFF != data_crc:
-                continue
-            if arch != 5 or typ != 2 or comp != 1:
-                continue
-            logical_name = EXPECTED.get(load)
+            logical_name = EXPECTED.get(candidate["load"])
             if logical_name is None or logical_name in found:
                 continue
-            kernel = gzip.decompress(payload)
+            header_crc = candidate["header_crc"]
+            timestamp = candidate["timestamp"]
+            data_size = candidate["data_size"]
+            load = candidate["load"]
+            entry = candidate["entry"]
+            data_crc = candidate["data_crc"]
+            os_id = candidate["os_id"]
+            arch = candidate["arch"]
+            typ = candidate["type"]
+            comp = candidate["compression"]
+            raw_name = candidate["name"]
+            payload = candidate["payload"]
+            kernel = decompress_payload(payload)
+            if kernel is None:
+                continue
             uimage_bytes = image[offset : offset + HEADER.size + data_size]
             stem = f"{input_name.removesuffix('.bin')}_{logical_name}"
             uimage_path = OUT / f"{stem}.uImage"

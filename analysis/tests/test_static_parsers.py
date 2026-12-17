@@ -2,8 +2,10 @@
 """Small offline regression tests for firmware container parsing helpers."""
 from __future__ import annotations
 
+import gzip
 import sys
 import unittest
+import zlib
 from pathlib import Path
 
 ANALYSIS_DIR = Path(__file__).resolve().parents[1]
@@ -66,6 +68,39 @@ class KernelComparisonTests(unittest.TestCase):
 
 
 class UImageInspectionTests(unittest.TestCase):
+    @staticmethod
+    def make_valid_candidate() -> bytes:
+        payload = b"synthetic gzip payload"
+        fields = (0x27051956, 0, 1_600_000_000, len(payload), 0x9E700000,
+                  0x9E700000, zlib.crc32(payload) & 0xFFFFFFFF, 5, 5, 2, 1,
+                  b"test image".ljust(32, b"\0"))
+        header = bytearray(extract_uimages.HEADER.pack(*fields))
+        header[4:8] = (zlib.crc32(header) & 0xFFFFFFFF).to_bytes(4, "big")
+        return bytes(header) + payload
+
+    def test_candidate_requires_header_and_payload_crc(self) -> None:
+        valid = self.make_valid_candidate()
+        parsed = extract_uimages.parse_candidate(valid, 0)
+        self.assertIsNotNone(parsed)
+        self.assertEqual(parsed["payload"], b"synthetic gzip payload")
+        self.assertEqual(parsed["load"], 0x9E700000)
+
+        bad_header = bytearray(valid)
+        bad_header[8] ^= 1
+        self.assertIsNone(extract_uimages.parse_candidate(bytes(bad_header), 0))
+
+        bad_payload = bytearray(valid)
+        bad_payload[-1] ^= 1
+        self.assertIsNone(extract_uimages.parse_candidate(bytes(bad_payload), 0))
+
+    def test_candidate_rejects_out_of_bounds_header(self) -> None:
+        self.assertIsNone(extract_uimages.parse_candidate(b"short", 0))
+        self.assertIsNone(extract_uimages.parse_candidate(b"x" * 128, -1))
+
+    def test_decompress_payload_rejects_malformed_gzip(self) -> None:
+        self.assertEqual(extract_uimages.decompress_payload(gzip.compress(b"kernel")), b"kernel")
+        self.assertIsNone(extract_uimages.decompress_payload(b"not gzip"))
+
     def test_magic_scanner_finds_adjacent_candidates(self) -> None:
         marker = extract_uimages.MAGIC
         data = b"x" + marker + marker + b"z"
