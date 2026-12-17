@@ -8,6 +8,7 @@ on:
       - .github/workflows/buildroot-u7-abi-probe.yml
       - analysis/buildroot-u7-probe.defconfig
       - analysis/buildroot-u7-abi-probe.c
+      - analysis/buildroot-patches/uclibc/**
   workflow_dispatch:
 
 permissions:
@@ -53,10 +54,14 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          probe_defconfig="$PROBE_OUT/buildroot-u7-probe.defconfig"
+          cp "$GITHUB_WORKSPACE/analysis/buildroot-u7-probe.defconfig" "$probe_defconfig"
+          printf 'BR2_GLOBAL_PATCH_DIR="%s/analysis/buildroot-patches"\n' \
+            "$GITHUB_WORKSPACE" >> "$probe_defconfig"
           make -C "$BUILDROOT_SRC" O="$BUILDROOT_OUT" \
-            BR2_DEFCONFIG="$GITHUB_WORKSPACE/analysis/buildroot-u7-probe.defconfig" \
-            defconfig 2>&1 | tee "$PROBE_OUT/logs/defconfig.txt"
-          grep -E '^BR2_(ENDIAN|GCC_TARGET_ABI|SOFT_FLOAT|mips_32r2|TOOLCHAIN_BUILDROOT_LIBC|UCLIBC_MIPS_ABI)=' \
+            BR2_DEFCONFIG="$probe_defconfig" defconfig \
+            2>&1 | tee "$PROBE_OUT/logs/defconfig.txt"
+          grep -E '^BR2_(ENDIAN|GCC_TARGET_ABI|SOFT_FLOAT|mips_32r2|TOOLCHAIN_BUILDROOT_LIBC|UCLIBC_MIPS_ABI|GLOBAL_PATCH_DIR)=' \
             "$BUILDROOT_OUT/.config" | tee "$PROBE_OUT/logs/resolved-abi-config.txt"
 
       - name: Build the cross toolchain only

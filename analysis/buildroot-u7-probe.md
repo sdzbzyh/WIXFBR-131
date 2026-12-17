@@ -12,7 +12,7 @@ A minimal Buildroot configuration was generated and normalized successfully in t
 - Linux 2.6.x headers selected via the `2.6.29` version setting; no Linux kernel/image is selected for this probe
 - BusyBox init and a static device table; tar is the only selected rootfs output
 
-The Buildroot configuration step passed from the checked-in probe defconfig. The local toolchain build did **not** start: the sandbox lacks `/usr/bin/file` and other host prerequisites. To continue in the GitHub Actions runner, `.github/workflows/buildroot-u7-abi-probe.yml` now installs Buildroot host dependencies, builds the pinned toolchain, and compiles/inspects (but never runs) a tiny probe executable. Its result is not yet available until the workflow completes. No local target compiler, probe ELF, ABI inspection, or rootfs archive has been produced. This remains a host-environment blocker, not evidence that the proposed target toolchain fails.
+The local toolchain build is blocked because the sandbox lacks `/usr/bin/file` and other host prerequisites. In Actions, host dependency installation and the MIPS configuration both succeeded, but the first toolchain build failed while compiling uClibc-ng 1.0.60 with Buildroot's GCC 15.3.0. The diagnostic was `libc/sysdeps/linux/common/adjtimex.c:18:12: error: implicit declaration of function 'syscall'`. Source inspection confirms this file calls `syscall()` without including the header that declares it; this is a source/compiler compatibility issue, not an MIPS ABI rejection. A small isolated patch to declare the call is now applied by the workflow and will be retested. No target compiler, probe ELF, ABI inspection, or rootfs archive has yet been produced. The failed Actions attempt is recorded in run `49989075895`.
 
 ## Configuration provenance
 
@@ -28,7 +28,7 @@ Buildroot normalization resolved `BR2_ENDIAN="BIG"`, `BR2_GCC_TARGET_ABI="32"`, 
 
 ## GitHub Actions execution
 
-The U7-only workflow is [`buildroot-u7-abi-probe.yml`](../.github/workflows/buildroot-u7-abi-probe.yml). It installs the missing host packages on an Ubuntu runner, checks out Buildroot at the fixed commit above, builds only the cross toolchain, compiles the small C source in [`buildroot-u7-abi-probe.c`](buildroot-u7-abi-probe.c), and saves compiler/readelf/objdump logs plus the ELF as a workflow artifact. It does not execute the MIPS program, construct a rootfs, access a device, or modify firmware. The older format workflow was narrowed to U7-only and now runs on U7 image changes or manual dispatch; it no longer processes the paused U9 image.
+The U7-only workflow is [`buildroot-u7-abi-probe.yml`](../.github/workflows/buildroot-u7-abi-probe.yml). It installs host packages on an Ubuntu runner, checks out Buildroot at the fixed commit above, applies the narrowly scoped uClibc-ng declaration patch in [`buildroot-patches/uclibc/`](buildroot-patches/uclibc/), builds only the cross toolchain, compiles the small C source in [`buildroot-u7-abi-probe.c`](buildroot-u7-abi-probe.c), and saves compiler/readelf/objdump logs plus the ELF as a workflow artifact. It does not execute the MIPS program, construct a rootfs, access a device, or modify firmware. The older format workflow was narrowed to U7-only and now runs on U7 image changes or manual dispatch; it no longer processes the paused U9 image.
 
 The current sandbox does not have the missing host packages, so this workflow must run in Actions to get a build result. Its artifact and logs should be reviewed before drawing any ABI conclusion.
 

@@ -1,0 +1,17 @@
+From: WIXFBR-131 U7 toolchain probe
+Subject: [PATCH] adjtimex: declare syscall for GCC 14+
+
+uClibc-ng 1.0.60 calls syscall() in adjtimex.c without including the
+header that declares it. Recent GCC versions diagnose the implicit
+declaration as an error. Enable the GNU feature declarations and include
+unistd.h before the call is compiled.
+
+This is a build-compatibility patch for the isolated ABI probe. It does
+not establish compatibility with the U7 vendor libc or runtime.
+
+--- a/libc/sysdeps/linux/common/adjtimex.c
++++ b/libc/sysdeps/linux/common/adjtimex.c
+@@ -8,0 +9 @@
++#define _GNU_SOURCE
+@@ -11,0 +13 @@
++#include <unistd.h>
