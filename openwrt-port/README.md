@@ -1,130 +1,127 @@
-# WIXFBR-131 的 OpenWrt 移植（Stage 1）
+# WIXFBR-131 OpenWrt 移植（v2：简体中文 LuCI + uBootKit 维护站 + 厂厂 Web 共存）
 
-本目录是 **CLEAR Hub Express（Gemtek WIXFBR-131，Beceem BCS5350 主 SoC）** 的
-OpenWrt 移植工程。它把 **OpenWrt 用户态**（base-files 风格布局、`ubus`/`ubusd`、
-`uci`、`jshn`、uci-defaults、`/etc/config/*`）叠加到 **已实机验证可启动的 U7 厂商内核
-与 NP/WP 厂商栈** 之上，产出 16 MiB 编程器格式候选镜像
-`artifacts/openwrt-u7/U7-openwrt-stage1.bin`。
+> 本文档以中文撰写。设计细节见 [`docs/uBootKit-移植方案.md`](docs/uBootKit-移植方案.md)；
+> 交付状态见 [`docs/port-status.md`](docs/port-status.md)。
+> **候选镜像，仅限用户自行用编程器/按既定流程刷写；本项目从未向任何硬件写入。**
 
-**当前状态：Stage 1 候选镜像已离线构建并通过全部校验；未做任何硬件写入/启动测试。**
-阶段划分、阻塞项与后续路线见 [`docs/port-status.md`](docs/port-status.md)。
-设备识别、启动链、GDMA/共享内存、iNIC、Flash 更新器等全部证据在
-[`../analysis/`](../analysis/README.md)（本移植的输入）。
+## 一、这是什么
 
-## 设计原则
+把 OpenWrt 用户态与 Web 管理层叠加到 WIXFBR-131（BCS5350 + RT3050F）的
+**经验证可启动的 U7 厂商固件**上：
 
-1. **不破坏已验证的启动契约。** U-Boot → `uImageNP` → `/init_np` → BusyBox init →
-   `/etc/inittab` → `/setup_np.msh`（NP/WP 模块、msg_center、Wi-Fi、WiMAX、LED、
-   NFS 协同）逐字节保持与 U7 归档一致；唯一的厂商文件修改是 `/etc/inittab`
-   （精确匹配守护，内容见下）。
-2. **双 libc 并存，互不干扰。** 厂商二进制继续使用 uClibc 0.9.30
-   （`/lib/ld-uClibc.so.0` 等原样保留）；新增的 OpenWrt 组件为
-   **静态链接 musl**（MIPS32R2、大端、o32、soft-float），不占用 `/lib` 命名空间。
-3. **纯增量。** 相对 U7 归档只新增 14 个文件（10 个覆盖层文件 + 4 个二进制）
-   并修改 1 个文件（`/etc/inittab`）；其余厂商文件逐字节一致（构建器逐文件校验）。
-4. **镜像级安全。** 组装器离线运行，不接触编程器/设备；保留区域从
-   `0x00c00000`（`uboot` 分区起点，运行时 `/proc/mtd` 证据）到文件结尾与
-   `U7.bin` 逐字节相同；覆盖层脚本经测试守护，禁止引用任何 Flash/环境/校准
-   写入工具。
-
-## 镜像里的 OpenWrt 层
-
-| 路径 | 说明 |
+| 组成 | 说明 |
 |---|---|
-| `/etc/inittab` | 厂商 sysinit 行在前；新增 `::sysinit:/etc/openwrt.rc`；再加 `ttyS0::respawn:-/bin/ash` 串口 shell（与已实机验证的 serial-shell 候选一致） |
-| `/etc/openwrt.rc` | 层启动器（busybox init sysinit）：启动 `ubusd`、执行一次 `/etc/uci-defaults/*`、写 `/tmp/openwrt.log`；幂等、不阻塞、**绝不写 Flash/环境/校准** |
-| `/etc/banner`、`/etc/openwrt_release`、`/etc/openwrt_version` | OpenWrt 身份标识 |
-| `/etc/config/{system,network,wireless}` | uci 配置（network/wireless 为**顾问性**接口模型：bcmlan/br0/ra0/bcmeth/veosm0；Stage 1 不运行 netifd，接口仍由厂商脚本管理） |
-| `/etc/uci-defaults/10_wixfbr131` | 一次性初始化（设置 hostname），成功后自删（只读根文件系统上删除失败时保留并按幂等方式重试） |
-| `/etc/init.d/ubusd` | 服务脚本（busybox-init 兼容，可手动调用） |
-| `/usr/bin/uci` | uci 前端 wrapper：优先使用 `/mnt/jffs2/openwrt/config` 持久存储（jffs2，重启保留；由 `/etc/openwrt.rc` 播种），否则回落只读 `/etc/config` |
-| `/usr/sbin/ubusd`、`/usr/bin/ubus`、`/usr/bin/uci-bin`、`/usr/bin/jshn` | OpenWrt 系统总线与配置工具，静态 MIPS32R2 大端 musl（zig cc 构建，逐二进制 ELF 校验） |
+| 内核/驱动/厂商守护进程 | 原样保留（U7 2.6.29.4 内核、iNIC/bcmlan/veosm、NP/WP 双核契约） |
+| **简体中文 LuCI（主 Web，:80）** | 由 GitHub Actions 构建的 OpenWrt 25.12 LuCI 栈（uhttpd + rpcd + ucode + luci + luci-i18n-base-zh-cn） |
+| **uBootKit 维护站（/ubootkit/）** | 移植自 `sdzbzyh/uboot-qsdk12.5-build` 的 Argon 风格维护界面（系统信息/环境变量/MAC/网络/备份/固件/启动管理/日志/Web 终端），后端为 Linux 侧 CGI |
+| **厂商 Web（:8080）** | 原厂 lighttpd 界面零改动，仅由 `/bin/lighttpd` 包装器改注入端口（`msg_center` 启动命令不动） |
+| OpenWrt 服务层 | `ubusd`/`rpcd`/`uhttpd` + `/etc/openwrt.rc`（busybox init 环境，非 procd） |
 
-`/etc/inittab` 的完整新内容（构建器以精确匹配守护此修改）：
+## 二、镜像契约（编程器写入文件）
 
-```
-::sysinit:/setup_np.msh
-::sysinit:/etc/openwrt.rc
-ttyS0::respawn:-/bin/ash
-```
+`artifacts/openwrt-u7/U7-openwrt.bin`：**16 MiB 全片镜像**，布局与 U7.bin 一致：
 
-注意：`ttyS0` 行会启动**无认证的 root 串口 shell**（与 serial-shell 候选相同、
-已被用户实机验证进入 `NP #`）。仅限受控实验环境使用。
+| 偏移 | 内容 | 说明 |
+|---|---|---|
+| `0x00000000 – bytes_used` | 新 SquashFS（4:0，LZMA1，块 131072，无碎片） | 含厂商全部文件 + OpenWrt 层 + Web 层 + LuCI 切片 |
+| `bytes_used – 0x00C00000` | 0xFF 空白 | 已验证 U7.bin 同区段全 0xFF（安全余量区） |
+| `0x00C00000 – 0x01000000` | **逐字节保留 U7.bin** | uboot/jffs2/env/dsd/cs/fs1 等分区（含设备唯一配置） |
 
-## 构建
+运行时升级另有 **`U7-openwrt-rootfs.bin`**（纯 SquashFS，供 uBootKit「固件」页上传
+写入 `fs0` 分区；**整片文件请勿上传到运行时升级**，CGI 会拒绝大于 12 MiB 的镜像）。
 
-一键（拉源码 → 主机工具 → 交叉组件 → 组装镜像 → 测试）：
+合成器 `build/assemble_image.py` 硬校验：SquashFS 参数、逐文件内容/元数据、
+ELF（MIPS32R2 o32 静态）、`/etc/inittab` 精确补丁、`/bin/lighttpd` 包装替换、
+`0x00C00000` 之后逐字节不变、镜像哈希入清单（`image-manifest.txt`）。
 
-```sh
-pip install --user --break-system-packages ziglang cmake ninja   # zig + cmake
-openwrt-port/build/run_all.sh                                    # 默认构建树 ~/wixfbr-build
-sudo python3 -m unittest discover -s openwrt-port/tests -v       # 或由 run_all 自动执行
-```
+## 三、Web 入口
 
-分步脚本（均以 `WIXFBR_BUILD_DIR`（默认 `~/wixfbr-build`）为构建树，全部在仓库外）：
+| 入口 | 地址 | 说明 |
+|---|---|---|
+| LuCI（主） | `http://192.168.15.1/` | 简体中文（`系统→系统→语言`可切换），菜单含：设备信息、uBootKit 维护站、厂商 Web |
+| uBootKit 维护站 | `http://192.168.15.1/ubootkit/` | 保持原 Argon 风格（深色/浅色、侧边导航、卡片、移动端适配），功能入口与原版一致 |
+| 厂商 Web | `http://192.168.15.1:8080/` | 原厂界面（lighttpd），零改动 |
 
-| 脚本 | 作用 |
-|---|---|
-| `build/fetch_sources.sh` | 从 codeload.github.com 拉取固定版本源码并校验 SHA-256（squashfs-tools 4.7.5、xz 5.4.1、json-c、libubox、ubus、uci） |
-| `build/build_host_tools.sh` | 构建 host 端 xz/liblzma 与 **squashfs-tools 4.7.5（`LZMA_XZ_SUPPORT=1`，旧版 LZMA = SquashFS 压缩 id 2，厂商内核可挂载）**，并安装 `pkg-config` shim |
-| `build/build_components.sh` | zig cc 交叉构建 json-c → libubox → ubus → uci（静态 musl，`-mcpu=mips32r2+soft_float`，链接期 strip），并做 ELF32 大端 MIPS o32 r2 校验 |
-| `build/assemble_image.py` | **根运行**：合并 U7 rootfs 归档 + 覆盖层 + 二进制 → 守护式 inittab 补丁 → 重建 SquashFS（4:0/LZMA/128KiB/无 fragment）→ 校验逐文件一致性 → 拼装 16 MiB 镜像 → 写 manifest |
-| `build/run_all.sh` | 以上全部 + 单元测试 |
+uBootKit 的写入类功能受 **uci 安全开关**（默认全关，LuCI「设备信息」页可切换）：
 
-构建产物是**可复现**的：相同输入两次构建的镜像 SHA-256 完全一致（已验证）。
-网络仅需 `github.com` / `codeload.github.com`（本沙箱即如此约束下完成）。
+| 开关 | 作用 | 默认 |
+|---|---|---|
+| `ubootkit.main.write` | 固件刷写/备份恢复/网络修改/终端上传（plan→token→apply→读回校验） | 0 |
+| `ubootkit.main.env_write` | U-Boot 环境变量编辑/启动槽切换 | 0 |
+| `ubootkit.main.webterm_shell` | Web 终端放开完整 shell（默认仅白名单命令） | 0 |
 
-## 测试
+锁定项（入口保留并说明原因）：Bootloader 更新（BCS5350 U-Boot 无重建产物/无救砖链）、
+MAC 写入（安全契约禁止 setmac）、全环境复位（无出厂环境快照）、MIBIB/重分区（平台不适用）。
 
-```sh
-python3 -m unittest discover -s openwrt-port/tests -v
-```
-
-16 项纯 Python 离线测试（无需 root）：SquashFS 超级块字段、`bytes_used` 边界、
-`0x00c00000` 保留尾与 `U7.bin` 逐字节一致、manifest 哈希/边界/inittab 哈希/二进制
-ABI 记录一致性、覆盖层必备文件、**覆盖层脚本禁写 Flash 回归守护**、shebang 检查。
-构建器自身还执行更严格的内容级校验（重建树 = U7 归档 + 覆盖层 + 二进制，
-厂商文件仅 `/etc/inittab` 变化；新增文件元数据确定性；二进制无 PT_INTERP 等）。
-
-## OpenWrt 源码树覆盖层（`target/`）
-
-`target/wixfbr131/` 为 OpenWrt **v25.12.6** 树的自定义 target（board `wixfbr131`），
-保留目标名给未来的 BCS5350 内核移植；`target/README.md` 说明如何放入树内并用
-`mksquashfs4`（OpenWrt 自带、已启用 `LZMA_XZ_SUPPORT=1`）产出同一工厂镜像。
-**注意：树内完整构建尚未在本沙箱执行**（沙箱无法构建 OpenWrt 工具链），
-该路径是按 v25.12.6 约定编写、待实机环境验证的工程接口；离线路径
-（`build/`）是产出 `artifacts/` 的已验证真源。Stage 1 镜像不使用
-OpenWrt 树构建的内核——`KERNEL_PATCHVER` 只是占位，**切勿刷写**。
-
-## 安全边界（务必阅读）
-
-- 本仓库不连接编程器、不写设备。`artifacts/openwrt-u7/U7-openwrt-stage1.bin`
-  是**候选镜像**：在确认物理 Flash 映射、完整备份与恢复路径之前不要写入设备
-  （详见 [`../analysis/serial-access-plan.md`](../analysis/serial-access-plan.md) 与
-  [`docs/port-status.md`](docs/port-status.md)）。
-- 与 serial-shell 候选相同：镜像自带无认证 root 串口 shell；只在物理受控环境使用。
-- 启动/调试期间**不要**运行：`fw_setenv`、`adjust_power`、`wifi_eeprom`、
-  `setmac`、`wifi_default.sh`、`SaveExtE2P`、`fwupgrade` 及任何未经审查的
-  `/dev/mtd*` 写路径（`../analysis/` 各文档记录了依据）。
-- OpenWrt 层的唯一持久化写入是 **`/mnt/jffs2/openwrt/` 下的 uci 配置存储**
-  （不触碰厂商 `conf/`、校准、环境变量区；删除该目录即回到无持久化状态）。
-- U9（备用固件）不在本阶段范围内；U7 是主用且当前运行固件（用户确认）。
-- 逻辑 MTD 表（12 MiB `fs0` 预算等）来自用户提供的 U7 运行时证据；编程器文件
-  与物理芯片的映射仍未独立核验，不要把 16 MiB 文件直接整片回写。
-
-## 目录结构
+## 四、目录结构
 
 ```
 openwrt-port/
-├── README.md              ← 本文
-├── build/                 ← 可复现构建流水线（fetch / host tools / 交叉组件 / 组装）
-├── overlay/               ← 合入根文件系统的 OpenWrt 层文件
-├── target/                ← OpenWrt 源码树覆盖层（v25.12.6 约定）
-├── docs/port-status.md    ← 阶段矩阵、阻塞项、后续路线
-└── tests/                 ← 离线单元测试
+├── README.md               本文
+├── docs/                   设计与状态文档（中文）
+├── vendor/                 上游 uBootKit 资产（只读引用，附来源说明 PROVENANCE.md）
+├── recon/                  uBootKit 九分支文件清单存档（gzip）
+├── web/                    Web 层源
+│   ├── ubootkit/api/       CGI 端点（busybox sh，33 个）+ lib/common.sh
+│   ├── ubkform.c/ubkmtd.c  设备端助手（multipart 解析 / MTD 擦写读回）
+│   ├── build_ubootkit_site.py  站点构建（URL 适配，上游 UI 不改）
+│   ├── luci/files/         LuCI 菜单/视图/中文默认/ubootkit 配置
+│   └── services/           openwrt.rc、init.d 脚本、lighttpd 包装器
+├── overlay/                根文件系统叠加层（含 /etc/openwrt.rc v2、uci 包装器）
+├── prebuilt/               自研静态组件二进制（zig MIPS32R2 BE，入仓保证 CI 一致）
+├── build/                  构建脚本（fetch_sources/build_host_tools/build_components/
+│                           build_luci_slice/assemble_image）
+├── target/linux/wixfbr131/ OpenWrt 目标定义（工具链参考）
+├── ci-out/                 CI 产物（rootfs-slice.tar.gz、构建日志）——CI 自动提交
+└── tests/                  离线测试（26 项，纯 Python）
 ```
 
-相关分析文档：[`../analysis/openwrt-u7-porting.md`](../analysis/openwrt-u7-porting.md)
-（移植策略与证据边界）、[`../analysis/u7-os-options.md`](../analysis/u7-os-options.md)
-（构建系统比较；用户已指定 OpenWrt）、[`../analysis/README.md`](../analysis/README.md)
-（全部静态分析索引）。
+## 五、构建
+
+### 5.1 GitHub Actions（主路径）
+
+推送即触发（`.github/workflows/openwrt-luci-build.yml`）：
+
+1. 拉取固定源码构建 xz 5.4.1 + squashfs-tools 4.7.5（与本地逐字节一致配方）；
+2. zig 静态构建 ubkform/ubkmtd（prebuilt 的 jshn/ubus/uci/ubusd 直接入库复用）；
+3. 下载 OpenWrt 发布版 ImageBuilder（mips_24kc BE，与设备 MIPS32R2 O32 兼容），
+   构建含 `luci + luci-i18n-base-zh-cn` 的 rootfs；
+4. `build_luci_slice.py` 提取 LuCI 栈切片 → `openwrt-port/ci-out/rootfs-slice.tar.gz`；
+5. `assemble_image.py --web-slice …` 合成 `U7-openwrt.bin` + `U7-openwrt-rootfs.bin`；
+6. 跑 26 项离线测试，**全部产物 git commit 回仓库**（`[skip ci]` 防回环）+ Actions artifact 双备份。
+
+### 5.2 本地（无 LuCI 切片的中间镜像）
+
+```sh
+# 依赖：python3、gcc/make/cmake、（推荐）已构建的 host 工具
+sh openwrt-port/build/fetch_sources.sh   /home/user/build
+sh openwrt-port/build/build_host_tools.sh /home/user/build
+sh openwrt-port/build/build_components.sh /home/user/build   # zig 构建 jshn/ubus/uci/ubusd
+sudo env WIXFBR_BUILD_DIR=/home/user/build python3 openwrt-port/build/assemble_image.py
+python3 -m unittest discover -s openwrt-port/tests
+```
+
+不带 `--web-slice` 时镜像含 Web 层但无 LuCI 静态资源（uBootKit 站与 CGI 可用，
+LuCI 菜单/视图就位但 luci-base 前端需 CI 切片）。
+
+## 六、启动契约（不得破坏）
+
+`inittab`：`::sysinit:/setup_np.msh` → `::sysinit:/etc/openwrt.rc` → `ttyS0::respawn:-/bin/ash`。
+
+1. `/setup_np.msh`（厂商）：挂 jffs2、加载全部驱动（含 mid==WIXFBR-131 时跳过
+   si3217x）、cert_gen、msg_center（其内部 `killall lighttpd; lighttpd -f
+   /mnt/jffs2/conf/app/lighttpd.conf &` 被包装器改写到 :8080）、`check_WP_NFS` 保持原样；
+2. `/etc/openwrt.rc`（本项目）：目录/日志 → uci 持久存储种子（`/mnt/jffs2/openwrt/config`）
+   → uci-defaults（含 LuCI 简体中文）→ 网络持久配置 → ubusd/rpcd/uhttpd → webwatch 守护。
+
+持久写入仅限 `/mnt/jffs2/openwrt/`（uci 存储，`/usr/bin/uci` 包装器路由）；
+`/etc` 只读；安全禁区（`adjust_power`、`wifi_eeprom save`、`setmac`、`wifi_default.sh`、
+`SaveExtE2P`、`fwupgrade`、`fw_setenv/saveenv` 自动化、任何 MTD/U-Boot 自动写入）依旧有效，
+离线测试对其做注释感知的回归检查。
+
+## 七、验证状态
+
+- 离线：26 项测试全过（镜像结构/清单一致/叠加层安全/Web 层源级回归/站点 URL 适配）。
+- CI：见 Actions 运行记录（openwrt-luci-build）；产物随每次运行回仓。
+- **实机验证未进行**（用户自行刷写并验收）：LuCI 登录、三 Web 入口、厂商功能
+  （WiMAX/WiFi/LED/WPS/telnetd/udhcpd）、uBootKit 各页、固件升级闭环。

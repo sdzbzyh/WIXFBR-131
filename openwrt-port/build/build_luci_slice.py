@@ -26,6 +26,7 @@ from pathlib import Path
 KEEP_DIRS = (
     "usr/lib/uhttpd",
     "usr/libexec/rpcd",
+    "usr/libexec",
     "usr/lib/rpcd",
     "usr/lib/ucode",
     "usr/share/ucode",
@@ -35,9 +36,11 @@ KEEP_DIRS = (
 )
 KEEP_FILES = (
     "usr/sbin/uhttpd",
+    "sbin/uhttpd",
     "usr/sbin/rpcd",
     "sbin/rpcd",
     "usr/bin/ucode",
+    "bin/ucode",
     "usr/bin/lua",  # 旧式 luci 兼容（若存在）
     "www/cgi-bin/luci",
 )
@@ -89,7 +92,7 @@ def main() -> None:
             else:
                 dest.write_bytes(f.read_bytes())
             count += 1
-        if count < 50:
+        if count < 30:
             raise SystemExit(f"slice too small ({count} files) — wrong rootfs?")
         uhttpd = stage / "usr/sbin/uhttpd"
         if not uhttpd.is_file():

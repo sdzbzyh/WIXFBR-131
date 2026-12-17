@@ -1,3 +1,15 @@
+# U7 OpenWrt 镜像交付物（简体中文说明）
+
+- `U7-openwrt.bin` — **16 MiB 编程器全片镜像**（0x00C00000 起与 U7.bin 逐字节一致，
+  SquashFS 覆盖 0x0–~0x8C0000，余量区全 0xFF）。仅用户自行编程器刷写。
+- `U7-openwrt-rootfs.bin` — 运行时 Web 升级用纯 SquashFS（≤12 MiB，uBootKit「固件」页上传）。
+- `image-manifest.txt` — 清单：文件长度/长度校验、SquashFS 参数、新旧根文件系统校验、
+  inittab 校验、保留区校验、构建标记、内核/uBoot 位置与摘要。
+- `U7-openwrt-stage1.bin` — 阶段一历史构建产物（已被上方新镜像取代，留档比对）。
+
+镜像契约、Web 入口与安全开关见 [`openwrt-port/README.md`](../../openwrt-port/README.md)。
+
+---
 # U7 OpenWrt stage-1 hybrid candidate image (offline build only)
 
 `U7-openwrt-stage1.bin` is a 16 MiB candidate built from the programmer-read

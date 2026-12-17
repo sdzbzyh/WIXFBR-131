@@ -139,12 +139,32 @@ jobs:
         run: |
           set -e
           ROOTFS_TGZ=$(find "$HOME/ib/bin" -name "*rootfs.tar.gz" | head -1)
-          [ -n "$ROOTFS_TGZ" ] || { echo "no rootfs tarball"; exit 1; }
+          {
+            echo "== rootfs tarball =="
+            echo "$ROOTFS_TGZ"
+            find "$HOME/ib/bin" -type f | sed 's/^/binfile: /' | head -30
+          } > openwrt-port/ci-out/slice-report.txt 2>/dev/null || true
+          mkdir -p openwrt-port/ci-out
+          [ -n "$ROOTFS_TGZ" ] || { echo "no rootfs tarball" >> openwrt-port/ci-out/slice-report.txt; exit 1; }
           mkdir -p "$HOME/ib/rootfs"
           tar -xzf "$ROOTFS_TGZ" -C "$HOME/ib/rootfs"
-          mkdir -p openwrt-port/ci-out
+          {
+            echo "== rootfs top level =="
+            ls "$HOME/ib/rootfs" | sed 's/^/top: /'
+            echo "== www/cgi-bin =="
+            ls -la "$HOME/ib/rootfs/www/cgi-bin" 2>/dev/null | sed 's/^/cgi: /' || echo "cgi: MISSING"
+            echo "== usr/sbin (uhttpd/rpcd) =="
+            ls "$HOME/ib/rootfs/usr/sbin" "$HOME/ib/rootfs/sbin" 2>/dev/null | sed 's/^/sbin: /' | grep -iE 'uhttpd|rpcd|ubus|^sbin' || true
+            echo "== lmo count =="
+            find "$HOME/ib/rootfs" -name '*.lmo' | wc -l
+          } >> openwrt-port/ci-out/slice-report.txt 2>&1 || true
           python3 openwrt-port/build/build_luci_slice.py \
-            --rootfs "$HOME/ib/rootfs" --out openwrt-port/ci-out/rootfs-slice.tar.gz
+            --rootfs "$HOME/ib/rootfs" --out openwrt-port/ci-out/rootfs-slice.tar.gz \
+            >> openwrt-port/ci-out/slice-report.txt 2>&1 || {
+              echo "SLICE FAILED — see report above" >> openwrt-port/ci-out/slice-report.txt
+              cat openwrt-port/ci-out/slice-report.txt
+              exit 1
+            }
           tar -tzf openwrt-port/ci-out/rootfs-slice.tar.gz | head -20
 
       - name: Assemble programmer image
@@ -189,6 +209,7 @@ jobs:
           } > openwrt-port/ci-out/ci-build-log.txt
 
       - name: Commit outputs back to the repository
+        if: always()
         run: |
           set -e
           git config user.name "github-actions[bot]"
