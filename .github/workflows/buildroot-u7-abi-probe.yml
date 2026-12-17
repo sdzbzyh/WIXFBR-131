@@ -93,6 +93,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          trap 'status=$?; printf "exit=%s line=%s command=%s\\n" "$status" "$LINENO" "$BASH_COMMAND" > "$PROBE_OUT/logs/compile-failure.txt"; exit "$status"' ERR
           mkdir -p "$PROBE_OUT/elf"
           target_cc="$(find "$BUILDROOT_OUT/host/bin" -maxdepth 1 \
             \( -type f -o -type l \) -name '*-gcc' -print | sort | head -n 1)"
@@ -109,7 +110,9 @@ jobs:
             -o "$PROBE_OUT/elf/u7-abi-probe"
           readelf -h -A "$PROBE_OUT/elf/u7-abi-probe" \
             > "$PROBE_OUT/logs/readelf-header-attributes.txt"
-          objdump -d "$PROBE_OUT/elf/u7-abi-probe" \
+          target_objdump="${target_cc%-gcc}-objdump"
+          test -x "$target_objdump"
+          "$target_objdump" -d "$PROBE_OUT/elf/u7-abi-probe" \
             > "$PROBE_OUT/logs/objdump-disassembly.txt"
           cp "$GITHUB_WORKSPACE/analysis/buildroot-u7-abi-probe.c" \
             "$PROBE_OUT/elf/"
@@ -130,14 +133,16 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          details=""
+          details="$(cat "$PROBE_OUT/logs/compile-failure.txt" 2>/dev/null || true)"
           if [ -f "$PROBE_OUT/logs/readelf-header-attributes.txt" ]; then
-            details="$(grep -Ei 'Class:|Data:|Type:|Machine:|Flags:|ISA:|FP ABI|MIPS ABI FP' \
+            attributes="$(grep -Ei 'Class:|Data:|Type:|Machine:|Flags:|ISA:|FP ABI|MIPS ABI FP' \
               "$PROBE_OUT/logs/readelf-header-attributes.txt" || true)"
+            details="${details}${details:+ | }${attributes}"
           elif [ -f "$PROBE_OUT/logs/compiler-target.txt" ]; then
-            details="$(tail -n 20 "$PROBE_OUT/logs/compiler-target.txt")"
+            details="${details}${details:+ | }$(tail -n 20 "$PROBE_OUT/logs/compiler-target.txt")"
           else
-            details="$(find "$BUILDROOT_OUT/host/bin" -maxdepth 1 -type f -o -type l 2>&1 | head -n 40)"
+            details="${details}${details:+ | }$(find "$BUILDROOT_OUT/host/bin" -maxdepth 1 \
+              \( -type f -o -type l \) 2>&1 | head -n 40)"
           fi
           printf '%s\n' "$details"
           details="${details//'%'/'%25'}"
