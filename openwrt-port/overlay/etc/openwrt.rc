@@ -39,7 +39,7 @@ fi
 for s in /etc/uci-defaults/*; do
 	[ -f "$s" ] || continue
 	if sh "$s" >>/tmp/openwrt/uci-defaults.log 2>&1; then
-		rm -f "$s"
+		rm -f "$s" 2>/dev/null   # /etc 为只读 squashfs，删除失败属预期（脚本幂等，可重复执行）
 		echo "[$(date '+%F %T' 2>/dev/null)] uci-defaults ok: $s" >&3
 	else
 		echo "[$(date '+%F %T' 2>/dev/null)] uci-defaults FAIL: $s" >&3
@@ -103,8 +103,15 @@ for r in /usr/sbin/rpcd /sbin/rpcd; do
 	if [ -x "$r" ]; then rpcd_bin="$r"; break; fi
 done
 if [ -n "$rpcd_bin" ]; then
-	"$rpcd_bin" -s /var/run/ubus/ubus.sock >/tmp/openwrt/rpcd.log 2>&1 &
-	echo "[$(date '+%F %T' 2>/dev/null)] rpcd started pid=$! ($rpcd_bin)" >&3
+	# 等 ubus 总线就绪（避免 rpcd 抢跑连不上）
+	i=0
+	while [ ! -S /var/run/ubus/ubus.sock ] && [ $i -lt 10 ]; do
+		sleep 1; i=$((i+1))
+	done
+	# 退出码留痕，便于诊断（2026-12-17：rpcd 启动即退，原因待定）
+	( "$rpcd_bin" -s /var/run/ubus/ubus.sock >>/tmp/openwrt/rpcd.log 2>&1
+	  echo "[$(date '+%F %T' 2>/dev/null)] rpcd EXITED rc=$?" >>/tmp/openwrt/rpcd.log ) &
+	echo "[$(date '+%F %T' 2>/dev/null)] rpcd started ($rpcd_bin, plugins: $(ls /usr/lib/rpcd 2>/dev/null | tr '\n' ' '))" >&3
 else
 	say "FAIL rpcd missing"
 fi
@@ -119,9 +126,12 @@ for u in /usr/sbin/uhttpd /sbin/uhttpd; do
 	if [ -x "$u" ]; then uhttpd_bin="$u"; break; fi
 done
 if [ -n "$uhttpd_bin" ]; then
+	# 注意：-p 监听参数必须显式给出（uhttpd 无默认监听；缺 -p 会
+	# 报 "No sockets bound" 后退出 —— 2026-12-17 实机故障根因之一）
 	"$uhttpd_bin" -f -h /www -x /cgi-bin $UH_UBUS \
 		-I index.html -I index.htm \
 		-t 60 -T 30 -n 4 -N 16 -r "WIXFBR-131" \
+		-p 0.0.0.0:80 \
 		>/tmp/openwrt/uhttpd.log 2>&1 &
 	echo "[$(date '+%F %T' 2>/dev/null)] uhttpd started pid=$! ($uhttpd_bin)" >&3
 else
@@ -139,15 +149,19 @@ say "web up (uhttpd:80 lighttpd:8080)"
 	if [ -n "$uhttpd_bin" ] && ! killall -0 uhttpd 2>/dev/null; then
 		echo "[$(date '+%F %T' 2>/dev/null)] webwatch: uhttpd gone, restart" >>/tmp/openwrt/openwrt.log
 		"$uhttpd_bin" -f -h /www -x /cgi-bin $UH_UBUS -I index.html -I index.htm \
-			-t 60 -T 30 -n 4 -N 16 -r "WIXFBR-131" >>/tmp/openwrt/uhttpd.log 2>&1 &
+			-t 60 -T 30 -n 4 -N 16 -r "WIXFBR-131" -p 0.0.0.0:80 \
+			>>/tmp/openwrt/uhttpd.log 2>&1 &
 	fi
 	if [ -n "$rpcd_bin" ] && ! killall -0 rpcd 2>/dev/null; then
 		echo "[$(date '+%F %T' 2>/dev/null)] webwatch: rpcd gone, restart" >>/tmp/openwrt/openwrt.log
-		"$rpcd_bin" -s /var/run/ubus/ubus.sock >>/tmp/openwrt/rpcd.log 2>&1 &
+		( "$rpcd_bin" -s /var/run/ubus/ubus.sock >>/tmp/openwrt/rpcd.log 2>&1
+		  echo "[$(date '+%F %T' 2>/dev/null)] rpcd EXITED rc=$?" >>/tmp/openwrt/rpcd.log ) &
 	fi
 	if [ -x /usr/sbin/ubusd ] && ! killall -0 ubusd 2>/dev/null; then
 		/usr/sbin/ubusd -s /var/run/ubus/ubus.sock >>/tmp/openwrt/ubusd.log 2>&1 &
 	fi
+	# 诊断快照：监听端口清单（判断 80/8080 谁在听）
+	netstat -ltn 2>/dev/null > /tmp/openwrt/netstat.txt
 	# 闸门实时生效
 	TELNET_ON=$(telnet_enabled)
 	# 防火墙放行重放（cms 整表重载后恢复）

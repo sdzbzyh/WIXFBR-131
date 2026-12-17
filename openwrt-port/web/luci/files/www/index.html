@@ -2,13 +2,42 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="refresh" content="0; url=/cgi-bin/luci">
-<title>WIXFBR-131 · OpenWrt</title>
+<title>WIXFBR-131 · 管理入口</title>
+<script>
+// 端口感知入口（2026-12-17）：
+//   80   （uhttpd）→ LuCI + uBootKit 的正规入口，直接进 LuCI；
+//   8080 （厂商 lighttpd）→ 厂商 Web 同源；此端口下 CGI 不执行，
+//   LuCI/uBootKit 请走 80 端口，避免浏览器把 CGI 当文件下载。
+(function () {
+  var host = location.hostname || "192.168.15.1";
+  var base80 = "http://" + host + "/";
+  if (location.port !== "8080") {
+    location.replace(base80 + "cgi-bin/luci");
+    return;
+  }
+  document.addEventListener("DOMContentLoaded", function () {
+    var box = document.getElementById("menu");
+    box.innerHTML =
+      '<ul>' +
+      '<li><a href="index.asp">厂商 Web（原厂管理界面）</a></li>' +
+      '<li><a href="' + base80 + 'cgi-bin/luci">OpenWrt（LuCI）管理界面</a>（80 端口）</li>' +
+      '<li><a href="' + base80 + 'ubootkit/">uBootKit 维护站</a>（80 端口）</li>' +
+      '</ul>';
+  });
+})();
+</script>
 </head>
 <body>
+<h1>WIXFBR-131</h1>
+<div id="menu">
 <p>正在进入 OpenWrt（LuCI）管理界面… 若未自动跳转，请点击
 <a href="/cgi-bin/luci">/cgi-bin/luci</a>。</p>
 <p>维护站：<a href="/ubootkit/">uBootKit 维护站</a> ·
-厂商 Web：<a href="http://192.168.15.1:8080/">http://192.168.15.1:8080/</a></p>
+厂商 Web：<a href="http://192.168.15.1:8080/index.asp">http://192.168.15.1:8080/index.asp</a></p>
+</div>
+<noscript>
+<p>（未启用 JavaScript）80 端口：<a href="/cgi-bin/luci">LuCI</a> ·
+<a href="/ubootkit/">uBootKit</a>；8080 端口：<a href="index.asp">厂商 Web</a></p>
+</noscript>
 </body>
 </html>

@@ -51,6 +51,11 @@ MOVE_COLLIDE = {
     "lib/libgcc_s.so.1": "usr/lib/owrt-libs/libgcc_s.so.1",
     "usr/lib/libgcc_s.so.1": "usr/lib/owrt-libs/libgcc_s.so.1",
     "lib/libgcc_s.so.1.0": "usr/lib/owrt-libs/libgcc_s.so.1",
+    # 2026-12-17：rpcd 插件策展——iwinfo（会探测本机不存在的 nl80211）与 rrdns
+    # 先行隔离到 rpcd-optional/（rpcd 只加载 /usr/lib/rpcd/）。LuCI 最小集
+    # file/ucode/luci 保留；rpcd 稳定后可逐一放回。
+    "usr/lib/rpcd/iwinfo.so": "usr/lib/rpcd-optional/iwinfo.so",
+    "usr/lib/rpcd/rrdns.so": "usr/lib/rpcd-optional/rrdns.so",
 }
 BANNED_PREFIX = ("etc/", "bin/lighttpd", "www/index.html", "www/cgi-bin/ubk", "www/ubootkit")
 

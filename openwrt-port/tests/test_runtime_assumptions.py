@@ -251,6 +251,16 @@ class WebLayerPermissions(unittest.TestCase):
             shutil.rmtree(tmp, ignore_errors=True)
 
 
+class UhttpdStartup(unittest.TestCase):
+    """uhttpd 监听参数回归防护（2026-12-17：缺 -p 报 No sockets bound 后退出）。"""
+
+    def test_uhttpd_listen_arg_present(self):
+        text = OPENWRT_RC.read_text(encoding="utf-8")
+        self.assertIn("$uhttpd_bin", text, "openwrt.rc 应启动 uhttpd")
+        self.assertGreaterEqual(text.count("-p 0.0.0.0:80"), 2,
+                                "uhttpd 初启与 webwatch 重启都必须带 -p 监听参数")
+
+
 class WrapperHardening(unittest.TestCase):
     def test_wrapper_verifies_port_rewrite(self):
         text = WRAPPER.read_text(encoding="utf-8")
