@@ -2,7 +2,7 @@
 IB_URL=https://downloads.openwrt.org/releases/25.12.6/targets/ath79/generic/openwrt-imagebuilder-25.12.6-ath79-generic.Linux-x86_64.tar.zst
 == build log tail ==
 Creating 4.0 filesystem on /home/runner/ib/build_dir/target-mips_24kc_musl/linux-ath79_generic/root.squashfs, block size 262144.
-[|                                                               ]   0/847   0%[===============================================================\] 891/891 100%
+[|                                                               ]   0/847   0%[===============================================================-] 891/891 100%
 
 Exportable Squashfs 4.0 filesystem, xz compressed, data block size 262144
 	compressed data, compressed metadata, compressed fragments,
@@ -31,18 +31,18 @@ Number of gids 1
 	unknown (0)
 5372+1 records in
 5372+1 records out
-2750570 bytes (2.8 MB, 2.6 MiB) copied, 0.00438228 s, 688 MB/s
+2750570 bytes (2.8 MB, 2.6 MiB) copied, 0.00929637 s, 306 MB/s
 41+1 records in
 42+0 records out
-2752512 bytes (2.8 MB, 2.6 MiB) copied, 0.00113682 s, 2.8 GB/s
+2752512 bytes (2.8 MB, 2.6 MiB) copied, 0.000922941 s, 2.8 GB/s
 8418+1 records in
 8418+1 records out
-4310452 bytes (4.3 MB, 4.1 MiB) copied, 0.00673585 s, 718 MB/s
+4310452 bytes (4.3 MB, 4.1 MiB) copied, 0.0148817 s, 308 MB/s
 padding image to 006c0000
 
 Calculating checksums...
 == slice inventory ==
-297
+301
 == image manifest ==
 # OpenWrt hybrid image build v2 (U7 base, WIXFBR-131)
 # OpenWrt userland + web layer (zh LuCI via uhttpd :80 with the uBootKit
