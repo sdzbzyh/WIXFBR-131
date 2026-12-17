@@ -134,8 +134,10 @@ def common_spans(a: bytes, b: bytes, minimum: int = 4096) -> list[dict]:
             if pos - start >= minimum:
                 spans.append({"start": start, "end_exclusive": pos, "length": pos - start})
             start = None
-    if start is not None and len(a) - start >= minimum:
-        spans.append({"start": start, "end_exclusive": len(a), "length": len(a) - start})
+    common_length = min(len(a), len(b))
+    if start is not None and common_length - start >= minimum:
+        spans.append({"start": start, "end_exclusive": common_length,
+                      "length": common_length - start})
     return spans
 
 

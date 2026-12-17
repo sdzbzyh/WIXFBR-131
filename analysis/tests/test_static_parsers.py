@@ -1,0 +1,71 @@
+#!/usr/bin/env python3
+"""Small offline regression tests for firmware container parsing helpers."""
+from __future__ import annotations
+
+import sys
+import unittest
+from pathlib import Path
+
+ANALYSIS_DIR = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ANALYSIS_DIR))
+
+import extract_uimages  # noqa: E402
+import inspect_images  # noqa: E402
+
+
+class ImageInspectionTests(unittest.TestCase):
+    def test_entropy_empty_and_uniform_inputs(self) -> None:
+        self.assertEqual(inspect_images.entropy(b""), 0.0)
+        self.assertEqual(inspect_images.entropy(b"\x00" * 64), 0.0)
+        self.assertEqual(inspect_images.entropy(bytes(range(256))), 8.0)
+
+    def test_squashfs_probe_rejects_truncated_or_wrong_magic(self) -> None:
+        self.assertEqual(inspect_images.squashfs_fields(b"hsqs"), {"magic_matches_squashfs_le": True})
+        self.assertEqual(inspect_images.squashfs_fields(b"nope"), {"magic_matches_squashfs_le": False})
+
+    def test_squashfs_probe_decodes_packed_root_reference(self) -> None:
+        data = bytearray(96)
+        data[:4] = b"hsqs"
+        data[4:8] = (42).to_bytes(4, "little")
+        data[8:12] = (1_600_000_000).to_bytes(4, "little")
+        data[12:16] = (131_072).to_bytes(4, "little")
+        data[20:22] = (2).to_bytes(2, "little")
+        data[28:30] = (4).to_bytes(2, "little")
+        data[30:32] = (0).to_bytes(2, "little")
+        root_ref = (0x1234 << 16) | 0x5678
+        data[32:40] = root_ref.to_bytes(8, "little")
+        data[40:48] = (0x1000).to_bytes(8, "little")
+
+        fields = inspect_images.squashfs_fields(bytes(data))
+        self.assertEqual(fields["root_inode_reference_packed"], root_ref)
+        self.assertEqual(fields["root_inode_metadata_block_offset"], 0x1234)
+        self.assertEqual(fields["root_inode_offset_within_metadata_block"], 0x5678)
+        self.assertTrue(fields["root_inode_block_exceeds_bytes_used"])
+        self.assertFalse(fields["superblock_claimed_data_fits_file"])
+
+    def test_common_spans_are_capped_at_shorter_input(self) -> None:
+        spans = inspect_images.common_spans(b"prefix-" + b"A" * 10 + b"-extra", b"prefix-" + b"A" * 10, minimum=4)
+        self.assertEqual(spans, [{"start": 0, "end_exclusive": 17, "length": 17}])
+
+    def test_common_spans_report_trailing_and_empty_ranges(self) -> None:
+        self.assertEqual(inspect_images.common_spans(b"same", b"same", minimum=4),
+                         [{"start": 0, "end_exclusive": 4, "length": 4}])
+        self.assertEqual(inspect_images.common_spans(b"abcd", b"wxyz", minimum=1), [])
+        self.assertEqual(inspect_images.common_spans(b"", b"", minimum=1), [])
+
+
+class UImageInspectionTests(unittest.TestCase):
+    def test_magic_scanner_finds_adjacent_candidates(self) -> None:
+        marker = extract_uimages.MAGIC
+        data = b"x" + marker + marker + b"z"
+        self.assertEqual(list(extract_uimages.all_magic_offsets(data)), [1, 5])
+
+    def test_kernel_version_extracts_one_line_and_caps_length(self) -> None:
+        raw = b"prefix Linux version 2.6.29.4 (builder) #1\nrest"
+        self.assertEqual(extract_uimages.kernel_version(raw), "Linux version 2.6.29.4 (builder) #1")
+        self.assertIsNone(extract_uimages.kernel_version(b"no banner here"))
+        self.assertLessEqual(len(extract_uimages.kernel_version(b"Linux version " + b"x" * 500) or ""), 214)
+
+
+if __name__ == "__main__":
+    unittest.main()

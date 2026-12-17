@@ -89,6 +89,7 @@ tar -xzf analysis/rootfs/U9-rootfs.tar.gz -C /tmp/U9-rootfs
 在仓库根目录执行。前三个脚本只用 Python 标准库；后续分析依赖固定版本的 Python 包：
 
 ```sh
+python3 -m unittest discover -s analysis/tests -v
 python3 analysis/inspect_images.py
 python3 analysis/inspect_images.py --json
 python3 analysis/extract_uimages.py
