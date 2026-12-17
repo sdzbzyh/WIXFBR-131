@@ -1,46 +1,46 @@
 == imagebuilder ==
 IB_URL=https://downloads.openwrt.org/releases/25.12.6/targets/ath79/generic/openwrt-imagebuilder-25.12.6-ath79-generic.Linux-x86_64.tar.zst
 == build log tail ==
-Checking 'xargs'... ok.
-Checking 'patch'... ok.
-Checking 'diff'... ok.
-Checking 'cp'... ok.
-Checking 'seq'... ok.
-Checking 'awk'... ok.
-Checking 'grep'... updated.
-Checking 'egrep'... updated.
-Checking 'getopt'... ok.
-Checking 'realpath'... ok.
-Checking 'stat'... ok.
-Checking 'gzip'... updated.
-Checking 'unzip'... ok.
-Checking 'bzip2'... ok.
-Checking 'wget'... ok.
-Checking 'install'... ok.
-Checking 'perl'... ok.
-Checking 'python'... updated.
-Checking 'python3'... updated.
-Checking 'python3-distutils'... ok.
-Checking 'python3-stdlib'... ok.
-Checking 'file'... ok.
-Checking 'which'... ok.
-Checking 'ldconfig-stub'... ok.
-Building images for ath79 - 8devices Carambola2
-Packages: luci luci-theme-bootstrap luci-i18n-base-zh-cn uhttpd uhttpd-mod-ubus rpcd rpcd-mod-file rpcd-mod-ucode ucode-mod-fs ucode-mod-uci ucode-mod-ubus apk-mbedtls base-files ca-bundle dnsmasq dropbear firewall4 fstools kernel kmod-ath9k kmod-gpio-button-hotplug kmod-nft-offload kmod-usb-chipidea2 libc libgcc libustream-mbedtls logd mtd netifd nftables odhcp6c odhcpd-ipv6only ppp ppp-mod-pppoe procd-ujail swconfig uboot-envtools uci uclient-fetch urandom-seed urngd wpad-basic-mbedtls "base-files=1718~981c978eff" "libc=1.2.5-r5" "kernel=6.12.112~7f15b2e770f44b07009c08f8e8971baf-r1"
+Creating 4.0 filesystem on /home/runner/ib/build_dir/target-mips_24kc_musl/linux-ath79_generic/root.squashfs, block size 262144.
+[|                                                               ]   0/847   0%[===============================================================|] 891/891 100%
 
-WARNING: opening /home/runner/ib/packages/packages.adb: No such file or directory
-OK: 0 B in 0 packages
-Package list missing or not up-to-date, generating it.
+Exportable Squashfs 4.0 filesystem, xz compressed, data block size 262144
+	compressed data, compressed metadata, compressed fragments,
+	no xattrs, compressed ids
+	duplicates are removed
+Filesystem size 4209.43 Kbytes (4.11 Mbytes)
+	33.89% of uncompressed filesystem size (12421.97 Kbytes)
+Inode table size 8530 bytes (8.33 Kbytes)
+	21.65% of uncompressed inode table size (39408 bytes)
+Directory table size 11942 bytes (11.66 Kbytes)
+	48.97% of uncompressed directory table size (24386 bytes)
+Number of duplicate files found 13
+Number of inodes 1185
+Number of files 843
+Number of fragments 34
+Number of symbolic links 217
+Number of device nodes 1
+Number of fifo nodes 0
+Number of socket nodes 0
+Number of directories 124
+Number of hard-links 0
+Number of ids (unique uids + gids) 1
+Number of uids 1
+	unknown (0)
+Number of gids 1
+	unknown (0)
+5372+1 records in
+5372+1 records out
+2750570 bytes (2.8 MB, 2.6 MiB) copied, 0.0121498 s, 229 MB/s
+41+1 records in
+42+0 records out
+2752512 bytes (2.8 MB, 2.6 MiB) copied, 0.0016181 s, 2.8 GB/s
+8418+1 records in
+8418+1 records out
+4310452 bytes (4.3 MB, 4.1 MiB) copied, 0.0187209 s, 239 MB/s
+padding image to 006c0000
 
-Building package index...
-
-Installing packages...
-ERROR: unable to select packages:
-  openwrt:section (no such package):
-    required by: world[openwrt:section]
-make[2]: *** [Makefile:254: package_install] Error 1
-make[1]: *** [Makefile:183: _call_image] Error 2
-make: *** [Makefile:357: image] Error 2
+Calculating checksums...
 == slice inventory ==
 0
 == image manifest ==

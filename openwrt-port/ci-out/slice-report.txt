@@ -1,1 +1,36 @@
+== rootfs tarball ==
+
+== ib bin files ==
+/home/runner/ib/bin/targets/ath79/generic/openwrt-25.12.6-ath79-generic-8dev_carambola2-squashfs-sysupgrade.bin
+/home/runner/ib/bin/targets/ath79/generic/sha256sums
+/home/runner/ib/bin/targets/ath79/generic/openwrt-25.12.6-ath79-generic-8dev_carambola2.manifest
+/home/runner/ib/bin/targets/ath79/generic/profiles.json
+/home/runner/ib/bin/targets/ath79/generic/openwrt-25.12.6-ath79-generic-8dev_carambola2.bom.cdx.json
+== ib-build.log tail ==
+Number of files 843
+Number of fragments 34
+Number of symbolic links 217
+Number of device nodes 1
+Number of fifo nodes 0
+Number of socket nodes 0
+Number of directories 124
+Number of hard-links 0
+Number of ids (unique uids + gids) 1
+Number of uids 1
+	unknown (0)
+Number of gids 1
+	unknown (0)
+5372+1 records in
+5372+1 records out
+2750570 bytes (2.8 MB, 2.6 MiB) copied, 0.0121498 s, 229 MB/s
+41+1 records in
+42+0 records out
+2752512 bytes (2.8 MB, 2.6 MiB) copied, 0.0016181 s, 2.8 GB/s
+8418+1 records in
+8418+1 records out
+4310452 bytes (4.3 MB, 4.1 MiB) copied, 0.0187209 s, 239 MB/s
+padding image to 006c0000
+
+Calculating checksums...
+== ib-info.txt (packages) ==
 no rootfs tarball
