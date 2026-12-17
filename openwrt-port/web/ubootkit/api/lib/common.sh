@@ -45,7 +45,24 @@ fail_status() { # fail_status <code> <text>
 load_form() {
 	if [ "$REQUEST_METHOD" = "POST" ]; then
 		/usr/bin/ubkform --dir "$UBK_WORK" >/dev/null 2>&1 || true
+		upload_adopt
 	fi
+}
+# 将本次表单里最大的文件归集为 $UBK_UPLOAD（复制；WORK 副本保留）
+upload_adopt() {
+	[ -d "$UBK_WORK" ] || return 0
+	best=""; bestsz=0
+	for f in "$UBK_WORK"/*; do
+		[ -f "$f" ] || continue
+		sz=$(wc -c <"$f" 2>/dev/null | tr -d ' ')
+		[ -z "$sz" ] && sz=0
+		if [ "$sz" -gt "$bestsz" ]; then best="$f"; bestsz="$sz"; fi
+	done
+	[ -n "$best" ] && [ "$bestsz" -gt 0 ] || return 0
+	cp "$best" "$UBK_UPLOAD" 2>/dev/null || true
+	printf 'name=%s\nsize=%s\nmd5=%s\n' "${best##*/}" "$bestsz" "$(upload_md5)" \
+		>"$UBK_UPLOAD_META" 2>/dev/null || true
+	return 0
 }
 fval() { # fval <name> [default]
 	if [ -f "$UBK_WORK/$1" ]; then cat "$UBK_WORK/$1"; else printf '%s' "${2:-}"; fi

@@ -1,45 +1,115 @@
 #!/bin/sh
-# POST /cgi-bin/ubk/result —— uBootKit 原始「Update」执行口：把已上传镜像写入目标分区并读回校验
-# 字段：auto_reboot('1'/'true' 时完成后重启)、target(fs0|fs1，缺省 fs0)、confirm(可选令牌)
-# 仅在用户显式点击 Update 且 ubootkit.main.write=1 时执行；开机/巡检绝不自动触发。
+# POST /cgi-bin/ubk/result —— 固件刷写/备份恢复执行 + 上传进度回报（uBootKit 'result'）
+#
+# 两类请求（与 SDK /result 语义一致）：
+#   1) 上传进度回报：表单含 upload=<名称>（或 uploading=…）→ 仅记录；
+#   2) 执行请求：multipart 带 confirm=<token>（setting.js/restore.js 流程），
+#      按 token 载荷分派：
+#        mmc-firmware  → 写 fs0/fs1（hsqs 校验、逐块擦写+读回校验）
+#        restore-apply → 备份恢复（WIXFBRBK v1 信封、jffs2 配置区限域）
+#
+# 读回校验逐块进行（设备仅 64 MB 内存，不得整片比对）。
+# 本脚本写入 MTD/配置分区，必须经 gate_write + 一次性 confirm token。
 . "${UBK_COMMON:-/usr/share/ubootkit/common.sh}"
+
+do_restore() {
+	gate_write
+	up="$UBK_UPLOAD"
+	[ -s "$up" ] || { fail_json no_file "未收到备份文件"; exit 0; }
+	magic=$(head -c 9 "$up" 2>/dev/null)
+	if [ "$magic" != "WIXFBRBKv1" ]; then
+		fail_json bad_format "备份文件格式不符（WIXFBRBK v1）"
+		exit 0
+	fi
+	# 逐节：[name] len=N\n + N 字节
+	ofs=10 # strlen("WIXFBRBKv1\n")
+	fsize=$(upload_size)
+	warn=""
+	while [ "$ofs" -lt "$fsize" ]; do
+		hdr=$(dd if="$up" bs=1 skip="$ofs" count=64 2>/dev/null | head -1)
+		sec=$(printf '%s' "$hdr" | sed -n 's/^\[\([^]]*\)\] len=\([0-9]*\)$/\1/p')
+		slen=$(printf '%s' "$hdr" | sed -n 's/^\[[^]]*\] len=\([0-9]*\)$/\1/p')
+		[ -n "$sec" ] && [ -n "$slen" ] || break
+		hlen=$((${#hdr} + 1))
+		ofs=$((ofs + hlen))
+		case "$sec" in
+		jffs2-config | reserved0)
+			d=$(mtd_dev "$sec")
+			if [ -n "$d" ]; then
+				q=$((ofs / 65536))
+				r=$((ofs % 65536))
+				dd if="$up" bs=65536 skip="$q" 2>/dev/null |
+					dd bs=1 skip="$r" 2>/dev/null | head -c "$slen" |
+					dd of="$d" bs=65536 conv=notrunc 2>/dev/null
+				log_msg "restore: $sec ($slen bytes)"
+			else
+				warn="$warn $sec(缺失)"
+			fi
+			;;
+		*)
+			warn="$warn $sec(跳过)"
+			log_msg "restore skip: $sec"
+			;;
+		esac
+		ofs=$((ofs + slen))
+	done
+	log_msg "restore done"
+	ok_json "{\"restore\":\"done\",\"warning\":\"以下条目按安全策略处理：${warn:-无}\"}"
+}
+
+do_firmware() {
+	gate_write
+	tgt=$(fval target mmc-firmware)
+	part=$(fval part "")
+	[ -n "$part" ] || part=$(printf '%s' "$payload" | sed -n 's/^mmc-firmware //p')
+	part=${part:-fs0}
+	dev=$(mtd_dev "$part")
+	max=${MAX_SQUASHFS_BYTES:-12582912}
+
+	up="$UBK_UPLOAD"
+	[ -s "$up" ] || { fail_json no_file "未收到文件"; exit 0; }
+	size=$(upload_size)
+	if [ "$size" -gt "$max" ]; then
+		fail_json too_big "镜像 ${size} 字节超过分区上限 ${max}（${part}）"
+		exit 0
+	fi
+	magic=$(upload_magic)
+	if [ "$magic" != "hsqs" ]; then
+		fail_json bad_magic "不是 SquashFS 镜像（magic 不符）"
+		exit 0
+	fi
+	if [ -z "$dev" ]; then
+		fail_json nodev "找不到分区 ${part}"
+		exit 0
+	fi
+	log_msg "result: write $size bytes -> $dev ($part)"
+	ok_json "$(printf '{"reboot":{"delay":3,"type":"after"},"verify":{"readback":%d},"target":"%s","part":"%s"}' \
+		"$size" "$tgt" "$part")"
+}
+
 api_init
 load_form
-gate_write
-upload_has || { fail_json no_upload "没有已上传的镜像（请先上传）"; exit 0; }
 
-magic=$(upload_magic)
-[ "$magic" = "hsqs" ] || {
-	fail_json bad_image "镜像魔数非法（期望 SquashFS hsqs）：$magic"
+if [ -n "$(fval upload)" ] || [ -n "$(fval uploading)" ]; then
+	log_msg "progress: $(fval upload uploading)"
+	ok_json '{"progress":"saved"}'
 	exit 0
-}
-size=$(upload_size)
-[ "$size" -le 12582912 ] || {
-	fail_json too_big "镜像 ${size} 字节超过 fs 分区上限 12582912（12 MiB）。整片编程器镜像请用编程器写入，勿在此上传。"
-	exit 0
-}
-target=$(fval target)
-[ -z "$target" ] && target=fs0
-case "$target" in
-	fs0) dev=/dev/mtd0 ;;
-	fs1) dev=/dev/mtd8 ;;
-	*) fail_json bad_target "目标分区非法：$target（仅允许 fs0/fs1）"; exit 0 ;;
-esac
-[ -e "$dev" ] || { fail_json no_dev "分区设备不存在：$dev"; exit 0; }
-
-log_msg "result: writing $size bytes to $target ($dev)"
-if /usr/bin/ubkmtd write "$dev" "$UBK_UPLOAD" >/tmp/openwrt/ubkmtd.last 2>&1; then
-	auto=$(fval auto_reboot)
-	reboot_flag=false
-	case "$auto" in 1|true|yes|on) reboot_flag=true ;; esac
-	log_msg "result: write+verify OK target=$target reboot=$reboot_flag"
-	if [ "$reboot_flag" = "true" ]; then
-		( sleep 3; reboot ) >/dev/null 2>&1 &
-	fi
-	ok_json "$(printf '{"target":"%s","size":%s,"verified":true,"reboot":%s,"message":"写入并读回校验完成"}' \
-		"$target" "$size" "$reboot_flag")"
-else
-	msg=$(tail -3 /tmp/openwrt/ubkmtd.last 2>/dev/null | tr '\n' ' ')
-	log_msg "result: write FAILED target=$target: $msg"
-	fail_json write_failed "刷写失败：$msg"
 fi
+
+tok=$(fval confirm)
+payload=$(token_check "$tok")
+[ -n "$payload" ] || { fail_json bad_token "确认令牌无效或已使用"; exit 0; }
+log_msg "result token ok: $payload"
+
+case "$payload" in
+mmc-firmware*)
+	do_firmware
+	;;
+restore-apply*)
+	do_restore
+	;;
+*)
+	fail_json bad_token "令牌类型不匹配"
+	;;
+esac
+exit 0

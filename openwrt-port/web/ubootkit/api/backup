@@ -1,39 +1,45 @@
 #!/bin/sh
-# POST /cgi-bin/ubk/backup —— 分区备份下载（mode=full|range）
-# 字段：target=分区名(fs0|fs1|uboot|env|jffs2|...)，range 时 offset/length（字节，十六进制或十进制）
-# 全部只读；可备份分区按白名单放行，dsd/cs 等校准区不提供下载以免外泄合规数据。
+# POST /cgi-bin/ubk/backup —— 配置/分区备份下载（uBootKit 'backup'）
+#
+# 备份格式 WIXFBRBK v1（字节安全）：
+#   WIXFBRBKv1\n
+#   [<name>] len=<bytes>\n   ← 节头
+#   <恰好 len 字节裸数据>
+#   ...（可多节）
+# 可备份：fs0|fs1|uboot|env|jffs2|reserved0|reserved1（白名单，其它拒绝）。
+# 读取为只读 dd；写回（restore）另行经 gate_write + 令牌。
 . "${UBK_COMMON:-/usr/share/ubootkit/common.sh}"
 api_init
 load_form
-mode=$(fval mode)
-target=$(fval target)
-[ -z "$target" ] && target=fs0
-case "$target" in
-	fs0|fs1|uboot|env|jffs2|reserved0|reserved1) ;;
-	*) fail_json bad_target "分区不提供备份：$target"; exit 0 ;;
-esac
-dev=$(mtd_dev "$target")
-[ -e "$dev" ] || { fail_json no_dev "分区设备不存在：$target"; exit 0; }
-total=$(mtd_size "$target")
 
-off=$(fval offset); len=$(fval length)
-# 数值归一（支持 0x 前缀）
-to_dec() {
-	printf '%d' "$1" 2>/dev/null || echo 0
+tgt=$(fval target backup-config)
+[ "$tgt" != "backup-config" ] && { fail_json bad_target "仅支持 backup-config"; exit 0; }
+parts=$(fval parts "jffs2,env,fs0")
+
+emit_part() {
+	_p="$1"
+	_d=$(mtd_dev "$_p")
+	_s=$(mtd_size "$_p")
+	[ -n "$_d" ] && [ -n "$_s" ] || return 0
+	printf '[%s] len=%s\n' "$_p" "$_s"
+	dd if="$_d" bs=65536 count=$((_s / 65536 + 1)) 2>/dev/null | head -c "$_s"
+	printf '\n'
+	return 0
 }
-if [ "$mode" = "range" ] && [ -n "$off" ] && [ -n "$len" ]; then
-	off=$(to_dec "$off"); len=$(to_dec "$len")
-	[ "$len" -gt 0 ] && [ "$off" -ge 0 ] && [ $((off + len)) -le "$total" ] || {
-		fail_json bad_range "备份范围越界：offset=$off length=$len total=$total"
-		exit 0
-	}
-else
-	off=0; len=$total
-fi
-log_msg "backup $target mode=$mode off=$off len=$len"
-hdr_bin "${target}-backup.bin"
-if [ $((off % 4096)) -eq 0 ]; then
-	dd if="$dev" bs=4096 skip=$((off / 4096)) count=$(( (len + 4095) / 4096 )) 2>/dev/null | head -c "$len"
-else
-	dd if="$dev" bs=1 skip="$off" count="$len" 2>/dev/null
-fi
+
+hdr_bin "wixfbr131-config-backup.WIXFBRBK"
+printf 'WIXFBRBKv1\n'
+OLDIFS=$IFS
+IFS=","
+for p in $parts; do
+	case "$p" in
+	fs0 | fs1 | uboot | env | jffs2 | reserved0 | reserved1)
+		emit_part "$p"
+		;;
+	*)
+		log_msg "backup skip (not allowed): $p"
+		;;
+	esac
+done
+IFS=$OLDIFS
+log_msg "backup done: $parts"
