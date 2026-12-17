@@ -1,0 +1,11 @@
+#!/bin/sh
+# uci-defaults: stamp the stage-1 OpenWrt layer identity.
+# Runs once from /etc/openwrt.rc (removed after success). No flash/MTD writes.
+
+uci -q batch <<'EOF'
+set system.@system[0].hostname='WIXFBR-131'
+commit system
+EOF
+
+echo "wixfbr131 stage1 uci-defaults applied"
+exit 0

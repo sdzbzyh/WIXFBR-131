@@ -1,0 +1,10 @@
+  _______                     ________        __
+ |       |.-----.-----.-----.|  |  |  |.----.|  |_
+ |   -   ||  _  |  -__|     ||  |  |  ||   _||   _|
+ |_______||   __|_____|__|__||________||__|  |____|
+          |__| W I R E L E S S   F R E E D O M
+ -----------------------------------------------------
+ OpenWrt for WIXFBR-131 (CLEAR Hub Express, BCS5350)
+ Stage 1: OpenWrt userland on the validated U7 vendor
+ kernel 2.6.29.4 (NP/WP vendor stack preserved)
+ -----------------------------------------------------

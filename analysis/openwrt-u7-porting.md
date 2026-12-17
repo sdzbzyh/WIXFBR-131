@@ -2,6 +2,17 @@
 
 **Active scope (user instruction, 2026-12-16): U7 only. U9 work is paused.** Do not inspect, extract, compare, patch, rebuild, or otherwise analyze `U9.bin` / its rootfs until the user explicitly resumes that work. Existing historical U9 reports remain unchanged; this plan and future implementation should use only U7 evidence.
 
+## 2026-12-17 update — Stage 1 delivered: OpenWrt userland hybrid
+
+Per the user's instruction to port OpenWrt, the Stage 1/2 work below has been implemented as the [`openwrt-port/`](../openwrt-port/README.md) build tree:
+
+- **Delivered:** `artifacts/openwrt-u7/U7-openwrt-stage1.bin`, a 16 MiB candidate image = OpenWrt userland layer (static MIPS32R2 big-endian musl `ubusd`/`ubus`/`uci`/`jshn`, `/etc/config/*`, uci-defaults, banner, guarded `/etc/inittab` patch adding `/etc/openwrt.rc` + the validated serial-shell line) on the U7 vendor kernel/modules/NP-WP contract, with all other vendor files byte-identical and the tail from `0x00c00000` preserved from `U7.bin`.
+- **Verified offline:** builder-level member-by-member comparison, ELF ABI checks, 16 unit tests (`openwrt-port/tests/`), deterministic rebuild (identical SHA-256). No hardware writes or boot tests were performed; the on-device checklist is in [`openwrt-port/docs/port-status.md`](../openwrt-port/docs/port-status.md).
+- **Toolchain result (Stage 1 requirement):** a big-endian MIPS32R2 o32 soft-float static-musl toolchain was assembled (zig cc) and validated against the U7 ELF metadata (same class/endian/ABI/ISA flags as vendor binaries); uClibc 0.9.30 remains in place for vendor programs, so no libc collision exists.
+- **Tree overlay:** `openwrt-port/target/wixfbr131` (OpenWrt v25.12.6 conventions) reserves the target and assembles the same factory image in-tree via the shared builder; it is not yet executed end-to-end (sandbox cannot build the OpenWrt toolchain) and its `KERNEL_PATCHVER` is a placeholder — stage 4 kernel work remains blocked as described below.
+
+The remainder of this document is the pre-implementation plan and evidence review; it remains accurate as the rationale for the staged design.
+
 ## Current answer
 
 OpenWrt work can begin from U7, but the evidence supports a **U7-specific staged port**, not a directly reusable upstream device target. The U7-derived serial-shell candidate has been reported by the user to boot into the NP Linux ash shell. We now have a runtime U7 `/proc/cmdline`, `/proc/mtd`, dmesg, module list, and interface list. This is a practical test baseline for an eventual U7 iteration.

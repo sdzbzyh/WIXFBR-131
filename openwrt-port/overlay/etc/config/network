@@ -1,0 +1,38 @@
+# WIXFBR-131 network model — ADVISORY for stage 1.
+#
+# Stage 1 does not run netifd. All interfaces are brought up by the vendor
+# NP/WP startup (setup_np.msh + msg_center + vendor modules). This file
+# documents the observed U7 runtime interface model so that later stages can
+# drive it from uci/netifd:
+#
+#   bcmlan  - BCS5350 LAN MAC (bcmlan.ko), MII master for the RT3052 iNIC
+#   br0     - bridge over bcmlan + ra0 (vendor config)
+#   ra0     - RT3052 iNIC Wi-Fi (rt3052_iNIC.ko, miimaster=bcmlan)
+#   bcmeth  - WiMAX (drxvi314_np.ko)
+#   veosm0  - NP/WP shared-memory virtual ethernet (169.254.0.2 on NP)
+#
+# Do not change addressing here expecting it to take effect in stage 1.
+
+config interface 'loopback'
+	option ifname 'lo'
+	option proto 'static'
+	option ipaddr '127.0.0.1'
+	option netmask '255.0.0.0'
+
+config interface 'lan'
+	option ifname 'br0'
+	option proto 'none'
+
+config interface 'wimax'
+	option ifname 'bcmeth'
+	option proto 'none'
+
+config interface 'wifi'
+	option ifname 'ra0'
+	option proto 'none'
+
+config interface 'npwp'
+	option ifname 'veosm0'
+	option proto 'static'
+	option ipaddr '169.254.0.2'
+	option netmask '255.255.0.0'

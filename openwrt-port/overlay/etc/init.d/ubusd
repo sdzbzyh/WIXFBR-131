@@ -1,0 +1,36 @@
+#!/bin/sh
+# ubusd service script — busybox-init compatible (stage 1).
+# Stage 1 starts ubusd from /etc/openwrt.rc; this script exists so the service
+# can also be managed by hand and later by a procd-based init unchanged.
+
+NAME=ubusd
+DAEMON=/usr/sbin/ubusd
+PIDFILE=/var/run/ubusd.pid
+
+start() {
+	mkdir -p /var/run/ubus
+	if pidof "$NAME" >/dev/null 2>&1; then
+		echo "$NAME already running"
+		return 0
+	fi
+	"$DAEMON" &
+	echo $! > "$PIDFILE"
+	echo "$NAME started"
+}
+
+stop() {
+	if pidof "$NAME" >/dev/null 2>&1; then
+		killall "$NAME" 2>/dev/null
+		echo "$NAME stopped"
+	else
+		echo "$NAME not running"
+	fi
+	rm -f "$PIDFILE"
+}
+
+case "$1" in
+	start) start ;;
+	stop) stop ;;
+	restart) stop; start ;;
+	*) echo "usage: $0 {start|stop|restart}"; exit 1 ;;
+esac

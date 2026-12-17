@@ -1,0 +1,5 @@
+config system
+	option hostname 'WIXFBR-131'
+	option timezone 'CST-8'
+	option log_size '64'
+	option urandom_seed '0'

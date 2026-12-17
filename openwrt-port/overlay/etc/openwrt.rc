@@ -1,0 +1,54 @@
+#!/bin/sh
+# OpenWrt layer bring-up for WIXFBR-131 — stage 1 (OpenWrt userland on the
+# validated U7 vendor kernel 2.6.29.4).
+#
+# Invoked from /etc/inittab as a busybox-init sysinit entry, AFTER the vendor
+# /setup_np.msh contract has run. The vendor NP/WP startup (modules, msg_center,
+# wmx_mgr, Wi-Fi, WiMAX, LED, NFS coordination) is NOT touched by this layer.
+#
+# Safety contract (hard requirement):
+#   - never write flash/MTD, U-Boot environment, DSD/E2P or anything under
+#     /dev/mtd*; never run fw_setenv/adjust_power/wifi_eeprom/fwupgrade;
+#   - never block: anything that could wait is backgrounded;
+#   - idempotent: safe to run twice (also runnable by hand from the shell).
+
+LOG=/tmp/openwrt.log
+mkdir -p /var/run/ubus /tmp 2>/dev/null
+
+log() {
+    echo "openwrt.rc: $*" >> "$LOG" 2>/dev/null
+    echo "openwrt.rc: $*"
+}
+
+log "stage1 layer start"
+
+# --- ubus daemon (OpenWrt system bus) ---------------------------------------
+if [ -x /usr/sbin/ubusd ]; then
+    if ! pidof ubusd >/dev/null 2>&1; then
+        /usr/sbin/ubusd &
+        log "ubusd started (pid $!)"
+    else
+        log "ubusd already running"
+    fi
+else
+    log "ubusd missing, skipped"
+fi
+
+# --- uci-defaults: apply once, then remove (OpenWrt convention) -------------
+for f in /etc/uci-defaults/*; do
+    [ -f "$f" ] || continue
+    if sh "$f" >> "$LOG" 2>&1; then
+        rm -f "$f"
+        log "uci-defaults applied: ${f##*/}"
+    else
+        log "uci-defaults FAILED (kept): ${f##*/}"
+    fi
+done
+
+# --- OpenWrt identity --------------------------------------------------------
+if [ -r /etc/openwrt_release ]; then
+    log "system: $(. /etc/openwrt_release 2>/dev/null; echo "$DISTRIB_DESCRIPTION")"
+fi
+
+log "stage1 layer ready"
+exit 0

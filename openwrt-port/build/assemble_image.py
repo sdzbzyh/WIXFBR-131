@@ -1,0 +1,464 @@
+#!/usr/bin/env python3
+"""Assemble the stage-1 OpenWrt hybrid image for WIXFBR-131 (U7 base).
+
+Offline image builder only. It never opens a programmer or device.
+
+Composition model (see openwrt-port/README.md):
+  * start from the archived U7 rootfs (analysis/rootfs/U7-rootfs.tar.gz),
+    i.e. the same tree the validated serial-shell candidate used;
+  * add the OpenWrt userland layer (openwrt-port/overlay + built
+    jshn/ubus/ubusd/uci, static MIPS32R2 big-endian musl binaries);
+  * patch /etc/inittab behind an exact-match guard: keep the vendor sysinit
+    line first, add the OpenWrt layer line, then the serial ash line;
+  * every other vendor file stays byte-identical;
+  * rebuild SquashFS 4:0 / LZMA1 / 131072-byte blocks / no fragments,
+    and keep every byte from the end of the rebuilt filesystem to EOF
+    identical to the original U7.bin (hard guard at 0x00c00000, the start
+    of the preserved tail that holds the U-Boot region).
+
+Run as root so tar ownership, device nodes, modes and mtimes survive
+extraction and are recorded in the SquashFS.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import os
+import re
+import stat
+import struct
+import subprocess
+import tarfile
+import tempfile
+from pathlib import Path, PurePosixPath
+
+ROOT = Path(__file__).resolve().parents[2]
+INITTAB_PATH = "etc/inittab"
+ORIGINAL_INITTAB = b"::sysinit:/setup_np.msh\n"
+NEW_INITTAB = (
+    b"::sysinit:/setup_np.msh\n"
+    b"::sysinit:/etc/openwrt.rc\n"
+    b"ttyS0::respawn:-/bin/ash\n"
+)
+PRESERVE_FROM = 0x00C00000
+EXPECTED_IMAGE_BYTES = 16 * 1024 * 1024
+EXPECTED_BLOCK_SIZE = 131072
+EXPECTED_COMPRESSION_ID = 2  # SquashFS LZMA
+OUTPUT_DIR = ROOT / "artifacts" / "openwrt-u7"
+OUTPUT_NAME = "U7-openwrt-stage1.bin"
+FIXED_MTIME = 0  # deterministic metadata for added files
+# built binary (relative to the components prefix) -> rootfs path
+BINARIES = {
+    "bin/jshn": "usr/bin/jshn",
+    "bin/ubus": "usr/bin/ubus",
+    "bin/uci": "usr/bin/uci",
+    "sbin/ubusd": "usr/sbin/ubusd",
+}
+
+
+def sha256_bytes(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(1 << 20), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def squashfs_fields(data: bytes, *, enforce_tail_guard: bool = True) -> dict[str, int]:
+    if len(data) < 96 or data[:4] != b"hsqs":
+        raise ValueError("filesystem lacks a SquashFS v4 superblock")
+    fields = {
+        "inodes": int.from_bytes(data[4:8], "little"),
+        "mkfs_time": int.from_bytes(data[8:12], "little"),
+        "block_size": int.from_bytes(data[12:16], "little"),
+        "compression_id": int.from_bytes(data[20:22], "little"),
+        "major": int.from_bytes(data[28:30], "little"),
+        "minor": int.from_bytes(data[30:32], "little"),
+        "bytes_used": int.from_bytes(data[40:48], "little"),
+    }
+    if (fields["major"], fields["minor"]) != (4, 0):
+        raise ValueError(f"expected SquashFS 4:0, got {fields['major']}:{fields['minor']}")
+    if fields["compression_id"] != EXPECTED_COMPRESSION_ID:
+        raise ValueError(f"expected LZMA compression id 2, got {fields['compression_id']}")
+    if fields["block_size"] != EXPECTED_BLOCK_SIZE:
+        raise ValueError(f"expected 131072-byte data blocks, got {fields['block_size']}")
+    if not (96 <= fields["bytes_used"] <= len(data)):
+        raise ValueError("invalid SquashFS bytes_used")
+    if enforce_tail_guard and len(data) > PRESERVE_FROM:
+        raise ValueError("rebuilt filesystem would overlap the preserved tail at 0x00c00000")
+    return fields
+
+
+def check_elf_mips32_be_static(path: Path) -> dict[str, object]:
+    data = path.read_bytes()
+    if data[:4] != b"\x7fELF" or data[4] != 1 or data[5] != 2:
+        raise ValueError(f"{path.name}: not an ELF32 big-endian image")
+    e_type, e_machine = struct.unpack_from(">HH", data, 16)
+    e_flags = struct.unpack_from(">I", data, 36)[0]
+    if e_type not in (2, 3):  # ET_EXEC or ET_DYN (static-pie)
+        raise ValueError(f"{path.name}: not an executable ELF (e_type={e_type})")
+    if e_machine != 8:
+        raise ValueError(f"{path.name}: not MIPS")
+    if (e_flags & 0x0000F000) != 0x1000:
+        raise ValueError(f"{path.name}: not o32 ABI (e_flags={e_flags:#x})")
+    if ((e_flags >> 28) & 0xF) != 7:
+        raise ValueError(f"{path.name}: not EF_MIPS_ARCH_32R2 (e_flags={e_flags:#x})")
+    e_phoff = struct.unpack_from(">I", data, 28)[0]
+    e_phentsize, e_phnum = struct.unpack_from(">HH", data, 42)
+    for index in range(e_phnum):
+        p_type = struct.unpack_from(">I", data, e_phoff + index * e_phentsize)[0]
+        if p_type == 3:  # PT_INTERP
+            raise ValueError(f"{path.name}: dynamically linked (PT_INTERP present); expected static")
+    return {"bytes": len(data), "sha256": sha256_bytes(data), "e_flags": f"{e_flags:#x}"}
+
+
+def validate_archive_members(archive_path: Path) -> None:
+    with tarfile.open(archive_path, "r:gz") as archive:
+        for member in archive.getmembers():
+            path = PurePosixPath(member.name)
+            if path.is_absolute() or ".." in path.parts:
+                raise ValueError(f"unsafe rootfs archive member path: {member.name!r}")
+            if member.islnk():
+                raise ValueError(f"hard-linked rootfs member needs manual handling: {member.name!r}")
+
+
+def extract_rootfs(archive_path: Path, destination: Path) -> None:
+    validate_archive_members(archive_path)
+    subprocess.run(
+        [
+            "tar", "--extract", "--gzip", "--file", str(archive_path),
+            "--directory", str(destination), "--numeric-owner", "--same-owner",
+            "--same-permissions", "--xattrs", "--acls", "--delay-directory-restore",
+        ],
+        check=True,
+    )
+
+
+def copy_overlay(overlay_dir: Path, rootfs: Path) -> list[str]:
+    added: list[str] = []
+    dirs: list[Path] = []
+    for source in sorted(overlay_dir.rglob("*")):
+        rel = source.relative_to(overlay_dir)
+        dest = rootfs / rel
+        if source.is_dir():
+            dest.mkdir(parents=True, exist_ok=True)
+            dirs.append(dest)
+            continue
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_bytes(source.read_bytes())
+        os.chown(dest, 0, 0)
+        mode = source.stat().st_mode & 0o777
+        if mode & 0o111:
+            os.chmod(dest, 0o755)
+        else:
+            os.chmod(dest, 0o644)
+        os.utime(dest, (FIXED_MTIME, FIXED_MTIME))
+        added.append(str(rel))
+    # Deterministic metadata for overlay directories (new and touched).
+    for dest in dirs:
+        os.chown(dest, 0, 0)
+        os.chmod(dest, 0o755)
+        os.utime(dest, (FIXED_MTIME, FIXED_MTIME))
+    return added
+
+
+def snapshot_dirs(rootfs: Path) -> dict[str, tuple[int, int, int, int, int]]:
+    snapshot = {}
+    for path in rootfs.rglob("*"):
+        if path.is_dir() and not path.is_symlink():
+            st = path.lstat()
+            snapshot[str(path.relative_to(rootfs))] = (
+                st.st_uid, st.st_gid, st.st_mode & 0o7777, int(st.st_atime), int(st.st_mtime)
+            )
+    return snapshot
+
+
+def restore_dirs(rootfs: Path, snapshot: dict[str, tuple[int, int, int, int, int]]) -> None:
+    # Adding files changes parent-directory mtimes; restore every pre-existing
+    # vendor directory to its archived metadata so only the intended deltas
+    # (new files, /etc/inittab) differ from the U7 archive.
+    for rel, (uid, gid, mode, atime, mtime) in snapshot.items():
+        path = rootfs / rel
+        os.chown(path, uid, gid)
+        os.chmod(path, mode)
+        os.utime(path, (atime, mtime))
+
+
+def install_binaries(prefix: Path, rootfs: Path) -> list[str]:
+    installed: list[str] = []
+    for src_rel, dest_rel in BINARIES.items():
+        source = prefix / src_rel
+        info = check_elf_mips32_be_static(source)
+        dest = rootfs / dest_rel
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_bytes(source.read_bytes())
+        os.chown(dest, 0, 0)
+        os.chmod(dest, 0o755)
+        os.utime(dest, (FIXED_MTIME, FIXED_MTIME))
+        installed.append(f"{dest_rel} sha256={info['sha256']} bytes={info['bytes']} e_flags={info['e_flags']}")
+    return installed
+
+
+def patch_inittab(rootfs: Path) -> None:
+    path = rootfs / INITTAB_PATH
+    if path.read_bytes() != ORIGINAL_INITTAB:
+        raise ValueError("unexpected U7 inittab contents; refusing a blind patch")
+    original_stat = path.stat()
+    path.write_bytes(NEW_INITTAB)
+    os.chown(path, original_stat.st_uid, original_stat.st_gid)
+    os.chmod(path, original_stat.st_mode & 0o7777)
+    os.utime(path, ns=(original_stat.st_atime_ns, original_stat.st_mtime_ns))
+
+
+def require_squashfs_version(version_text: str, tool: str) -> str:
+    lines = version_text.strip().splitlines()
+    first = lines[0] if lines else "unknown"
+    match = re.search(r"version (\d+)\.(\d+)", version_text)
+    if not match or (int(match.group(1)), int(match.group(2))) < (4, 7):
+        raise ValueError(f"expected squashfs-tools >= 4.7 for {tool}, got: {first}")
+    return first
+
+
+def run_mksquashfs(tool: Path, source: Path, destination: Path, mkfs_time: int) -> tuple[str, str]:
+    version = subprocess.run([str(tool), "-version"], check=True, text=True, capture_output=True).stdout
+    version_first = require_squashfs_version(version, "mksquashfs")
+    command = [
+        str(tool), str(source), str(destination), "-noappend", "-comp", "lzma",
+        "-b", str(EXPECTED_BLOCK_SIZE), "-no-fragments", "-mkfs-time", str(mkfs_time),
+        "-no-progress", "-processors", "1",
+    ]
+    result = subprocess.run(command, check=True, text=True, capture_output=True)
+    return version_first, result.stdout + result.stderr
+
+
+def validate_rebuilt_rootfs(
+    unsquashfs: Path,
+    archive_path: Path,
+    overlay_dir: Path,
+    binary_prefix: Path,
+    squashfs_path: Path,
+    work_dir: Path,
+) -> None:
+    original = work_dir / "source-rootfs"
+    rebuilt = work_dir / "rebuilt-rootfs"
+    work_dir.mkdir()
+    original.mkdir()
+    rebuilt.mkdir()
+    extract_rootfs(archive_path, original)
+    subprocess.run(
+        [str(unsquashfs), "-no-progress", "-dest", str(rebuilt), str(squashfs_path)],
+        check=True, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True,
+    )
+
+    expected_paths = {str(p.relative_to(original)) for p in original.rglob("*")}
+    expected_paths |= {str(p.relative_to(overlay_dir)) for p in overlay_dir.rglob("*")}
+    expected_paths |= set(BINARIES.values())
+    actual_paths = {str(p.relative_to(rebuilt)) for p in rebuilt.rglob("*")}
+    if actual_paths != expected_paths:
+        raise ValueError(
+            f"rebuilt rootfs path mismatch: missing={sorted(expected_paths - actual_paths)[:5]}, "
+            f"extra={sorted(actual_paths - expected_paths)[:5]}"
+        )
+
+    overlay_paths = {str(p.relative_to(overlay_dir)) for p in overlay_dir.rglob("*") if p.is_file()}
+    binary_paths = set(BINARIES.values())
+
+    for rel in sorted(expected_paths):
+        if rel in binary_paths:
+            continue  # validated separately below
+        source = original / rel
+        result = rebuilt / rel
+        if not os.path.lexists(source):
+            # newly added overlay path (file or directory)
+            out_stat = result.lstat()
+            if stat.S_ISDIR(out_stat.st_mode):
+                if (out_stat.st_mode & 0o7777) != 0o755 or out_stat.st_uid != 0 or out_stat.st_gid != 0 \
+                        or int(out_stat.st_mtime) != FIXED_MTIME:
+                    raise ValueError(f"added overlay directory metadata mismatch: {rel}")
+                continue
+            expect_mode = 0o755 if (overlay_dir / rel).stat().st_mode & 0o111 else 0o644
+            if (stat.S_IFMT(out_stat.st_mode) != stat.S_IFREG
+                    or (out_stat.st_mode & 0o7777) != expect_mode
+                    or out_stat.st_uid != 0 or out_stat.st_gid != 0
+                    or int(out_stat.st_mtime) != FIXED_MTIME):
+                raise ValueError(f"added overlay file metadata mismatch: {rel}")
+            if result.read_bytes() != (overlay_dir / rel).read_bytes():
+                raise ValueError(f"added overlay file content mismatch: {rel}")
+            continue
+        # vendor path (optionally overlaid): metadata must match the source
+        src_stat, out_stat = source.lstat(), result.lstat()
+        if (src_stat.st_mode & 0o7777, src_stat.st_uid, src_stat.st_gid, int(src_stat.st_mtime)) != (
+            out_stat.st_mode & 0o7777, out_stat.st_uid, out_stat.st_gid, int(out_stat.st_mtime)
+        ):
+            raise ValueError(f"rebuilt rootfs metadata mismatch: {rel}")
+        if source.is_symlink():
+            if not result.is_symlink() or os.readlink(source) != os.readlink(result):
+                raise ValueError(f"rebuilt rootfs symlink mismatch: {rel}")
+        elif source.is_file():
+            expected = NEW_INITTAB if rel == INITTAB_PATH else source.read_bytes()
+            if rel in overlay_paths and rel != INITTAB_PATH:
+                expected = (overlay_dir / rel).read_bytes()
+            if not result.is_file() or result.read_bytes() != expected:
+                raise ValueError(f"rebuilt rootfs file mismatch: {rel}")
+        elif stat.S_ISCHR(src_stat.st_mode) or stat.S_ISBLK(src_stat.st_mode):
+            if (src_stat.st_mode, src_stat.st_rdev) != (out_stat.st_mode, out_stat.st_rdev):
+                raise ValueError(f"rebuilt rootfs device node mismatch: {rel}")
+
+    for src_rel, dest_rel in BINARIES.items():
+        result = rebuilt / dest_rel
+        out_stat = result.lstat()
+        source = binary_prefix / src_rel
+        if (stat.S_IFMT(out_stat.st_mode) != stat.S_IFREG
+                or (out_stat.st_mode & 0o7777) != 0o755
+                or out_stat.st_uid != 0 or out_stat.st_gid != 0):
+            raise ValueError(f"binary metadata mismatch: {dest_rel}")
+        if result.read_bytes() != source.read_bytes():
+            raise ValueError(f"binary content mismatch: {dest_rel}")
+        check_elf_mips32_be_static(result)
+
+
+def build(args: argparse.Namespace) -> list[str]:
+    source_image_path: Path = args.vendor_image
+    archive_path: Path = args.vendor_rootfs
+    overlay_dir: Path = args.overlay
+    binary_prefix: Path = args.binaries_prefix
+    tool: Path = args.mksquashfs
+    unpack_tool: Path = args.unsquashfs
+
+    source_image = source_image_path.read_bytes()
+    if len(source_image) != EXPECTED_IMAGE_BYTES:
+        raise ValueError(f"{source_image_path.name}: expected {EXPECTED_IMAGE_BYTES} bytes, got {len(source_image)}")
+    if source_image[:4] != b"hsqs":
+        raise ValueError(f"{source_image_path.name}: expected SquashFS at offset 0")
+    original_fields = squashfs_fields(source_image, enforce_tail_guard=False)
+    if original_fields["bytes_used"] >= PRESERVE_FROM:
+        raise ValueError("original SquashFS exceeds conservative 0x00c00000 guard")
+
+    binary_infos = {src: check_elf_mips32_be_static(binary_prefix / src) for src in BINARIES}
+
+    with tempfile.TemporaryDirectory(prefix="wixfbr-openwrt-stage1-") as temp_name:
+        temp = Path(temp_name)
+        rootfs = temp / "rootfs"
+        rootfs.mkdir()
+        extract_rootfs(archive_path, rootfs)
+        vendor_dirs = snapshot_dirs(rootfs)
+        added_files = copy_overlay(overlay_dir, rootfs)
+        installed = install_binaries(binary_prefix, rootfs)
+        patch_inittab(rootfs)
+        restore_dirs(rootfs, vendor_dirs)
+
+        squashfs_path = temp / "U7-openwrt-stage1.squashfs"
+        tool_version, _log = run_mksquashfs(tool, rootfs, squashfs_path, original_fields["mkfs_time"])
+        rebuilt = squashfs_path.read_bytes()
+        new_fields = squashfs_fields(rebuilt)
+        if new_fields["bytes_used"] < original_fields["bytes_used"]:
+            raise ValueError("rebuilt SquashFS is smaller than the original; stale bytes would remain in the gap")
+        if new_fields["bytes_used"] > PRESERVE_FROM:
+            raise ValueError("SquashFS metadata exceeds preserved-tail boundary")
+        validate_rebuilt_rootfs(unpack_tool, archive_path, overlay_dir, binary_prefix, squashfs_path, temp / "validation")
+
+        image = bytearray(source_image)
+        image[: len(rebuilt)] = rebuilt
+        if image[len(rebuilt):] != source_image[len(rebuilt):]:
+            raise AssertionError("bytes after rebuilt SquashFS changed unexpectedly")
+        if image[PRESERVE_FROM:] != source_image[PRESERVE_FROM:]:
+            raise AssertionError("bytes at/after 0x00c00000 changed unexpectedly")
+
+        args.output_dir.mkdir(parents=True, exist_ok=True)
+        output_path = args.output_dir / OUTPUT_NAME
+        output_path.write_bytes(image)
+
+        manifest = [
+            "# Offline stage-1 OpenWrt hybrid image build (U7 base, WIXFBR-131)",
+            "# OpenWrt userland layer on the validated U7 vendor kernel; candidate",
+            "# image only; no hardware writes or boot tests were performed here.",
+            "# Rootfs deltas vs the U7 archive: added openwrt-port/overlay files,",
+            "# added jshn/ubus/ubusd/uci (static MIPS32R2 BE musl), and the guarded",
+            "# /etc/inittab patch (vendor sysinit first, then /etc/openwrt.rc, then",
+            "# the ttyS0 serial ash line). Every other vendor file is byte-identical.",
+            "",
+            f"[{OUTPUT_NAME}]",
+            f"source_image={source_image_path.name}",
+            f"source_sha256={sha256_bytes(source_image)}",
+            f"source_rootfs_archive={archive_path.name}",
+            f"source_rootfs_sha256={sha256_file(archive_path)}",
+            f"output_image={output_path.name}",
+            f"output_sha256={sha256_bytes(image)}",
+            f"image_bytes={len(image)}",
+            f"mksquashfs={tool_version}",
+            f"original_squashfs_bytes_used={original_fields['bytes_used']}",
+            f"rebuilt_squashfs_file_bytes={len(rebuilt)}",
+            f"rebuilt_squashfs_bytes_used={new_fields['bytes_used']}",
+            f"rebuilt_squashfs_inode_count={new_fields['inodes']}",
+            f"overlay_range=[0x00000000,0x{len(rebuilt):08x})",
+            f"preserved_tail_start=0x{len(rebuilt):08x}",
+            f"preserved_0xc00000_to_eof_sha256={sha256_bytes(bytes(image[PRESERVE_FROM:]))}",
+            f"inittab_bytes={len(NEW_INITTAB)}",
+            f"inittab_sha256={sha256_bytes(NEW_INITTAB)}",
+            f"openwrt_overlay_files={len(added_files)}",
+            f"openwrt_overlay_sha256={sha256_bytes(''.join(added_files).encode())}",
+            "binaries:",
+        ]
+        manifest.extend(f"  {entry}" for entry in installed)
+        manifest.extend(
+            [
+                "component_pins:",
+                "  json-c=51c007087ff0b86f228be5ef918fac6542f7b7c2",
+                "  libubox=859f7dc923ed3bc9c4f33f8acbd4487fcf1d0bf7",
+                "  ubus=faa929a7e720815e972768ce1bb04c4e572a1332",
+                "  uci=74f6277aabffc943d026f406df57c22595134c42",
+                "  toolchain=zig-cc mips-linux-musleabi mips32r2+soft_float static-musl",
+                "validation=valid SquashFS 4:0, LZMA, block size 131072, no fragments;",
+                "  rebuilt tree == U7 archive + overlay + binaries with only /etc/inittab",
+                "  changed among vendor files; added binaries verified ELF32 BE MIPS o32",
+                "  mips32r2 static; tail from 0x00c00000 to EOF identical to source",
+                "hardware_write_performed=no",
+                "",
+            ]
+        )
+        (args.output_dir / "image-manifest.txt").write_text("\n".join(manifest), encoding="utf-8")
+
+    return [
+        f"wrote {output_path}",
+        f"rebuilt squashfs: {len(rebuilt)} bytes ({new_fields['bytes_used']} used), "
+        f"{new_fields['inodes']} inodes",
+        f"added overlay files: {len(added_files)}, binaries: {len(installed)}",
+    ]
+
+
+def main() -> None:
+    build_dir = Path(os.environ.get("WIXFBR_BUILD_DIR", Path.home() / "wixfbr-build"))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--mksquashfs", type=Path, default=build_dir / "host/bin/mksquashfs")
+    parser.add_argument("--unsquashfs", type=Path, default=build_dir / "host/bin/unsquashfs")
+    parser.add_argument("--vendor-image", type=Path, default=ROOT / "U7.bin")
+    parser.add_argument("--vendor-rootfs", type=Path, default=ROOT / "analysis/rootfs/U7-rootfs.tar.gz")
+    parser.add_argument("--overlay", type=Path, default=ROOT / "openwrt-port/overlay")
+    parser.add_argument("--binaries-prefix", type=Path, default=build_dir / "target/usr")
+    parser.add_argument("--output-dir", type=Path, default=OUTPUT_DIR)
+    args = parser.parse_args()
+
+    if os.geteuid() != 0:
+        raise SystemExit("Run as root (e.g. sudo) to preserve ownership, device nodes and modes; offline only.")
+    for required in (args.mksquashfs, args.unsquashfs):
+        if not required.is_file():
+            raise SystemExit(f"tool not found: {required} (run openwrt-port/build/build_host_tools.sh)")
+    for required in (args.vendor_image, args.vendor_rootfs, args.overlay):
+        if not required.exists():
+            raise SystemExit(f"input not found: {required}")
+    unpack_version = subprocess.run(
+        [str(args.unsquashfs), "-version"], check=False, text=True, capture_output=True
+    )
+    version_text = unpack_version.stdout + unpack_version.stderr
+    require_squashfs_version(version_text, "unsquashfs")
+
+    for line in build(args):
+        print(line)
+
+
+if __name__ == "__main__":
+    main()

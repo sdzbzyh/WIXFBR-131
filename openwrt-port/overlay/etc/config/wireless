@@ -1,0 +1,18 @@
+# WIXFBR-131 wireless model — ADVISORY for stage 1.
+#
+# ra0 is the RT3052 iNIC interface driven by the vendor rt3052_iNIC.ko
+# (proprietary MII/RaCfg transport, miimaster=bcmlan, firmware from
+# /etc/Wireless/RT3052/iNIC_ap.bin, calibration E2P via WifiCalData).
+# This is NOT a mac80211 device; netifd/mac80211 cannot drive it in stage 1.
+# Wi-Fi stays under the vendor msg_center control.
+
+config wifi-device 'radio0'
+	option type 'rt3052_inic_vendor'
+	option name 'ra0'
+	option disabled '0'
+
+config wifi-iface
+	option device 'radio0'
+	option ifname 'ra0'
+	option mode 'ap'
+	option network 'lan'

@@ -1,0 +1,83 @@
+# U7 OpenWrt stage-1 hybrid candidate image (offline build only)
+
+`U7-openwrt-stage1.bin` is a 16 MiB candidate built from the programmer-read
+`U7.bin` + the archived U7 rootfs (`analysis/rootfs/U7-rootfs.tar.gz`) + the
+OpenWrt userland layer in `openwrt-port/`. **U7 is, per the user's
+confirmation, the main/currently running firmware** (this confirms its
+logical role, not which physical flash chip or address range the file
+represents). No programmer/device was accessed and no image was written by
+the assistant.
+
+## What the image is
+
+OpenWrt userland layer (static MIPS32R2 big-endian musl `ubusd`/`ubus`/`uci`/
+`jshn`, `/etc/config/*`, uci-defaults, banner) running on the **validated U7
+vendor kernel 2.6.29.4** with the vendor NP/WP stack, modules and boot
+contract preserved byte-for-byte (except the guarded `/etc/inittab` patch).
+Build details, design and status: [`../../openwrt-port/README.md`](../../openwrt-port/README.md)
+and [`../../openwrt-port/docs/port-status.md`](../../openwrt-port/docs/port-status.md).
+
+Rootfs deltas vs the U7 archive — exactly these:
+
+* added 9 overlay files + 4 binaries (see `image-manifest.txt`);
+* `/etc/inittab` becomes:
+
+```text
+::sysinit:/setup_np.msh
+::sysinit:/etc/openwrt.rc
+ttyS0::respawn:-/bin/ash
+```
+
+The `ttyS0` line starts an **unauthenticated root shell** (same behavior as
+the serial-shell candidate that was user-tested on hardware). Use only in a
+physically controlled test setup.
+
+## Files
+
+* `U7-openwrt-stage1.bin` — candidate programmer-format image
+* `image-manifest.txt` — SHA-256 hashes, SquashFS sizes/inodes, overlay and
+  binary hashes, component pins, validation summary
+* `../../openwrt-port/build/assemble_image.py` — reproducible offline builder
+  (with in-build extraction/metadata/ABI validation)
+
+## Image structure
+
+* Exactly 16 MiB. Offset 0: rebuilt SquashFS 4:0, LZMA (id 2), 131072-byte
+  blocks, no fragments; `bytes_used` 9,027,850 (observed `fs0` budget:
+  12 MiB). Everything from the end of the rebuilt filesystem (4 KiB aligned,
+  recorded as `preserved_tail_start` in the manifest) to EOF is byte-identical
+  to the source `U7.bin`, with a hard guard at `0x00c00000` (the runtime
+  `uboot` partition start). Rebuilds are deterministic (identical SHA-256).
+* This byte-preservation does **not** establish the flash chip, full-chip
+  read coverage, partition map, boot slot mapping, or whether full-image
+  programming is appropriate.
+
+## Verification performed
+
+* Builder-level: rebuilt rootfs extracted and compared member-by-member
+  against the U7 archive + overlay + binaries (paths, contents, symlink
+  targets, modes, owners, mtimes, device nodes); only `/etc/inittab` differs
+  among vendor files. Binaries verified ELF32 big-endian MIPS o32 MIPS32R2,
+  statically linked (no PT_INTERP).
+* Unit tests: `python3 -m unittest discover -s openwrt-port/tests -v` (16
+  tests, no root needed).
+* No boot test has been performed. The user's earlier hardware test applies
+  to the serial-shell candidate only; this candidate adds the OpenWrt layer
+  and must be re-validated on the device (checklist in
+  `openwrt-port/docs/port-status.md`).
+
+## Rebuild
+
+```sh
+pip install --user --break-system-packages ziglang cmake ninja
+openwrt-port/build/run_all.sh
+```
+
+Requires root for the final assembly (ownership/device-node preservation),
+python 3, gcc/make/cmake, and github.com/codeload access. The script is an
+offline file builder; it contains no programmer or device-write operation.
+Preserve the original inputs and independently verify the selected file and
+its SHA-256 before any user-directed hardware operation. Confirm the correct
+device, flash identity/capacity, acquisition coverage, write offset/mode, and
+recovery path first; this repository does not establish those facts or
+provide a safe programming recipe.

@@ -1,6 +1,6 @@
 # U7.bin / U9.bin 静态分析与解包记录
 
-> 当前实施范围按用户指示切换为 U7-only；暂停对 U9 的新分析/读取/解包/比较/修改，直至用户明确恢复。U7 Linux/Buildroot/OpenWrt 路线比较见 [`u7-os-options.md`](u7-os-options.md)，移植阶段与约束见 [`openwrt-u7-porting.md`](openwrt-u7-porting.md)。
+> 当前实施范围按用户指示切换为 U7-only；暂停对 U9 的新分析/读取/解包/比较/修改，直至用户明确恢复。U7 Linux/Buildroot/OpenWrt 路线比较见 [`u7-os-options.md`](u7-os-options.md)，移植阶段与约束见 [`openwrt-u7-porting.md`](openwrt-u7-porting.md)。OpenWrt 移植的实现工程、Stage 1 候选镜像与复现构建见 [`../openwrt-port/README.md`](../openwrt-port/README.md)。
 
 ## 结论
 

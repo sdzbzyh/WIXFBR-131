@@ -1,0 +1,7 @@
+DISTRIB_ID='OpenWrt'
+DISTRIB_RELEASE='SNAPSHOT'
+DISTRIB_REVISION='r0-stage1-wixfbr131'
+DISTRIB_TARGET='wixfbr131/generic'
+DISTRIB_ARCH='mips_mips32'
+DISTRIB_DESCRIPTION='OpenWrt WIXFBR-131 stage 1 (hybrid: OpenWrt userland + U7 vendor kernel)'
+DISTRIB_TAINTS='hybrid-vendor-kernel'

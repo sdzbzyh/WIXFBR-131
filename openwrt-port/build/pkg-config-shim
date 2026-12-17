@@ -1,0 +1,132 @@
+#!/usr/bin/env python3
+"""Minimal pkg-config replacement for sandboxed cross builds.
+
+Understands the subset used by CMake's FindPkgConfig module:
+--exists, --atleast-version=, --modversion, --cflags, --libs, --variable=.
+Searches PKG_CONFIG_PATH (colon separated) for <module>.pc.
+"""
+import os
+import re
+import sys
+
+
+def find_pc(module):
+    paths = os.environ.get("PKG_CONFIG_PATH", "").split(":")
+    for d in paths:
+        if not d:
+            continue
+        candidate = os.path.join(d, module + ".pc")
+        if os.path.isfile(candidate):
+            return candidate
+    return None
+
+
+def parse_pc(path):
+    fields = {}
+    with open(path, "r", encoding="utf-8", errors="replace") as handle:
+        for line in handle:
+            line = line.strip()
+            if not line or line.startswith("#"):
+                continue
+            match = re.match(r"^([A-Za-z0-9_.]+)\s*:\s*=\s*(.*)$", line)
+            if match:
+                fields[match.group(1)] = match.group(2)
+                continue
+            match = re.match(r"^([A-Za-z0-9_.]+)\s*=\s*(.*)$", line)
+            if match:
+                fields[match.group(1)] = match.group(2)
+                continue
+            match = re.match(r"^([A-Za-z0-9_.]+)\s*:\s*(.*)$", line)
+            if match:
+                fields[match.group(1)] = match.group(2)
+    return fields
+
+
+_VAR = re.compile(r"\$\{([A-Za-z0-9_.]+)\}")
+
+
+def expand(value, fields):
+    for _ in range(10):
+        new = _VAR.sub(lambda m: fields.get(m.group(1), ""), value)
+        if new == value:
+            return new
+        value = new
+    return value
+
+
+def main(argv):
+    want_cflags = False
+    want_libs = False
+    want_modversion = False
+    want_exists = False
+    variable = None
+    atleast = None
+    modules = []
+    for arg in argv:
+        if arg == "--exists":
+            want_exists = True
+        elif arg == "--cflags":
+            want_cflags = True
+        elif arg == "--libs":
+            want_libs = True
+        elif arg == "--modversion":
+            want_modversion = True
+        elif arg.startswith("--atleast-version="):
+            atleast = arg.split("=", 1)[1]
+            want_exists = True
+        elif arg.startswith("--variable="):
+            variable = arg.split("=", 1)[1]
+        elif arg in ("--print-errors", "--short-errors", "--static", "--silence-errors"):
+            continue
+        elif arg.startswith("-"):
+            continue
+        else:
+            modules.append(arg)
+    mode = None
+    if variable is not None:
+        mode = "variable"
+    elif want_modversion:
+        mode = "modversion"
+    elif want_cflags or want_libs:
+        mode = "cflags" if want_cflags and not want_libs else ("libs" if want_libs and not want_cflags else "cflags-libs")
+    elif want_exists:
+        mode = "exists"
+    else:
+        mode = "exists"
+
+    ok = True
+    out = []
+    for module in modules:
+        pc = find_pc(module)
+        if pc is None:
+            ok = False
+            continue
+        fields = parse_pc(pc)
+        if atleast is not None:
+            have = expand(fields.get("Version", "0"), fields)
+            if tuple(int(x) for x in re.findall(r"\d+", have)[:3]) < tuple(
+                int(x) for x in re.findall(r"\d+", atleast)[:3]
+            ):
+                ok = False
+        if mode == "exists":
+            continue
+        if mode == "modversion":
+            out.append(expand(fields.get("Version", ""), fields))
+            continue
+        if mode == "variable":
+            out.append(expand(fields.get(variable, ""), fields))
+            continue
+        if mode in ("cflags", "cflags-libs"):
+            out.append(expand(fields.get("Cflags", ""), fields))
+        if mode in ("libs", "cflags-libs"):
+            out.append(expand(fields.get("Libs", ""), fields))
+    if mode == "exists" or atleast is not None:
+        return 0 if ok else 1
+    if not ok:
+        return 1
+    sys.stdout.write(" ".join(part for part in out if part).strip() + "\n")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
