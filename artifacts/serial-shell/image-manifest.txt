@@ -1,0 +1,43 @@
+# Offline serial-shell patched programmer-read image build
+# Candidate images only; no hardware writes or boot tests were performed.
+# Patch: add ttyS0::respawn:-/bin/ash to /etc/inittab (direct unauthenticated root shell).
+# Each image is rebuilt from its own rootfs archive and retains original bytes after the rebuilt SquashFS.
+# Do not infer U7/U9 primary/backup role from filenames.
+
+[U7]
+source_image=U7.bin
+source_sha256=50b244829be1c7cdc3c1dcfaa341cd7fa1a31fcd1c0893146bddf5067f3a0c7e
+output_image=U7-programmer-read-shell.bin
+output_sha256=4d668a0252eb812205932b7d647d527cfd14904a8efaa12ec05b4912fd3910f4
+image_bytes=16777216
+mksquashfs=mksquashfs version 4.7.5 (2026/03/01)
+original_squashfs_bytes_used=8724885
+rebuilt_squashfs_file_bytes=8728576
+rebuilt_squashfs_bytes_used=8728416
+rebuilt_squashfs_inode_count=795
+overlay_range=[0x00000000,0x00853000)
+preserved_tail_start=0x00853000
+preserved_0xc00000_to_eof_sha256=66fb3dacfca264a24dd0173bf62756e359529d9d30dce737543fb2a9930c0383
+inittab_bytes=49
+inittab_sha256=3acb1fae9f4c003243476b2335a28dc6b63a84ae2dc7d07c5da5483453871447
+validation=valid SquashFS 4:0, LZMA, block size 131072; original inode count preserved
+hardware_write_performed=no
+
+[U9]
+source_image=U9.bin
+source_sha256=334bf0ee1ab50bdcfafaf6a1a65ed266dea6b5b27ada864f2f72369e848635f6
+output_image=U9-programmer-read-shell.bin
+output_sha256=fb5b23684580b82ee9dcbcd78c52a21e77bea391daa30fc05663952df1dd3dac
+image_bytes=16777216
+mksquashfs=mksquashfs version 4.7.5 (2026/03/01)
+original_squashfs_bytes_used=8724402
+rebuilt_squashfs_file_bytes=8728576
+rebuilt_squashfs_bytes_used=8727340
+rebuilt_squashfs_inode_count=793
+overlay_range=[0x00000000,0x00853000)
+preserved_tail_start=0x00853000
+preserved_0xc00000_to_eof_sha256=cd3517473707d59c3d915b52a3e16213cadce80d9ffb2b4371958fb7acb51a08
+inittab_bytes=49
+inittab_sha256=3acb1fae9f4c003243476b2335a28dc6b63a84ae2dc7d07c5da5483453871447
+validation=valid SquashFS 4:0, LZMA, block size 131072; original inode count preserved
+hardware_write_performed=no
