@@ -1,36 +1,122 @@
-== rootfs tarball ==
-
+== rootfs dir ==
+/home/runner/ib/build_dir/target-mips_24kc_musl/root-ath79
 == ib bin files ==
-/home/runner/ib/bin/targets/ath79/generic/openwrt-25.12.6-ath79-generic-8dev_carambola2-squashfs-sysupgrade.bin
 /home/runner/ib/bin/targets/ath79/generic/sha256sums
-/home/runner/ib/bin/targets/ath79/generic/openwrt-25.12.6-ath79-generic-8dev_carambola2.manifest
 /home/runner/ib/bin/targets/ath79/generic/profiles.json
+/home/runner/ib/bin/targets/ath79/generic/openwrt-25.12.6-ath79-generic-8dev_carambola2-squashfs-sysupgrade.bin
+/home/runner/ib/bin/targets/ath79/generic/openwrt-25.12.6-ath79-generic-8dev_carambola2.manifest
 /home/runner/ib/bin/targets/ath79/generic/openwrt-25.12.6-ath79-generic-8dev_carambola2.bom.cdx.json
-== ib-build.log tail ==
-Number of files 843
-Number of fragments 34
-Number of symbolic links 217
-Number of device nodes 1
-Number of fifo nodes 0
-Number of socket nodes 0
-Number of directories 124
-Number of hard-links 0
-Number of ids (unique uids + gids) 1
-Number of uids 1
-	unknown (0)
-Number of gids 1
-	unknown (0)
-5372+1 records in
-5372+1 records out
-2750570 bytes (2.8 MB, 2.6 MiB) copied, 0.0121498 s, 229 MB/s
-41+1 records in
-42+0 records out
-2752512 bytes (2.8 MB, 2.6 MiB) copied, 0.0016181 s, 2.8 GB/s
-8418+1 records in
-8418+1 records out
-4310452 bytes (4.3 MB, 4.1 MiB) copied, 0.0187209 s, 239 MB/s
-padding image to 006c0000
-
-Calculating checksums...
-== ib-info.txt (packages) ==
-no rootfs tarball
+== build_dir top ==
+target-mips_24kc_musl
+== rootfs top level ==
+top: bin
+top: dev
+top: etc
+top: lib
+top: mnt
+top: overlay
+top: proc
+top: rom
+top: root
+top: sbin
+top: sys
+top: tmp
+top: usr
+top: var
+top: www
+== www/cgi-bin ==
+cgi: total 12
+cgi: drwxr-xr-x 2 runner runner 4096 Oct 17 21:45 .
+cgi: drwxr-xr-x 4 runner runner 4096 Oct 17 21:45 ..
+cgi: lrwxrwxrwx 1 runner runner   24 Oct 17 21:45 cgi-backup -> ../../usr/libexec/cgi-io
+cgi: lrwxrwxrwx 1 runner runner   24 Oct 17 21:45 cgi-download -> ../../usr/libexec/cgi-io
+cgi: lrwxrwxrwx 1 runner runner   24 Oct 17 21:45 cgi-exec -> ../../usr/libexec/cgi-io
+cgi: lrwxrwxrwx 1 runner runner   24 Oct 17 21:45 cgi-upload -> ../../usr/libexec/cgi-io
+cgi: -rwxr-xr-x 1 runner runner  660 Oct 17 21:45 luci
+== usr/sbin + sbin ==
+sbin: /home/runner/ib/build_dir/target-mips_24kc_musl/root-ath79/sbin:
+sbin: askfirst
+sbin: devstatus
+sbin: factoryreset
+sbin: firstboot
+sbin: fw3
+sbin: fw4
+sbin: halt
+sbin: hotplug-call
+sbin: hwclock
+sbin: ifconfig
+sbin: ifdown
+sbin: ifstatus
+sbin: ifup
+sbin: init
+sbin: insmod
+sbin: ip
+sbin: jffs2mark
+sbin: jffs2reset
+sbin: kmodloader
+sbin: led.sh
+sbin: logd
+sbin: logread
+sbin: lsmod
+sbin: mkswap
+sbin: modinfo
+sbin: modprobe
+sbin: mount_root
+sbin: mtd
+sbin: netifd
+sbin: pivot_root
+sbin: poweroff
+sbin: procd
+sbin: reboot
+sbin: reload_config
+sbin: rmmod
+sbin: route
+sbin: rpcd
+sbin: seccomp-trace
+sbin: service
+sbin: start-stop-daemon
+sbin: swapoff
+sbin: swapon
+sbin: swconfig
+sbin: switch_root
+sbin: sysctl
+sbin: sysupgrade
+sbin: ubusd
+sbin: uci
+sbin: udevtrigger
+sbin: udhcpc
+sbin: ujail
+sbin: upgraded
+sbin: urandom_seed
+sbin: urngd
+sbin: utrace
+sbin: validate_data
+sbin: wifi
+sbin: 
+sbin: /home/runner/ib/build_dir/target-mips_24kc_musl/root-ath79/usr/sbin:
+sbin: brctl
+sbin: chroot
+sbin: crond
+sbin: dnsmasq
+sbin: dropbear
+sbin: fw_loadenv
+sbin: fw_printenv
+sbin: fw_printsys
+sbin: fw_setenv
+sbin: fw_setsys
+sbin: hostapd
+sbin: iw
+sbin: nft
+sbin: ntpd
+sbin: ntpd-hotplug
+sbin: odhcp6c
+sbin: odhcpd
+sbin: odhcpd-update
+sbin: pppd
+sbin: uhttpd
+sbin: wpa_supplicant
+sbin: wpad
+== lmo count ==
+1
+warning: no .lmo translations found in rootfs
+slice: 251 files, 0 lmo -> openwrt-port/ci-out/rootfs-slice.tar.gz
