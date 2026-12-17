@@ -108,6 +108,22 @@ jobs:
             *.tar.zst) tar --zstd -xf /tmp/ib.tar -C "$HOME/ib" --strip-components=1 ;;
             *) tar -xf /tmp/ib.tar -C "$HOME/ib" --strip-components=1 ;;
           esac
+          # 25.12.6 ImageBuilder 的 GetABISuffix 在 apk tags 空格多值输出时会把
+          # 'openwrt:section=…' 之类的兄弟标签值拼进 ABI 后缀，导致 apk 把
+          # 'openwrt:section' 当包名（world 无法解析）。此处打补丁仅取 abiversion。
+          python3 - <<'EOF'
+          from pathlib import Path
+          p = Path.home() / "ib/Makefile"
+          s = p.read_text()
+          old = "$(shell $(APK) query --fields tags --match provides $(1) | grep openwrt:abiversion | awk -F= '{print $$2; exit}')"
+          new = "$(shell $(APK) query --fields tags --match provides $(1) | tr ' ' '\\n' | sed -n 's/^openwrt:abiversion=//p' | head -1)"
+          if old in s:
+              s = s.replace(old, new)
+              p.write_text(s)
+              print("patched GetABISuffix")
+          else:
+              print("GetABISuffix already different — left untouched")
+          EOF
           ls "$HOME/ib" | head
 
       - name: Build OpenWrt rootfs (luci + zh-cn)
