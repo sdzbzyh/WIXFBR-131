@@ -44,7 +44,7 @@ fail_status() { # fail_status <code> <text>
 # ---- 表单/查询参数 ----
 load_form() {
 	if [ "$REQUEST_METHOD" = "POST" ]; then
-		ubkform --dir "$UBK_WORK" >/dev/null 2>&1 || true
+		/usr/bin/ubkform --dir "$UBK_WORK" >/dev/null 2>&1 || true
 	fi
 }
 fval() { # fval <name> [default]

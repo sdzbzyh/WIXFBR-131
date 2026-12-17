@@ -28,7 +28,7 @@ esac
 [ -e "$dev" ] || { fail_json no_dev "分区设备不存在：$dev"; exit 0; }
 
 log_msg "result: writing $size bytes to $target ($dev)"
-if ubkmtd write "$dev" "$UBK_UPLOAD" >/tmp/openwrt/ubkmtd.last 2>&1; then
+if /usr/bin/ubkmtd write "$dev" "$UBK_UPLOAD" >/tmp/openwrt/ubkmtd.last 2>&1; then
 	auto=$(fval auto_reboot)
 	reboot_flag=false
 	case "$auto" in 1|true|yes|on) reboot_flag=true ;; esac

@@ -3,4 +3,4 @@
 . "${UBK_COMMON:-/usr/share/ubootkit/common.sh}"
 api_init
 hdr_text
-fw_printenv 2>/dev/null || echo "error: fw_printenv unavailable"
+/bin/fw_printenv 2>/dev/null || echo "error: fw_printenv unavailable"

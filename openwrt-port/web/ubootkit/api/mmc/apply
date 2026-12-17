@@ -20,7 +20,7 @@ case "$target" in
 esac
 upload_has || { fail_json no_upload "暂存镜像丢失，请重新上传"; exit 0; }
 log_msg "mmc/apply target=$target size=$size (offset=$(fval offset))"
-if ubkmtd write "$dev" "$UBK_UPLOAD" >/tmp/openwrt/ubkmtd.last 2>&1; then
+if /usr/bin/ubkmtd write "$dev" "$UBK_UPLOAD" >/tmp/openwrt/ubkmtd.last 2>&1; then
 	ok_json "$(printf '{"next_offset":%s,"done":true,"verified":true,"target":"%s"}' "$size" "$target")"
 else
 	msg=$(tail -3 /tmp/openwrt/ubkmtd.last 2>/dev/null | tr '\n' ' ')

@@ -22,8 +22,6 @@ board=$(printf '{"model":"WIXFBR-131","hostname":"%s","cpu":"%s","bogomips":"%s"
 fs0=$(mtd_size fs0); fs1=$(mtd_size fs1)
 [ -z "$fs0" ] && fs0=0
 [ -z "$fs1" ] && fs1=0
-spiparts=$(printf '%s' "$parts" | sed 's/"index":/"index":/g')
-cap=$((${fs0:-0} + ${fs1:-0}))
 
 ok_json "$(printf '{"board":%s,"flash":{"size":16777216,"parts":[%s]},"partitions":[%s],"devices":{"spi":{"present":true,"size":16777216,"capacity_sectors":32768,"parts":[{"index":0,"label":"fs0","size":%s,"type":"part"},{"index":1,"label":"fs1","size":%s,"type":"part"}]},"mmc":{"present":false},"nand":{"present":false}}}' \
 	"$board" "$parts" "$parts" "${fs0:-0}" "${fs1:-0}")"

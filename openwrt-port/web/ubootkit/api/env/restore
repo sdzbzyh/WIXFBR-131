@@ -13,7 +13,7 @@ while IFS='=' read -r k v; do
 		*[!a-zA-Z0-9_]*) continue ;;
 	esac
 	[ $n -ge 64 ] && break
-	if fw_setenv "$k" "$v" 2>/dev/null; then
+	if /bin/fw_setenv "$k" "$v" 2>/dev/null; then
 		n=$((n + 1))
 	else
 		fail_json env_restore_failed "第 $((n + 1)) 项 ($k) 写入失败，已中止"

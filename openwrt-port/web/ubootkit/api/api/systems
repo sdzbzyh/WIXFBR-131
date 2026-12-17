@@ -2,7 +2,7 @@
 # GET /cgi-bin/ubk/api/systems —— 可启动系统槽（bootmgr.js: info.current + info.systems[]）
 . "${UBK_COMMON:-/usr/share/ubootkit/common.sh}"
 api_init
-cur=$(fw_printenv boot_select 2>/dev/null | cut -d= -f2)
+cur=$(/bin/fw_printenv boot_select 2>/dev/null | cut -d= -f2)
 [ -z "$cur" ] && cur=0
 fs0=$(mtd_size fs0); fs1=$(mtd_size fs1)
 ok_json "$(printf '{"current":"%s","systems":[{"index":0,"label":"fs0","kernel":"/boot/uImageNP","root":"mtdblock0","size":%s,"bootable":true},{"index":1,"label":"fs1","kernel":"/boot/uImageNP","root":"mtdblock8","size":%s,"bootable":true}]}' \

@@ -10,7 +10,7 @@ case "$name" in
 		fail_json invalid_name "环境变量名非法：$name"; exit 0 ;;
 esac
 log_msg "env/reset/single $name"
-if fw_setenv "$name" 2>/dev/null; then
+if /bin/fw_setenv "$name" 2>/dev/null; then
 	ok_text "OK"
 else
 	fail_json env_reset_failed "fw_setenv 执行失败"

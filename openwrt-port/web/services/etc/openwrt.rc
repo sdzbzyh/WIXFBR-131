@@ -63,9 +63,11 @@ done
 sleep 1
 
 # uhttpd（LuCI 主 Web + uBootKit 维护站，TCP 80）
+UH_UBUS=""
+[ -e /usr/lib/uhttpd/uhttpd_ubus.so ] && UH_UBUS="-u /ubus"
 for u in /usr/sbin/uhttpd /sbin/uhttpd; do
 	if [ -x "$u" ]; then
-		"$u" -f -h /www -x /cgi-bin -u /ubus \
+		"$u" -f -h /www -x /cgi-bin $UH_UBUS \
 			-I index.html -I index.htm \
 			-t 60 -T 30 -n 4 -N 16 -r "WIXFBR-131" \
 			>/tmp/openwrt/uhttpd.log 2>&1 &
@@ -77,16 +79,16 @@ done
 # ---- 6) webwatch：轻量守护（每 60 秒拉起挂掉的服务）----
 ( while :; do
 	sleep 60
-	if ! killall -0 uhttpd 2>/dev/null; then
+	if ! pidof uhttpd >/dev/null 2>&1; then
 		echo "[$(date '+%F %T' 2>/dev/null)] webwatch: uhttpd gone, restart" >>/tmp/openwrt/openwrt.log
-		/usr/sbin/uhttpd -f -h /www -x /cgi-bin -u /ubus -I index.html -I index.htm \
+		/usr/sbin/uhttpd -f -h /www -x /cgi-bin $UH_UBUS -I index.html -I index.htm \
 			-t 60 -T 30 -n 4 -N 16 -r "WIXFBR-131" >>/tmp/openwrt/uhttpd.log 2>&1 &
 	fi
-	if ! killall -0 rpcd 2>/dev/null; then
+	if ! pidof rpcd >/dev/null 2>&1; then
 		echo "[$(date '+%F %T' 2>/dev/null)] webwatch: rpcd gone, restart" >>/tmp/openwrt/openwrt.log
 		/usr/sbin/rpcd >>/tmp/openwrt/rpcd.log 2>&1 &
 	fi
-	if ! killall -0 ubusd 2>/dev/null; then
+	if ! pidof ubusd >/dev/null 2>&1; then
 		/usr/sbin/ubusd >>/tmp/openwrt/ubusd.log 2>&1 &
 	fi
   done ) >/dev/null 2>&1 &

@@ -10,8 +10,8 @@ payload=$(token_check "$tok")
 target=$(printf '%s' "$payload" | cut -d' ' -f2)
 case "$target" in 0|1) ;; *) fail_json bad_target "启动槽非法"; exit 0 ;; esac
 log_msg "boot/apply boot_select=$target"
-if fw_setenv boot_select "$target" 2>/dev/null; then
-	readback=$(fw_printenv boot_select 2>/dev/null | cut -d= -f2)
+if /bin/fw_setenv boot_select "$target" 2>/dev/null; then
+	readback=$(/bin/fw_printenv boot_select 2>/dev/null | cut -d= -f2)
 	if [ "$readback" = "$target" ]; then
 		[ "$target" = "0" ] && sel=fs0 || sel=fs1
 		ok_json "$(printf '{"verified":true,"bootcmd":"setenv boot_select %s; reset","bootcmd_display":"boot_select=%s (%s)","message":"已写入并读回校验；重启后生效"}' \

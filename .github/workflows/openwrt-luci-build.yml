@@ -53,18 +53,13 @@ jobs:
             build-essential clang cmake git zstd curl wget file rsync \
             libncurses-dev python3 python3-pip python3-venv squashfs-tools
 
-      - name: Deterministic squashfs-tools 4.7.5
+      - name: Deterministic host tools (xz 5.4.1 + squashfs-tools 4.7.5)
         run: |
           set -e
-          curl -sL "https://codeload.github.com/plougher/squashfs-tools/tar.gz/refs/tags/4.7.5" -o /tmp/sq.tgz
-          mkdir -p "$HOME/build/host"
-          tar xzf /tmp/sq.tgz -C /tmp
-          make -C /tmp/squashfs-tools-4.7.5/squashfs-tools \
-            LZMA_XZ_SUPPORT=1 COMP_DEFAULT=lzma mksquashfs unsquashfs -j"$(nproc)"
-          cp /tmp/squashfs-tools-4.7.5/squashfs-tools/{mksquashfs,unsquashfs} "$HOME/build/host/bin/" 2>/dev/null || {
-            mkdir -p "$HOME/build/host/bin"
-            cp /tmp/squashfs-tools-4.7.5/squashfs-tools/{mksquashfs,unsquashfs} "$HOME/build/host/bin/"
-          }
+          # 与本地构建完全相同的配方（fetch_sources.sh 校验 sha256，build_host_tools.sh
+          # 以 xz 5.4.1 的 liblzma 构建 squashfs-tools 4.7.5 legacy-LZMA）
+          sh openwrt-port/build/fetch_sources.sh "$HOME/build"
+          sh openwrt-port/build/build_host_tools.sh "$HOME/build"
           "$HOME/build/host/bin/mksquashfs" -version | head -1
 
       - name: zig toolchain + device helpers
@@ -135,7 +130,7 @@ jobs:
           [ -n "$PROFILE" ] || { echo "FATAL: cannot resolve an ImageBuilder profile"; make info | head -40; exit 1; }
           echo "PROFILE=$PROFILE" | tee -a "$GITHUB_ENV"
           make image PROFILE="$PROFILE" \
-            PACKAGES="luci luci-theme-bootstrap luci-i18n-base-zh-cn uhttpd rpcd rpcd-mod-file rpcd-mod-ucode ucode-mod-fs ucode-mod-uci ucode-mod-ubus" \
+            PACKAGES="luci luci-theme-bootstrap luci-i18n-base-zh-cn uhttpd uhttpd-mod-ubus rpcd rpcd-mod-file rpcd-mod-ucode ucode-mod-fs ucode-mod-uci ucode-mod-ubus" \
             DISABLED_SERVICES="" \
             -j"$(nproc)" 2>&1 | tee "$HOME/ib-build.log"
           find bin -name "*rootfs.tar.gz" | head

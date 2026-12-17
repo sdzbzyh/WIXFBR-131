@@ -5,9 +5,11 @@ NAME=uhttpd
 BIN=/usr/sbin/uhttpd
 [ -x "$BIN" ] || BIN=/sbin/uhttpd
 export LD_LIBRARY_PATH=/usr/lib/uhttpd:/usr/lib/owrt-libs:/usr/lib:/lib
+UH_UBUS=""
+[ -e /usr/lib/uhttpd/uhttpd_ubus.so ] && UH_UBUS="-u /ubus"
 
 start() {
-	"$BIN" -f -h /www -x /cgi-bin -u /ubus -I index.html -I index.htm \
+	"$BIN" -f -h /www -x /cgi-bin $UH_UBUS -I index.html -I index.htm \
 		-t 60 -T 30 -n 4 -N 16 -r "WIXFBR-131" \
 		>/tmp/openwrt/uhttpd.log 2>&1 &
 	echo "$NAME started pid=$!"
@@ -20,7 +22,7 @@ start) start ;;
 stop) stop ;;
 restart) stop; sleep 1; start ;;
 status)
-	if killall -0 "$NAME" 2>/dev/null; then echo "$NAME running"; else echo "$NAME stopped"; fi
+	if pidof "$NAME" >/dev/null 2>&1; then echo "$NAME running"; else echo "$NAME stopped"; fi
 	;;
 *) echo "usage: $0 {start|stop|restart|status}"; exit 1 ;;
 esac
