@@ -13,7 +13,6 @@ PATH=/usr/sbin:/usr/bin:/sbin:/bin
 export PATH
 mkdir -p /tmp/openwrt
 exec 3>>/tmp/openwrt/openwrt.log
-exec 4>>/tmp/openwrt/openwrt.log
 
 say() { # 受控的串口标记（仅关键节点）
 	echo "openwrt.rc: $*" > /dev/console 2>/dev/null
