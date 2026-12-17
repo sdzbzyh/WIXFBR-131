@@ -8,6 +8,7 @@
 - `init_np`、`init_wp` 分别设置 `PS1` 为 `NP # `、`WP # `，说明固件按启动角色区分环境；但它们随后交给 BusyBox init，不能据此断定同一串口可同时访问两个 Linux 实例。
 - 内核二进制含 `console=`、`earlycon`、`ttyS` 相关字符串，表明编译进控制台支持；它们本身不证明本机启动参数、UART 号/引脚或波特率。
 - rootfs 的 `apps/RemoteProxy.cfg` 为一个软件接口记录 `/dev/ttyS0`、115200 baud；这是软件配置线索，不是板级 UART 引脚或 boot console baud 的独立确认。
+- U7/U9 的 `/etc/inittab_shell` 都额外含 `ttyS0::respawn:-/bin/ash`，而默认 `/etc/inittab` 只有 `::sysinit:/setup_np.msh`，且两个 init 文件均未发现选择 `inittab_shell` 的逻辑。若把这行加入活动 `/etc/inittab`，BusyBox init 将直接 respawn `ash`，不是先启动 `getty`/`login`；因此应视为**无口令的 root 串口 shell**，不是安全认证入口。该改动仅在启动 console 确实接到 ttyS0、串口线序和逻辑电平已确认时才可能可用；目前这些条件未获独立确认。
 
 ## 安全采集顺序
 
@@ -54,6 +55,14 @@ fw_printenv 2>/dev/null
 再保存 `dmesg`（只读）与 `ifconfig -a`/`ip link` 输出。遇到文件不存在、权限受限或命令不支持时记录错误即可，不要通过 `insmod`、`rmmod`、`devmem`、写 proc/sys 节点或打开 `/dev/mtd*` 来“补查”。
 
 分享前遮盖 Wi-Fi 密钥、密码、私钥/证书、设备序列号及可用于登录的令牌；保留 `/proc/mtd`、内存范围、IRQ、模块名、启动参数与错误文字。不要为收集信息读取/导出校准区或整片 Flash；如未来确需备份，须先确认器件、读出方式、数据敏感性和完整恢复方案。
+
+## 离线启用 shell 与编程器写回的边界
+
+从文件系统层面看，可以在**离线副本**中把 `/etc/inittab_shell` 的 tty 行合并到 `/etc/inittab`，或采用同等的 init 配置；这不是只改 `conshell`。但该行会直接启动无认证的 root `ash`，仅应用于隔离的实验设备/受控串口，并应有不启用它的回退镜像。当前仓库没有生成或验证过重建后的 SquashFS/固件镜像。
+
+`U7.bin`/`U9.bin` 是各 16 MiB、文件偏移 0 以 SquashFS `hsqs` 开始的固件镜像；各自 rootfs 都同时含 `/boot/uImageNP` 与 `/boot/uImageWP`，不是已证明的两份主/备整芯片 dump。文件大小与启动日志中的 16 MiB Flash 容量相同，不足以证明偏移、分区、bootloader 或整片写入映射。未经原始 Flash 读取备份、真实 `/proc/mtd`/U-Boot 分区资料、器件型号与可验证恢复链，不得把任一 `.bin` 当作 programmer 的整片写入文件，也不能只因某份看起来较新就覆盖它。
+
+如果未来获得安全的硬件/备份条件，先只在副本上打补丁、按原参数重建文件系统并做字节/超级块/边界验证；随后仍需把 rebuilt rootfs 放回已确认的正确分区/偏移，并对比完整读回校验。不要擦除 bootloader、calibration/E2P、JFFS2 配置或另一启动槽。该项当前只做静态可行性评估，未修改原始 U7/U9、未产出可刷镜像、未连接 programmer。
 
 ## 能解决哪些项目问题
 

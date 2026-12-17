@@ -67,7 +67,7 @@
 **阶段结论 / Go-No-Go：**
 
 - **GO：可以立项做 WIXFBR-131 专用 OpenWrt 移植。** 架构、U7/U9 固件、NP/WP、Beceem GDMA/VEoSHM 和 RT3050F iNIC 用户态/驱动链已有足够证据划定工作包；iNIC 的 `msg_center` 加载命令、`miimaster=bcmlan`、EEPROM/MAC/profile 准备链现已函数/字符串级定位。不能套用 RT305x 整机 target，也没有可直接刷入的现成镜像。
-- **NO-GO：不能声称已完成适配、已有可启动 OpenWrt 镜像或可安全刷机。** 当前仓库只含固件/静态分析，没有 BCS5350 BSP/kernel source/config、可构建 target、SoC memory/IRQ/resource map、实时 MTD 表和验证恢复路径。闭源 2.6.29.4 模块不等于现代 OpenWrt ABI 可用；Flash、校准数据与恢复风险仍未闭合。
+- **NO-GO：不能声称已完成适配、已有可启动 OpenWrt 镜像或可安全刷机。** 当前仓库只含固件/静态分析，没有 BCS5350 BSP/kernel source/config、可构建 target、SoC memory/IRQ/resource map、实时 MTD 表和验证恢复路径。U7/U9 是两个固件版本，各自都含 NP 与 WP 内核；现有证据不把它们映射为 primary/backup 槽。U7 的 build banner 时间较新（2013，相对 U9 2011），但不能据此推断设备当前运行版本或应只编辑其中一个。闭源 2.6.29.4 模块不等于现代 OpenWrt ABI 可用；Flash、校准数据与恢复风险仍未闭合。串口 shell 的离线修改可能性、`inittab_shell` 的无认证 root `ash` 风险，以及为何不能把 U7/U9 直接当作 programmer 全片镜像，见 [`serial-access-plan.md`](serial-access-plan.md)。
 - **现实推进顺序：** 先取得或重建 BCS5350 可启动内核/BSP基础，再拆出 GDMA/VEoSHM 平台 service，随后接入 RT3050F MII/RaCfg iNIC、AR8236 switch 与 WiMAX/校准组件；每一阶段只做静态/离线构建检查，先不刷机。串口诊断按 [`serial-access-plan.md`](serial-access-plan.md) 的防写入条件执行，不能为了多拿日志触发未知的 Flash/E2P 持久化路径。
 
 因此准确的肯定是：**我们可以开始并有明确路线适配 OpenWrt；目前还不能保证能够成功启动，更不能说已可刷。**
