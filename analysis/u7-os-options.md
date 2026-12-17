@@ -24,11 +24,11 @@ This is a recommendation about the **rootfs build system**, not a claim that Bui
 - The NP kernel is Linux 2.6.29.4 on a reported MIPS 4KEc V7.0; the command line exposes `49M@438M` for this NP Linux view. Do not treat this as a measurement of the other SoC's RAM or sum of both RAMs.
 - U7 user-space ELF evidence identifies big-endian MIPS O32 soft-float. The U7 rootfs contains `libuClibc-0.9.30.so`, BusyBox and vendor init, but no `opkg`, `procd`, `ubus`, or `uci` setup. Building a new rootfs means deciding how vendor binaries continue to resolve their original uClibc ABI.
 - The user's `lsmod`/`ifconfig` output shows the current vendor stack (`bcmlan`, `bcm_gdma`, `veosm`, `rt3052_iNIC`, etc.) starts in this U7 run. These binary modules are for the vendor 2.6.29.4 kernel; they are not portable to a new kernel just by copying them.
-- The current workspace has no MIPS cross-compiler or `qemu-system-mips`. The first compile test has not yet been performed.
+- Buildroot's minimal MIPS32R2 BE/O32/soft-float configuration has been generated in an external scratch checkout, but its toolchain build is currently blocked by the missing host `/usr/bin/file` prerequisite. No target compiler or ELF probe exists yet; see [`buildroot-u7-probe.md`](buildroot-u7-probe.md).
 
 ## Suggested path
 
-1. **Buildroot generic MIPS32R2 big-endian ABI probe:** compile a tiny test and minimal utilities; inspect ELF class/endian, ABI, float mode, and instruction requirements against U7. This is a compiler test, not a BCS5350 image.
+1. **Buildroot generic MIPS32R2 big-endian ABI probe:** after satisfying the host prerequisite recorded in [`buildroot-u7-probe.md`](buildroot-u7-probe.md), compile a tiny test and minimal utilities; inspect ELF class/endian, ABI, float mode, and instruction requirements against U7. This is a compiler test, not a BCS5350 image.
 2. **Resolve libc/runtime strategy:** keep vendor uClibc 0.9.30 for old U7 programs, or rebuild selected components against a controlled libc. Do not assume uClibc-ng, musl, or glibc will transparently run existing vendor apps.
 3. **Assemble a minimal Buildroot rootfs offline:** preserve init_np/init_wp launch behavior and required vendor modules/firmware; do not alter kernel, U-Boot, environment, DSD/E2P, or flash-write tooling.
 4. **Validate image structure/size and startup dependencies** in an isolated tree. Only after those checks should a U7-derived user-space candidate be considered. U9 remains frozen.

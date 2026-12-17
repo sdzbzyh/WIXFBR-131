@@ -1,112 +1,45 @@
-name: Firmware format compatibility probe
+name: U7 firmware format probe
 
 on:
   push:
     branches:
       - arena/c11ac337-wixfbr-131
-    paths-ignore:
-      - analysis/**
+    paths:
+      - U7.bin
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  probe:
+  probe-u7-only:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - name: Check out the current branch
+      - name: Check out this branch
         uses: actions/checkout@v4
 
       - name: Prepare diagnostics
-        run: mkdir -p probe/logs probe/extracted
+        run: mkdir -p "$RUNNER_TEMP/u7-format-probe"
 
-      - name: Install standard SquashFS reader
+      - name: Install SquashFS reader
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes squashfs-tools
+
+      - name: Inspect U7 image only
         shell: bash
         run: |
-          set +e
-          sudo apt-get update > probe/logs/package-install.txt 2>&1
-          update_status=$?
-          echo "apt-get update exit=$update_status" >> probe/logs/package-install.txt
-          if [ "$update_status" -eq 0 ]; then
-            sudo apt-get install --yes squashfs-tools >> probe/logs/package-install.txt 2>&1
-            echo "apt-get install exit=$?" >> probe/logs/package-install.txt
-          fi
-          if command -v unsquashfs >/dev/null 2>&1; then
-            unsquashfs -version >> probe/logs/package-install.txt 2>&1
-            echo "unsquashfs_available=yes" >> probe/logs/package-install.txt
-          else
-            echo "unsquashfs_available=no" >> probe/logs/package-install.txt
-          fi
-          exit 0
+          set -euo pipefail
+          unsquashfs -version > "$RUNNER_TEMP/u7-format-probe/tool-version.txt" 2>&1
+          unsquashfs -s U7.bin > "$RUNNER_TEMP/u7-format-probe/U7-summary.txt" 2>&1
+          sha256sum U7.bin > "$RUNNER_TEMP/u7-format-probe/U7-sha256.txt"
 
-      - name: Probe images without executing firmware
-        shell: bash
-        run: |
-          set +e
-          if ! command -v unsquashfs >/dev/null 2>&1; then
-            echo "Skipped: unsquashfs was not installed; see package-install.txt" \
-              > probe/logs/probe-skipped.txt
-            exit 0
-          fi
-          for image in U7.bin U9.bin; do
-            base="${image%.bin}"
-            sudo unsquashfs -s "$image" >"probe/logs/${base}-summary.txt" 2>&1
-            echo "$?" >"probe/logs/${base}-summary.exit"
-            sudo unsquashfs -no-progress -d "probe/extracted/${base}" "$image" \
-              >"probe/logs/${base}-extract.txt" 2>&1
-            echo "$?" >"probe/logs/${base}-extract.exit"
-            sudo find "probe/extracted/${base}" -maxdepth 3 -type f -printf '%P %s bytes\n' \
-              >"probe/logs/${base}-files.txt" 2>&1
-          done
-          mkdir -p analysis/rootfs
-          if [ -d probe/extracted/U7 ] && [ -d probe/extracted/U9 ]; then
-            for base in U7 U9; do
-              sudo find "probe/extracted/${base}" -type f -printf '%s\n' \
-                | awk -v name="$base" '{bytes += $1; files += 1} END {printf "%s regular_files=%d regular_file_bytes=%d\n", name, files, bytes}' \
-                >> probe/logs/tree-stats.txt
-              sudo tar --sort=name --pax-option=delete=atime,delete=ctime --numeric-owner --same-owner --xattrs --acls -czf \
-                "analysis/rootfs/${base}-rootfs.tar.gz" -C "probe/extracted/${base}" .
-              sudo chown "$(id -u):$(id -g)" "analysis/rootfs/${base}-rootfs.tar.gz"
-              chmod u+rw "analysis/rootfs/${base}-rootfs.tar.gz"
-            done
-          fi
-          python3 analysis/extract_uimages.py > probe/logs/uimage-carve.txt 2>&1
-          cp analysis/extracted/manifest.json probe/logs/uimage-manifest.json
-          sha256sum U7.bin U9.bin > probe/logs/input-sha256.txt
-          exit 0
-
-      - name: Upload probe logs and any extracted files
+      - name: Upload U7-only diagnostics
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: firmware-format-probe
-          path: probe/logs/
+          name: u7-firmware-format-probe
+          path: ${{ runner.temp }}/u7-format-probe/
           if-no-files-found: error
           retention-days: 7
-
-      - name: Publish non-sensitive probe diagnostics
-        if: always()
-        shell: bash
-        run: |
-          mkdir -p analysis/actions-probe
-          cp -a probe/logs/. analysis/actions-probe/
-          {
-            for image in U7 U9; do
-              printf '%s summary_exit=' "$image"
-              cat "probe/logs/${image}-summary.exit" 2>/dev/null || echo missing
-              printf '%s extract_exit=' "$image"
-              cat "probe/logs/${image}-extract.exit" 2>/dev/null || echo missing
-              printf '%s listed_files=' "$image"
-              wc -l < "probe/logs/${image}-files.txt" 2>/dev/null || echo 0
-            done
-            cat probe/logs/tree-stats.txt 2>/dev/null || true
-          } > analysis/actions-probe/overview.txt
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add analysis/actions-probe/ analysis/rootfs/
-          if ! git diff --cached --quiet; then
-            git commit -m "Record Actions firmware format probe results"
-            git push origin "HEAD:${GITHUB_REF_NAME}"
-          fi

@@ -1,0 +1,112 @@
+name: Buildroot U7 ABI probe
+
+on:
+  push:
+    branches:
+      - arena/c11ac337-wixfbr-131
+    paths:
+      - .github/workflows/buildroot-u7-abi-probe.yml
+      - analysis/buildroot-u7-probe.defconfig
+      - analysis/buildroot-u7-abi-probe.c
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: buildroot-u7-abi-probe-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  toolchain-and-elf-probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      BUILDROOT_SRC: ${{ github.workspace }}/buildroot-src
+      BUILDROOT_OUT: ${{ runner.temp }}/buildroot-u7-output
+      PROBE_OUT: ${{ runner.temp }}/buildroot-u7-probe
+    steps:
+      - name: Check out this branch
+        uses: actions/checkout@v4
+
+      - name: Check out pinned Buildroot source
+        uses: actions/checkout@v4
+        with:
+          repository: buildroot/buildroot
+          ref: 86c51b8c886a22f47e2b336cb2d51c785f267cd2
+          path: buildroot-src
+          persist-credentials: false
+
+      - name: Install Buildroot host prerequisites
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$PROBE_OUT/logs"
+          sudo apt-get update 2>&1 | tee "$PROBE_OUT/logs/apt-update.txt"
+          sudo apt-get install --yes \
+            bc build-essential cpio file flex bison git libncurses-dev \
+            perl python3 rsync unzip wget 2>&1 \
+            | tee "$PROBE_OUT/logs/apt-install.txt"
+          /usr/bin/file --version | tee "$PROBE_OUT/logs/host-file-version.txt"
+
+      - name: Configure the minimal U7 probe
+        shell: bash
+        run: |
+          set -euo pipefail
+          make -C "$BUILDROOT_SRC" O="$BUILDROOT_OUT" \
+            BR2_DEFCONFIG="$GITHUB_WORKSPACE/analysis/buildroot-u7-probe.defconfig" \
+            defconfig 2>&1 | tee "$PROBE_OUT/logs/defconfig.txt"
+          grep -E '^BR2_(ENDIAN|GCC_TARGET_ABI|SOFT_FLOAT|mips_32r2|TOOLCHAIN_BUILDROOT_LIBC|UCLIBC_MIPS_ABI)=' \
+            "$BUILDROOT_OUT/.config" | tee "$PROBE_OUT/logs/resolved-abi-config.txt"
+
+      - name: Build the cross toolchain only
+        shell: bash
+        run: |
+          set -euo pipefail
+          make -C "$BUILDROOT_SRC" O="$BUILDROOT_OUT" -j2 toolchain \
+            2>&1 | tee "$PROBE_OUT/logs/toolchain-build.txt"
+
+      - name: Compile and inspect the probe ELF without running it
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$PROBE_OUT/elf"
+          target_cc="$(find "$BUILDROOT_OUT/host/bin" -maxdepth 1 \
+            \( -type f -o -type l \) -name '*-gcc' -print | sort | head -n 1)"
+          test -n "$target_cc"
+          {
+            echo "compiler=$target_cc"
+            "$target_cc" -dumpmachine
+            "$target_cc" -v 2>&1
+            "$target_cc" -Q --help=target
+          } > "$PROBE_OUT/logs/compiler-target.txt"
+          "$target_cc" -march=mips32r2 -mabi=32 -msoft-float \
+            -fno-pie -no-pie \
+            "$GITHUB_WORKSPACE/analysis/buildroot-u7-abi-probe.c" \
+            -o "$PROBE_OUT/elf/u7-abi-probe"
+          readelf -h -A "$PROBE_OUT/elf/u7-abi-probe" \
+            > "$PROBE_OUT/logs/readelf-header-attributes.txt"
+          objdump -d "$PROBE_OUT/elf/u7-abi-probe" \
+            > "$PROBE_OUT/logs/objdump-disassembly.txt"
+          cp "$GITHUB_WORKSPACE/analysis/buildroot-u7-abi-probe.c" \
+            "$PROBE_OUT/elf/"
+          cat "$PROBE_OUT/logs/readelf-header-attributes.txt"
+          grep -Eq 'Class:.*ELF32' "$PROBE_OUT/logs/readelf-header-attributes.txt"
+          grep -Eq 'Data:.*big endian' "$PROBE_OUT/logs/readelf-header-attributes.txt"
+          grep -Eq 'Machine:.*MIPS' "$PROBE_OUT/logs/readelf-header-attributes.txt"
+          grep -Eiq 'Flags:.*o32' "$PROBE_OUT/logs/readelf-header-attributes.txt"
+          grep -Eiq 'Flags:.*mips32r2' "$PROBE_OUT/logs/readelf-header-attributes.txt"
+          grep -Eiq '(FP ABI:|Tag_GNU_MIPS_ABI_FP:).*soft float' \
+            "$PROBE_OUT/logs/readelf-header-attributes.txt"
+          grep -E 'Flags:|MIPS ABI FP|MIPS ABI|ISA' \
+            "$PROBE_OUT/logs/readelf-header-attributes.txt" \
+            > "$PROBE_OUT/logs/abi-check-lines.txt" || true
+
+      - name: Upload U7 toolchain and ELF probe results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: buildroot-u7-abi-probe
+          path: ${{ runner.temp }}/buildroot-u7-probe/
+          if-no-files-found: warn
+          retention-days: 14
