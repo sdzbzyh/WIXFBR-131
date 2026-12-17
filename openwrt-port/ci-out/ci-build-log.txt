@@ -1,46 +1,6 @@
 == imagebuilder ==
 IB_URL=https://downloads.openwrt.org/releases/25.12.6/targets/ath79/generic/openwrt-imagebuilder-25.12.6-ath79-generic.Linux-x86_64.tar.zst
 == build log tail ==
-Checking 'xargs'... ok.
-Checking 'patch'... ok.
-Checking 'diff'... ok.
-Checking 'cp'... ok.
-Checking 'seq'... ok.
-Checking 'awk'... ok.
-Checking 'grep'... updated.
-Checking 'egrep'... updated.
-Checking 'getopt'... ok.
-Checking 'realpath'... ok.
-Checking 'stat'... ok.
-Checking 'gzip'... updated.
-Checking 'unzip'... ok.
-Checking 'bzip2'... ok.
-Checking 'wget'... ok.
-Checking 'install'... ok.
-Checking 'perl'... ok.
-Checking 'python'... updated.
-Checking 'python3'... updated.
-Checking 'python3-distutils'... ok.
-Checking 'python3-stdlib'... ok.
-Checking 'file'... ok.
-Checking 'which'... ok.
-Checking 'ldconfig-stub'... ok.
-Building images for ath79 - 8devices Carambola2
-Packages: luci luci-theme-bootstrap luci-i18n-base-zh-cn uhttpd uhttpd-mod-ubus rpcd rpcd-mod-file rpcd-mod-ucode ucode-mod-fs ucode-mod-uci ucode-mod-ubus apk-mbedtls base-files ca-bundle dnsmasq dropbear firewall4 fstools kernel kmod-ath9k kmod-gpio-button-hotplug kmod-nft-offload kmod-usb-chipidea2 libc libgcc libustream-mbedtls logd mtd netifd nftables odhcp6c odhcpd-ipv6only ppp ppp-mod-pppoe procd-ujail swconfig uboot-envtools uci uclient-fetch urandom-seed urngd wpad-basic-mbedtls "base-files=1718~981c978eff" "libc=1.2.5-r5" "kernel=6.12.112~7f15b2e770f44b07009c08f8e8971baf-r1"
-
-WARNING: opening /home/runner/ib/packages/packages.adb: No such file or directory
-OK: 0 B in 0 packages
-Package list missing or not up-to-date, generating it.
-
-Building package index...
-
-Installing packages...
-ERROR: unable to select packages:
-  openwrt:section (no such package):
-    required by: world[openwrt:section]
-make[2]: *** [Makefile:254: package_install] Error 1
-make[1]: *** [Makefile:183: _call_image] Error 2
-make: *** [Makefile:357: image] Error 2
 == slice inventory ==
 0
 == image manifest ==
