@@ -40,13 +40,14 @@
 
 这一支的可借鉴之处是**移植方法**：锁定真正目标的 U-Boot 源码/版本，单独建立 build entrypoint，把 uBootKit 上层组件与目标 SoC/存储/网卡钩子隔离；PA-220 的 OCTEON 驱动、memory map、镜像头、分区代码则不能搬到 BCS5350。
 
-## 与本机文件的新增静态交叉检查
+## 与本机文件及 U7 候选运行记录的交叉检查
 
 - U7/U9 文件开头均为 SquashFS `hsqs`，因此这两份文件不是可直接确认的 U-Boot 输入源码或标准 U-Boot 更新包；其编程器完整读出范围/芯片身份仍未记录。
 - 但在原始 `U7.bin` 的**文件偏移** `0x00c00000` 到 `0x00c3ffff`（256 KiB）可找到 U-Boot 代码/字符串，版本字符串位于 `0x00c2a068`：`U-Boot 1.3.4-svn1656 (Nov  3 2011 - 22:58:38)`。此 256 KiB 区域 SHA-256：`a25b4d4486129682fd26ba7184fbd53f3d69aaa374501f8570daa6fab3cd1398`。
 - U7 中还出现 `mtdparts=BeceemFlash.0:...256k@12582912(uboot)...;BeceemFlash.1:...4096k@12582912(reserved1)` 字符串，以及含 `sf erase`/`sf write` 的 `tftp_uboot` 环境文本。它们是固件内静态字符串，不能当成已执行命令或经实机确认的分区映射。
 - U9 在同一文件偏移 `0x00c00000–0x00c3ffff` 的 256 KiB 全为 `0xff`，SHA-256：`3b874d3ba46c638fc3094f8e92fb744ca974893873f8885f54e23760f9b6311b`。用户已确认 U7 是主用且当前运行的固件、U9 是备用固件；此处确认的是逻辑固件角色。该文件区差异本身不能证明物理 Flash 编号、芯片槽位或写入映射。
-- 以上仅定位了旧 U-Boot 版本和映像中的相关区域；没有恢复其完整可重建源代码、配置、板级寄存器表、DDR 初始化代码或可信的写入映射。U7/U9 文件边界不等同于物理芯片/分区边界。
+- 用户后来报告 U7 串口 shell 候选的实机输出来自助手构建的镜像。该次 `console=ttyS0`、`boot_select=0`、`root=/dev/mtdblock0`、`init=/init_np`，并进入 `NP #` ash；Linux `/proc/mtd` 显示 `mtd0=fs0`、`mtd1=uboot` 等当前逻辑表，dmesg 枚举 Chip Select 0/1 两个 BeceemFlash MTD 实例。用户运行的 iNIC/Beceem 模块也能在该次 Linux 启动中加载/出现。精简证据记录见 [`runtime-u7-candidate-validation.md`](runtime-u7-candidate-validation.md)。这是 U7 用户态候选的实机启动证据，不是 U-BootKit 启动/功能验证。
+- 以上仅定位了旧 U-Boot 版本和映像中的相关区域，并取得一次 Linux 运行时逻辑 MTD 表；没有恢复完整可重建 U-Boot 源代码、配置、板级寄存器表、DDR 初始化代码或物理 Flash 写入映射。U7/U9 文件边界不等同于物理芯片/分区边界。
 
 因此本设备眼下最重要的适配基线是 Beceem 定制 U-Boot 1.3.4（如果后续确认其源码/启动链），而不是仓库的 IPQ build，也不是 PA-220 OCTEON binary。MIPS 4KEc 与 OCTEON MIPS64 不能混为一个 ABI；MIPS 指令集家族相近不意味着启动代码、内存布局或二进制兼容。
 
@@ -58,11 +59,11 @@
 2. **寻找/重建 BCS5350 U-Boot build inputs**：优先厂商 BSP/板级源码、准确工具链、defconfig、链接地址、交叉构建与镜像头格式。若只有二进制，先做静态架构/入口/字符串分析，不能把反汇编等同于可维护源码。
 3. **最小串口目标**：先确认原 bootloader 本身是否可复现、控制台和 autoboot 中断行为；不改环境、不重启到写入分支、不写 Flash。仅能在明确允许的 RAM 试运行与恢复条件下考虑进一步运行验证。
 4. **板级只读底座**：实现/核对 BCS5350 的 CPU、时钟、RAM 报告、SPI/Flash 探测和只读分区信息；对 MTD、双芯片及环境区不做猜测。RT3050F 是附属 iNIC，不把它当成主 target 或 Flash 控制器。
-5. **上层功能分级**：先评估只读串口信息与静态页面；网络 Web 服务需要验证 BCS5350 的 `bcmlan`/AR8236 以太网路径，不可假设 Linux `rt3052_iNIC` 模块能直接用于 U-Boot。最后才考虑上传/备份/恢复；实际 erase/write handler 默认排除，除非分区、完整备份和独立恢复路径均已验证并另行授权。
+5. **上层功能分级**：先评估只读串口信息与静态页面。U7 Linux 实机输出确认该次运行中 `bcmlan`、bridge、iNIC/`ra0` 等接口出现并加载，但这不证明 U-Boot 阶段已有 BCS5350 Ethernet 驱动或链路端到端可用；网络 Web 服务仍需独立验证 U-Boot 的 `bcmlan`/AR8236 支持，不可假设 Linux `rt3052_iNIC` 模块能直接用于 U-Boot。最后才考虑上传/备份/恢复；实际 erase/write handler 默认排除，除非分区、完整备份和独立恢复路径均已验证并另行授权。
 
 ## 安全边界
 
 - 本报告没有在设备上执行任何操作。提及的 U-Boot 环境文本中有擦除/写入字符串，**没有运行，也不应为测试而运行**。
 - 用户确认 U7/U9 的逻辑角色分别为主用（当前运行）与备用；但不能因此断定每份是整片 Flash、对应的物理芯片/分区，或可整片回写的镜像。
-- 现有串口 shell 候选镜像用于 Linux 用户态 root shell，与 U-Boot uBootKit 是两层不同的启动阶段；成功进入 Linux shell 不等于已获取 U-Boot 命令行、U-Boot 源码或安全刷机通道。
+- 用户报告 U7 串口 shell 候选已进入 Linux NP ash；该 shell 属于 Linux 用户态，与 U-Boot uBootKit 是两层不同启动阶段。它不等于已获取 U-Boot 命令行、U-Boot 源码或安全刷机通道；U9 候选没有相应实机验证。
 - 适配结论：**上层部分功能有条件可移植；当前无目标 U-Boot 源码/构建目标与启动映射，不能交付 WIXFBR-131 可刷 U-Boot，也不建议把任一分支的预编译 BIN 写入设备。**

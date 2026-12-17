@@ -2,7 +2,7 @@
 
 ## 范围与方法
 
-对 U7/U9 rootfs 中的 `bin/fwupgrade` 和 `bin/adjust_power` 做了 ELF 字符串、符号与指令层面的静态检查；两版本对应程序均逐字节一致。没有执行目标程序、运行 shell 命令、访问设备节点或写入 Flash。`fwupgrade` 的可复现 MIPS32 大端静态反汇编由 [`disassemble_flash_tools.py`](disassemble_flash_tools.py) 生成，输出见 [`flash-tool-disassembly.txt`](flash-tool-disassembly.txt)；`adjust_power` 的 `main` 函数与只读字符串清单由 [`disassemble_adjust_power.py`](disassemble_adjust_power.py) 生成，输出见 [`adjust-power-disassembly.txt`](adjust-power-disassembly.txt)。目标程序在设备上的实际调用参数与分区布局仍未确定。
+对 U7/U9 rootfs 中的 `bin/fwupgrade` 和 `bin/adjust_power` 做了 ELF 字符串、符号与指令层面的静态检查；两版本对应程序均逐字节一致。助手没有执行目标程序、运行这些命令或写入 Flash。用户之后报告 U7 候选在设备上启动，并提供了当次只读 `/proc/mtd`，其中 mtd5 标为 `dsd1`；这为该次 Linux 运行提供了逻辑设备名对应关系，但不确定程序在其他版本上的参数，也不证明 raw Flash、DSD section 与物理地址的完整映射。`fwupgrade` 的可复现 MIPS32 大端静态反汇编由 [`disassemble_flash_tools.py`](disassemble_flash_tools.py) 生成，输出见 [`flash-tool-disassembly.txt`](flash-tool-disassembly.txt)；`adjust_power` 的 `main` 函数与只读字符串清单由 [`disassemble_adjust_power.py`](disassemble_adjust_power.py) 生成，输出见 [`adjust-power-disassembly.txt`](adjust-power-disassembly.txt)。
 
 ## `fwupgrade` 的可见行为
 
@@ -19,9 +19,9 @@ U7/U9 的 `bin/fwupgrade` 字节完全相同（7,528 字节，SHA-256 `94cc36a33
 ## 适配与安全含义
 
 - 现有固件的更新路径与实际 `/proc/mtd` 标签、设备编号及运行时 flash 几何耦合。新系统不能复用猜测出来的 `mtdN`、偏移、长度或升级包格式。
-- `fwupgrade` 的 erase/write 顺序及返回值处理不应被当作可恢复、原子升级流程。没有 U-Boot 环境、真实分区表和经验证的恢复路径时，不调用它，也不做实验性刷写。
+- `fwupgrade` 的 erase/write 顺序及返回值处理不应被当作可恢复、原子升级流程。虽已有 U7 当前运行实例的 Linux `/proc/mtd` 逻辑分区表，但没有 U-Boot 环境核验、programmer 文件到物理芯片/地址范围的对应关系和经验证的恢复路径；因此不调用它，也不做实验性刷写。
 - OpenWrt 适配工程可以先构建在独立介质或可恢复的开发板环境；在明确 bootloader、flash map、rootfs/kernel 分区和救援方法前，不生成面向此设备的可刷镜像。
-- 此分析不确定 mtd5 与 WiMAX 校准数据、`jffs2`、系统镜像或任何特定功能之间的映射。`adjust_power` 引用 `/dev/mtd5` 仅作为程序路径证据。
+- `adjust_power` 静态引用 `/dev/mtd5`；用户提供的当前 U7 `/proc/mtd` 将 mtd5 标为 `dsd1`。这是当次 Linux MTD 逻辑编号与名称的对应，不证明程序读写的实际内容/偏移、DSD 内部结构、其它固件版本映射，或可安全读写。不得为验证而运行 `adjust_power` 或相关写入路径。
 
 ## `adjust_power` 的交叉证据
 

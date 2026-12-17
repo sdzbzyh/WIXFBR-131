@@ -28,7 +28,7 @@ U7/U9 的 `msg_center` 为同一 32-bit big-endian MIPS 可执行文件（127,76
 
 - 不要为了采集串口输出而重启设备或触发 Wi-Fi 配置变更，除非已确认 `WifiCalData` 已存在且有安全的数据备份/恢复计划。
 - 不运行 `wifi_eeprom save`、`setmac`、`wifi_default.sh`、`wifi_eeprom load` 或 `iwpriv ... SaveExtE2P` 来“检查”状态。
-- 用户空间 updater 的 `/dev/mtd5` 与 Beceem Flash2.x DSD 结构仍未完成映射；E2P、DSD、MTD 三者不能互相等同。
+- U7 当前运行时 `/proc/mtd` 将 `/dev/mtd5` 标为 `dsd1`，完成了该次 Linux 逻辑设备名对应；它与 Beceem Flash2.x DSD 内部 section/偏移的关系仍未完成映射。E2P、DSD、MTD 三者不能互相等同。
 
 ## 适配含义
 

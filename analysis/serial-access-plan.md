@@ -9,7 +9,8 @@
 - 内核二进制含 `console=`、`earlycon`、`ttyS` 相关字符串，表明编译进控制台支持；它们本身不证明本机启动参数、UART 号/引脚或波特率。
 - rootfs 的 `apps/RemoteProxy.cfg` 为一个软件接口记录 `/dev/ttyS0`、115200 baud；这是软件配置线索，不是板级 UART 引脚或 boot console baud 的独立确认。
 - U7/U9 的 `/etc/inittab_shell` 都额外含 `ttyS0::respawn:-/bin/ash`，而归档中的默认 `/etc/inittab` 只有 `::sysinit:/setup_np.msh`，两个 init 脚本也未发现选择 `inittab_shell` 的逻辑。若把这行加入活动 `/etc/inittab`，BusyBox init 将直接 respawn `ash`，不是先启动 `getty`/`login`；因此应视为**无口令的 root 串口 shell**，不是安全认证入口。此前静态证据不足以解释默认 shell 的启动机制。
-- 用户随后提供了实际终端片段：`BusyBox v1.14.3 (2013-06-07 10:30:51 CST)`、`NP #`，执行 `?` 得到 `not found`，`help` 列出 ash built-ins。该完整 BusyBox 版本字符串与 U7 `/bin/busybox` 中的 build banner 完全一致；U9 中是 `BusyBox v1.14.3 (2011-11-18 17:11:52 CST)`。这强烈支持该终端来自 U7 用户态。若这段确实是设备 UART 输出，它证明当时存在可交互的 NP ash shell，而不是 U-Boot 提示符。用户没有说明捕获时运行的是原始 U7 还是修改候选镜像，因此不能据此判断 shell 是否由新加的 inittab 行启动；也不能单凭 `#` 提示符独立验证 UID 或登录认证机制。
+- 用户最初提供的终端片段为 `BusyBox v1.14.3 (2013-06-07 10:30:51 CST)`、`NP #`；执行 `?` 得到 `not found`，`help` 列出 ash built-ins。该完整 BusyBox build banner 与 U7 `/bin/busybox` 完全一致；U9 的日期为 2011-11-18。随后用户明确说明下面的详细运行记录来自助手构建的镜像。这证明该次启动已进入 U7 候选对应的 NP Linux/ash，而不是 U-Boot 提示符；但不单凭 `#` 提示符验证 UID 或登录认证机制。
+- 用户提供的只读运行信息还包含 `console=ttyS0`、`boot_select=0`、`root=/dev/mtdblock0`、`init=/init_np`；当前 `/proc/mtd` 逻辑映射了 `fs0`、`uboot`、`jffs2`、`reserved0`、`dsd`、`dsd1`、`env`、`cs` 及 `fs1`、`reserved1`，dmesg 显示 Beceem SNOR Chip Select 0/1 两个 MTD 实例。当前输出摘要和各项证据边界见 [`runtime-u7-candidate-validation.md`](runtime-u7-candidate-validation.md)。这解决了当次运行的 Linux 逻辑分区表和 console 参数，但没有独立核验 programmer 的芯片 ID、写入范围、每个文件到物理 Flash 的映射，或 U9 启动恢复路径。
 
 ## 安全采集顺序
 

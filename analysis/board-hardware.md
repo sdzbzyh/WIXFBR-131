@@ -2,7 +2,7 @@
 
 ## 信息来源和置信度
 
-板上顶标和板级角色由用户确认；用户说明设备串口输出有限，已提供内容是目前全部输出，不假设还能取得更完整日志。用户补充的 PCB 观察确认 BCS5350 与 RT3050F 各自有一颗 RAM，RT3050F 无 Flash；此处按用户板级观察记录，暂未从原理图/实测独立复核 RAM MPN/容量或 Flash 连线。尚无芯片近照、PCB 位号、原理图或走线照片。`MGFS39E2527A-01` 按用户确认的完整型号记录为 Mitsubishi 2.5–2.7 GHz QFN-40 RF 功率放大器；其器件类别和型号在本分析中视为确定，不再列作待识别项。
+板上顶标和板级角色由用户确认；用户之前说明可用串口输出有限，现又提供了 U7 候选启动后的 NP Linux 只读终端信息。该次 `/proc/cmdline`、`/proc/mtd` 与 dmesg 证据见 [`runtime-u7-candidate-validation.md`](runtime-u7-candidate-validation.md)：可确认当次逻辑 root 为 fs0、boot_select=0，并由内核枚举 BeceemFlash.0/1 两个 MTD 实例，但这不能替代 programmer 芯片 ID、完整读写范围或物理接线核验。用户补充的 PCB 观察确认 BCS5350 与 RT3050F 各自有一颗 RAM，RT3050F 无 Flash；此处按用户板级观察记录，暂未从原理图/实测独立复核 RAM MPN/容量或 Flash 连线。尚无芯片近照、PCB 位号、原理图或走线照片。`MGFS39E2527A-01` 按用户确认的完整型号记录为 Mitsubishi 2.5–2.7 GHz QFN-40 RF 功率放大器；其器件类别和型号在本分析中视为确定，不再列作待识别项。
 
 | 板上顶标 | 识别/可能职责 | 固件内交叉证据 | 置信度与待验证项 |
 |---|---|---|---|
@@ -13,9 +13,9 @@
 
 ## Flash 更新器与射频数据边界
 
-U7/U9 的 `bin/fwupgrade` 字节完全相同（SHA-256 `94cc36a33d30a9d7b7d74b62163f3764de3d29d87c0b3b0a1e65b8d9308d95a0`）。其静态反汇编显示 updater 按 `/proc/mtd` 标签定位设备，并包含擦除及原始写入路径；这不能证明任何特定 MTD 标签/编号所代表的功能。`adjust_power` 对 `/dev/mtd5` 的引用也不足以确定其分区用途。行为细节与安全边界见 [`flash-update-analysis.md`](flash-update-analysis.md)。
+U7/U9 的 `bin/fwupgrade` 字节完全相同（SHA-256 `94cc36a33d30a9d7b7d74b62163f3764de3d29d87c0b3b0a1e65b8d9308d95a0`）。其静态反汇编显示 updater 按 `/proc/mtd` 标签定位设备，并包含擦除及原始写入路径；它的逻辑不能证明其它运行版本中的标签映射。用户提供的当前 U7 运行时 `/proc/mtd` 将 mtd5 标为 `dsd1`，故该次运行中的 `adjust_power` `/dev/mtd5` 引用对应 Linux 逻辑设备 `dsd1`；这不等于确定 DSD 内部格式、物理地址或其它版本映射。行为细节与安全边界见 [`flash-update-analysis.md`](flash-update-analysis.md)。
 
-RT3052 iNIC 的模块层与 `msg_center` 用户态反汇编确认了加载参数 `miimaster=bcmlan`、从 EEPROM blob 偏移 4 取 MAC、准备 AP profile、校准 E2P 加载及 MII/RaCfg 路径。模块层分析见 [`inic-driver-analysis.md`](inic-driver-analysis.md)，用户态序列见 [`wifi-startup-analysis.md`](wifi-startup-analysis.md)，逐函数结果见 [`inic-driver-disassembly.txt`](inic-driver-disassembly.txt) 与 [`wifi-startup-disassembly.txt`](wifi-startup-disassembly.txt)。Beceem GDMA、WiMAX NP/WP 与 VEoSHM 模块的静态反汇编揭示 GDMA/SHM 私有 API、NP/WP 描述符复制/回调路径、固件文件下载与 read-back 检查，以及 Flash2.x/DSD 字段和 NVM checksum 校验。它们依赖 Beceem raw Flash/cache/SHM 接口；未能由此映射 Linux MTD 分区或还原 PA1/PA2 物理接线。模块级限制见 [`beceem-platform-analysis.md`](beceem-platform-analysis.md)、[`veoshm-analysis.md`](veoshm-analysis.md) 和 [`bcmlan-analysis.md`](bcmlan-analysis.md)。
+RT3052 iNIC 的模块层与 `msg_center` 用户态反汇编确认了加载参数 `miimaster=bcmlan`、从 EEPROM blob 偏移 4 取 MAC、准备 AP profile、校准 E2P 加载及 MII/RaCfg 路径。模块层分析见 [`inic-driver-analysis.md`](inic-driver-analysis.md)，用户态序列见 [`wifi-startup-analysis.md`](wifi-startup-analysis.md)，逐函数结果见 [`inic-driver-disassembly.txt`](inic-driver-disassembly.txt) 与 [`wifi-startup-disassembly.txt`](wifi-startup-disassembly.txt)。Beceem GDMA、WiMAX NP/WP 与 VEoSHM 模块的静态反汇编揭示 GDMA/SHM 私有 API、NP/WP 描述符复制/回调路径、固件文件下载与 read-back 检查，以及 Flash2.x/DSD 字段和 NVM checksum 校验。它们依赖 Beceem raw Flash/cache/SHM 接口；新的 Linux `/proc/mtd` 输出已确认当前 NP 启动中的逻辑标签映射，但仍不能据此还原 Beceem raw Flash 各 section 的物理含义或 PA1/PA2 接线。模块级限制见 [`beceem-platform-analysis.md`](beceem-platform-analysis.md)、[`veoshm-analysis.md`](veoshm-analysis.md) 和 [`bcmlan-analysis.md`](bcmlan-analysis.md)。
 
 ## 为什么“看见 RT3050”不能直接得出 ramips 主机
 
@@ -28,7 +28,7 @@ U7/U9 用户空间 ELF 是大端 MIPS；内核版本字符串和启动信息指�
 1. 不能拿 RT3050F 的 DTS/profile 当作 WIXFBR-131 整机 DTS，也不能直接把 WIXFBR-131 标成 `ramips/rt305x` 设备。
 2. `rt3052_iNIC.ko` 是旧 2.6.29.4 厂商模块；其二进制固件包括 `iNIC.bin`（13,808 字节，含 ASCII `2.0.1.4` 与 `20090728`）和高熵 `iNIC_ap.bin`（392,429 字节）。这些已由 SHA-256 固定记录在下方清单。还不能据此说主线 `rt2800soc` 驱动能取代它：当前连接方式明确是厂商 iNIC/MII 模式，需验证固件上传协议、MII 主从关系、MAC 同步与数据路径。
 3. `AR8236` 看起来有可复用的 OpenWrt AR8216 PHY/switch 驱动，但仍需要实机 MDIO/PHY ID 和端口拓扑；只知道交换芯片顶标不足以设置 CPU port、接口模式、VLAN 或端口编号。
-4. 最危险的主线 bring-up 项转向 **BCS5350 平台**：CPU/SoC 初始化、时钟/复位/中断、RAM 布局、Beceem 私有 GDMA/共享内存、启动媒介与 MTD 分区、LED/reset GPIO。没有这些资料前不写猜测性 DTS 或可刷写分区表。
+4. 最危险的主线 bring-up 项转向 **BCS5350 平台**：CPU/SoC 初始化、时钟/复位/中断、完整 RAM 视图、Beceem 私有 GDMA/共享内存、启动媒介与物理 Flash/MTD 写入映射、LED/reset GPIO。虽然当前 U7 运行时逻辑 MTD 表已采集，仍没有足够证据制作可刷写分区表或猜测 DTS。
 
 ## 已记录的 RT3052 iNIC 产物
 
@@ -43,10 +43,11 @@ U7/U9 用户空间 ELF 是大端 MIPS；内核版本字符串和启动信息指�
 
 ## 仍缺少的板级事实（适配阻塞项）
 
-- 现有工作区没有板面照片、原理图、U-Boot 环境转储或 RAM/主 Flash 的明确 MPN/容量。用户提供的 PCB 观察已确认两颗 SoC 各有独立 RAM，且 RT3050F 无 Flash；具体 RAM 型号/容量、BCS5350 侧 Flash 器件与容量仍未确认。串口输出已知有限且目前提供的内容为全部可用输出，不再要求补交；不从有限日志补推 CPU revision、分区表或硬件拓扑。
+- 现有工作区没有板面照片、原理图、U-Boot 环境转储或 RAM/主 Flash 的明确 MPN/容量。用户提供的 PCB 观察已确认两颗 SoC 各有独立 RAM，且 RT3050F 无 Flash；具体 RAM 型号/容量、BCS5350 侧 Flash 器件与容量仍未确认。用户提供的当前 U7 运行日志已给出该次 NP Linux 可见的 CPU revision、49 MiB 内存命令行/用户定义范围和逻辑 MTD 分区表；这些只描述当次 CPU/内核视图，不用于推导另一颗 RAM 的容量或两颗 RAM 的映射，也不等同于物理芯片识别。
+
 - 因此 AR8236 的 MDIO 地址、CPU 端口/MAC 接口，RT3050F 的 MII/iNIC 实际引脚/时序，BCS5350 的 memory map/IRQ/clock/reset，以及 RF 偏置和 PA1/PA2 对应关系仍未知。需由已有板级资料或后续可用的实测事实补足；不在本仓库中猜测。
 - 已继续静态反汇编 Beceem GDMA 模块，明确其中固定地址、descriptor/FIFO 算术、IRQ/tasklet 与 shm/cache API；结果见 [`beceem-platform-analysis.md`](beceem-platform-analysis.md)。这推进了软件适配边界，但无法替代硬件 register map。
-- Flash ID 选择 MXIC/Spanish JFFS2 只说明固件具有相关选择逻辑，不代表识别了实际 Flash 型号、容量、分区布局或安全恢复路径。
+- Flash ID 选择 MXIC/Spanish JFFS2 说明固件有相关选择逻辑。当前 U7 Linux 运行时报告了 MTD 标签和分区范围，并由驱动输出一组 ID 字节；这仍不足以独立识别 Flash 料号/实际编程器芯片对应关系、完整覆盖范围或安全恢复路径。
 
 ## 外部资料
 

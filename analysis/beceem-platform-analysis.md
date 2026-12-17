@@ -33,7 +33,7 @@ U7/U9 rootfs 内包含 Beceem `bcm_gdma.ko` 和 `veosm_{np,wp}.ko`。本轮对 U
 - `bcm_ioctl_cfg_download` 接受经 ioctl 传入的固件/config 数据，检查结构长度和设备状态，再分配/复制缓存；遇到 Flexi-Config/ACP 分支时调用 `capture_and_merge_acp`，之后解析 target struct。即下载接口包含配置处理和结构解析，不只是把任意文件写入某固定地址。
 - 模块的 NVM API 依赖外部 `bcmflash_raw_read`、`bcmflash_raw_write`、`bcmflash_raw_writenoerase`，并使用 Beceem 私有 Flash/NVM abstraction。它还导入 cache-maintenance helper、`register_shm_func`、GDMA/SHM 相关接口；因此不能把它当作独立的通用 WiMAX PCI/USB 驱动移植。
 - 驱动有 Flash2.x control-structure 与 DSD 处理：字符串及 `BcmGetFlashCSInfo`、`ReadDSDHeader`、`ReadDSDSignature`、`BcmGetActiveDSD` 函数可见 Flash layout version、总容量/sector size、base address、DSD start/end 与 DSD1/DSD2 区间等运行时字段；DSD header 记录 magic、size、CRC、priority，active DSD 由优先级逻辑选择。`ValidateDSDParamsChecksum` 通过 NVM read 比较参数区 checksum。
-- 这些是驱动理解内部 Flash/DSD 结构的证据，不是本机分区表：没有从这些字段确定 Linux `/dev/mtdN` 与 Flash2.x section/DSD 的映射，也没有找到可安全使用的偏移/大小。用户空间 `adjust_power` 的 `/dev/mtd5` 引用不能单凭名称与此私有 DSD 机制画等号。该模块包含 raw Flash 写、sector erase、DSD priority 更新等能力，因此校准/Flash 区域必须视为高风险、设备关键数据。
+- 这些是驱动理解内部 Flash/DSD 结构的证据，不是完整物理布局。用户提供的当前 U7 Linux `/proc/mtd` 将 mtd5 标为 `dsd1`，因此可确认该次运行中的逻辑设备名对应；但仍没有从 Beceem 私有字段中还原 Flash2.x section 与 Linux DSD 分区的精确偏移/大小，也没有找到可安全使用的 raw Flash 写入范围。模块包含 raw Flash 写、sector erase、DSD priority 更新等能力，因此校准/Flash 区域必须视为高风险、设备关键数据。
 - `doPowerAutoCorrection` 的反汇编是若干状态位与 PMU/寄存器字段读改写逻辑；没有证据证明它就是 WiMAX PA 功率校准算法，也不提供 `MGFS39E2527A-01` 的 PA1/PA2 映射或物理单位。
 
 ## 对 BCS5350 平台移植的实际含义
