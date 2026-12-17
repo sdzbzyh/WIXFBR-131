@@ -60,11 +60,28 @@ jobs:
             "$BUILDROOT_OUT/.config" | tee "$PROBE_OUT/logs/resolved-abi-config.txt"
 
       - name: Build the cross toolchain only
+        id: build-toolchain
         shell: bash
         run: |
           set -euo pipefail
           make -C "$BUILDROOT_SRC" O="$BUILDROOT_OUT" -j2 toolchain \
             2>&1 | tee "$PROBE_OUT/logs/toolchain-build.txt"
+
+      - name: Surface toolchain failure details
+        if: failure() && steps.build-toolchain.outcome == 'failure'
+        shell: bash
+        run: |
+          set -euo pipefail
+          log="$PROBE_OUT/logs/toolchain-build.txt"
+          details="$(grep -Ei 'error:|fatal:|failed|cannot|No rule to make target|undefined reference|Error [0-9]+' "$log" | tail -n 15 || true)"
+          if [ -z "$details" ]; then
+            details="$(tail -n 15 "$log")"
+          fi
+          printf '%s\n' "$details"
+          details="${details//'%'/'%25'}"
+          details="${details//$'\r'/'%0D'}"
+          details="${details//$'\n'/'%0A'}"
+          echo "::error title=Buildroot toolchain failure::$details"
 
       - name: Compile and inspect the probe ELF without running it
         shell: bash
