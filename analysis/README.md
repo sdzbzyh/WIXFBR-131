@@ -41,7 +41,7 @@ tar -xzf analysis/rootfs/U9-rootfs.tar.gz -C /tmp/U9-rootfs
 | U9 | `0x3b198d` | `/boot/uImageWP` | 1,449,935 字节 | 3,287,472 字节 | Linux 2.6.29.4 / GCC 4.3.2 / `#200` / 2011-11-18 |
 | U9 | `0x23c3d2` | `/boot/uImageNP` | 1,529,211 字节 | 3,466,708 字节 | Linux 2.6.29.4 / GCC 4.3.2 / `#199` / 2011-11-18 |
 
-原始 `.uImage` 和解压后的 `.kernel.bin` 位于 `analysis/extracted/`；CRC、哈希、load/entry 地址和版本字符串见 `analysis/extracted/manifest.json`。U7/U9 同类内核主体高度一致：NP 有 157 个不同字节、WP 有 140 个不同字节，观察到的差异位于构建/版本/日期字符串区域。raw kernel 没有 ELF 符号表，不是 C 源码；进一步反汇编需适配 MIPS 的工具链。
+原始 `.uImage` 和解压后的 `.kernel.bin` 位于 `analysis/extracted/`；CRC、哈希、load/entry 地址和版本字符串见 `analysis/extracted/manifest.json`。U7/U9 同类内核主体高度一致：NP 有 157 个不同字节、WP 有 140 个不同字节。逐段差异与两侧 ASCII 上下文由 [`compare_kernel_payloads.py`](compare_kernel_payloads.py) 重新生成到 [`kernel-payload-comparison.txt`](kernel-payload-comparison.txt)；可见差异落在构建 banner、版本/修订与日期字符串附近，但该观察不证明配置、代码语义或启动行为等价。raw kernel 没有 ELF 符号表，不是 C 源码；进一步反汇编需适配 MIPS 的工具链。
 
 ## WiMAX processor 文件
 
@@ -93,6 +93,7 @@ python3 -m unittest discover -s analysis/tests -v
 python3 analysis/inspect_images.py
 python3 analysis/inspect_images.py --json
 python3 analysis/extract_uimages.py
+python3 analysis/compare_kernel_payloads.py
 python3 analysis/probe_kernel_config.py
 python3 -m pip install -r analysis/requirements-analysis.txt
 python3 analysis/inventory_rootfs.py

@@ -9,6 +9,7 @@ from pathlib import Path
 ANALYSIS_DIR = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ANALYSIS_DIR))
 
+import compare_kernel_payloads  # noqa: E402
 import extract_uimages  # noqa: E402
 import inspect_images  # noqa: E402
 
@@ -52,6 +53,16 @@ class ImageInspectionTests(unittest.TestCase):
                          [{"start": 0, "end_exclusive": 4, "length": 4}])
         self.assertEqual(inspect_images.common_spans(b"abcd", b"wxyz", minimum=1), [])
         self.assertEqual(inspect_images.common_spans(b"", b"", minimum=1), [])
+
+
+class KernelComparisonTests(unittest.TestCase):
+    def test_differing_runs_are_half_open_and_contiguous(self) -> None:
+        self.assertEqual(compare_kernel_payloads.differing_runs(b"abcXXdefY", b"abcZZdefQ"), [(3, 5), (8, 9)])
+        self.assertEqual(compare_kernel_payloads.differing_runs(b"same", b"same"), [])
+
+    def test_differing_runs_reject_different_lengths(self) -> None:
+        with self.assertRaises(ValueError):
+            compare_kernel_payloads.differing_runs(b"short", b"longer")
 
 
 class UImageInspectionTests(unittest.TestCase):

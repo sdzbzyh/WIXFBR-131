@@ -1,0 +1,195 @@
+# U7/U9 raw kernel byte comparison
+# Static byte comparison only; differences are not assumed to be semantically harmless.
+
+## NP
+U7: bytes=3466708 sha256=33bc1f816a0ab5140f0abcbca50e8ab50d1c562f919eaee5b2069231ba59cb7b
+U9: bytes=3466708 sha256=41cc41e251f894b69f5f052784ce52633571da585385571aa76111be2f930fbc
+different_bytes=157 contiguous_runs=23 byte_identical=no
+### run 1: [0x29c02d, 0x29c02e) length=1
+U7 differing bytes: 52
+U9 differing bytes: 72
+U7 context [0x29c00d,0x29c04e): 'g..Linux version 2.6.29.4 (root@Rdd3-Compiler2) (gcc version 4.3.'
+U9 context [0x29c00d,0x29c04e): 'g..Linux version 2.6.29.4 (root@rdd2-desktop) (gcc version 4.3.2 '
+### run 2: [0x29c030, 0x29c031) length=1
+U7 differing bytes: 33
+U9 differing bytes: 32
+U7 context [0x29c010,0x29c051): 'Linux version 2.6.29.4 (root@Rdd3-Compiler2) (gcc version 4.3.2 ('
+U9 context [0x29c010,0x29c051): 'Linux version 2.6.29.4 (root@rdd2-desktop) (gcc version 4.3.2 (GC'
+### run 3: [0x29c032, 0x29c04b) length=25
+U7 differing bytes: 43 6f 6d 70 69 6c 65 72 32 29 20 28 67 63 63 20 76 65 72 73 69 6f 6e 20 34
+U9 differing bytes: 64 65 73 6b 74 6f 70 29 20 28 67 63 63 20 76 65 72 73 69 6f 6e 20 34 2e 33
+U7 context [0x29c012,0x29c06b): 'nux version 2.6.29.4 (root@Rdd3-Compiler2) (gcc version 4.3.2 (GCC) ) #199 PREEMPT Fri Ju'
+U9 context [0x29c012,0x29c06b): 'nux version 2.6.29.4 (root@rdd2-desktop) (gcc version 4.3.2 (GCC) ) #199 PREEMPT Fri Nov '
+### run 4: [0x29c04c, 0x29c054) length=8
+U7 differing bytes: 33 2e 32 20 28 47 43 43
+U9 differing bytes: 32 20 28 47 43 43 29 20
+U7 context [0x29c02c,0x29c074): '@Rdd3-Compiler2) (gcc version 4.3.2 (GCC) ) #199 PREEMPT Fri Jun 7 10:28'
+U9 context [0x29c02c,0x29c074): '@rdd2-desktop) (gcc version 4.3.2 (GCC) ) #199 PREEMPT Fri Nov 18 17:09:'
+### run 5: [0x29c056, 0x29c07e) length=40
+U7 differing bytes: 29 20 23 31 39 39 20 50 52 45 45 4d 50 54 20 46 72 69 20 4a 75 6e 20 37 20 31 30 3a 32 38 3a 32 32 20 43 53 54 20 32 30
+U9 differing bytes: 23 31 39 39 20 50 52 45 45 4d 50 54 20 46 72 69 20 4e 6f 76 20 31 38 20 31 37 3a 30 39 3a 33 37 20 43 53 54 20 32 30 31
+U7 context [0x29c036,0x29c09e): 'iler2) (gcc version 4.3.2 (GCC) ) #199 PREEMPT Fri Jun 7 10:28:22 CST 2013....%s version %s (root@Rdd3-C'
+U9 context [0x29c036,0x29c09e): 'top) (gcc version 4.3.2 (GCC) ) #199 PREEMPT Fri Nov 18 17:09:37 CST 2011.....%s version %s (root@rdd2-d'
+### run 6: [0x29c07f, 0x29c081) length=2
+U7 differing bytes: 33 0a
+U9 differing bytes: 0a 00
+U7 context [0x29c05f,0x29c0a1): 'EEMPT Fri Jun 7 10:28:22 CST 2013....%s version %s (root@Rdd3-Comp'
+U9 context [0x29c05f,0x29c0a1): 'MPT Fri Nov 18 17:09:37 CST 2011.....%s version %s (root@rdd2-desk'
+### run 7: [0x29c098, 0x29c099) length=1
+U7 differing bytes: 52
+U9 differing bytes: 72
+U7 context [0x29c078,0x29c0b9): 'CST 2013....%s version %s (root@Rdd3-Compiler2) (gcc version 4.3.'
+U9 context [0x29c078,0x29c0b9): 'ST 2011.....%s version %s (root@rdd2-desktop) (gcc version 4.3.2 '
+### run 8: [0x29c09b, 0x29c09c) length=1
+U7 differing bytes: 33
+U9 differing bytes: 32
+U7 context [0x29c07b,0x29c0bc): ' 2013....%s version %s (root@Rdd3-Compiler2) (gcc version 4.3.2 ('
+U9 context [0x29c07b,0x29c0bc): '2011.....%s version %s (root@rdd2-desktop) (gcc version 4.3.2 (GC'
+### run 9: [0x29c09d, 0x29c0b6) length=25
+U7 differing bytes: 43 6f 6d 70 69 6c 65 72 32 29 20 28 67 63 63 20 76 65 72 73 69 6f 6e 20 34
+U9 differing bytes: 64 65 73 6b 74 6f 70 29 20 28 67 63 63 20 76 65 72 73 69 6f 6e 20 34 2e 33
+U7 context [0x29c07d,0x29c0d6): '013....%s version %s (root@Rdd3-Compiler2) (gcc version 4.3.2 (GCC) ) %s..............L..'
+U9 context [0x29c07d,0x29c0d6): '11.....%s version %s (root@rdd2-desktop) (gcc version 4.3.2 (GCC) ) %s................L..'
+### run 10: [0x29c0b7, 0x29c0bf) length=8
+U7 differing bytes: 33 2e 32 20 28 47 43 43
+U9 differing bytes: 32 20 28 47 43 43 29 20
+U7 context [0x29c097,0x29c0df): '@Rdd3-Compiler2) (gcc version 4.3.2 (GCC) ) %s..............L...........'
+U9 context [0x29c097,0x29c0df): '@rdd2-desktop) (gcc version 4.3.2 (GCC) ) %s................L...........'
+### run 11: [0x29c0c1, 0x29c0c6) length=5
+U7 differing bytes: 29 20 25 73 0a
+U9 differing bytes: 25 73 0a 00 00
+U7 context [0x29c0a1,0x29c0e6): 'iler2) (gcc version 4.3.2 (GCC) ) %s..............L...............<|/'
+U9 context [0x29c0a1,0x29c0e6): 'top) (gcc version 4.3.2 (GCC) ) %s................L...............<|/'
+### run 12: [0x2d5708, 0x2d570b) length=3
+U7 differing bytes: 4a 75 6e
+U9 differing bytes: 4e 6f 76
+U7 context [0x2d56e8,0x2d572b): 'ny entries in the memory map!...Jun  7 2013."%s (%02d/%s/%s)"...01.'
+U9 context [0x2d56e8,0x2d572b): 'ny entries in the memory map!...Nov 18 2011."%s (%02d/%s/%s)"...01.'
+### run 13: [0x2d570c, 0x2d570e) length=2
+U7 differing bytes: 20 37
+U9 differing bytes: 31 38
+U7 context [0x2d56ec,0x2d572e): 'ntries in the memory map!...Jun  7 2013."%s (%02d/%s/%s)"...01.01.'
+U9 context [0x2d56ec,0x2d572e): 'ntries in the memory map!...Nov 18 2011."%s (%02d/%s/%s)"...01.00.'
+### run 14: [0x2d5712, 0x2d5713) length=1
+U7 differing bytes: 33
+U9 differing bytes: 31
+U7 context [0x2d56f2,0x2d5733): ' in the memory map!...Jun  7 2013."%s (%02d/%s/%s)"...01.01.10.99'
+U9 context [0x2d56f2,0x2d5733): ' in the memory map!...Nov 18 2011."%s (%02d/%s/%s)"...01.00.06.99'
+### run 15: [0x2d572c, 0x2d572d) length=1
+U7 differing bytes: 31
+U9 differing bytes: 30
+U7 context [0x2d570c,0x2d574d): ' 7 2013."%s (%02d/%s/%s)"...01.01.10.999....%s(%02d/%s/%s/%s)%s.1'
+U9 context [0x2d570c,0x2d574d): '18 2011."%s (%02d/%s/%s)"...01.00.06.999....%s(%02d/%s/%s/%s)%s.1'
+### run 16: [0x2d572e, 0x2d5730) length=2
+U7 differing bytes: 31 30
+U9 differing bytes: 30 36
+U7 context [0x2d570e,0x2d5750): ' 2013."%s (%02d/%s/%s)"...01.01.10.999....%s(%02d/%s/%s/%s)%s.10:2'
+U9 context [0x2d570e,0x2d5750): ' 2011."%s (%02d/%s/%s)"...01.00.06.999....%s(%02d/%s/%s/%s)%s.17:0'
+### run 17: [0x2d574d, 0x2d574e) length=1
+U7 differing bytes: 30
+U9 differing bytes: 37
+U7 context [0x2d572d,0x2d576e): '.10.999....%s(%02d/%s/%s/%s)%s.10:24:42....Rev.2823....<6>Determi'
+U9 context [0x2d572d,0x2d576e): '.06.999....%s(%02d/%s/%s/%s)%s.17:06:09....Rev.1846....<6>Determi'
+### run 18: [0x2d574f, 0x2d5751) length=2
+U7 differing bytes: 32 34
+U9 differing bytes: 30 36
+U7 context [0x2d572f,0x2d5771): '0.999....%s(%02d/%s/%s/%s)%s.10:24:42....Rev.2823....<6>Determined'
+U9 context [0x2d572f,0x2d5771): '6.999....%s(%02d/%s/%s/%s)%s.17:06:09....Rev.1846....<6>Determined'
+### run 19: [0x2d5752, 0x2d5754) length=2
+U7 differing bytes: 34 32
+U9 differing bytes: 30 39
+U7 context [0x2d5732,0x2d5774): '99....%s(%02d/%s/%s/%s)%s.10:24:42....Rev.2823....<6>Determined ph'
+U9 context [0x2d5732,0x2d5774): '99....%s(%02d/%s/%s/%s)%s.17:06:09....Rev.1846....<6>Determined ph'
+### run 20: [0x2d575c, 0x2d575d) length=1
+U7 differing bytes: 32
+U9 differing bytes: 31
+U7 context [0x2d573c,0x2d577d): '02d/%s/%s/%s)%s.10:24:42....Rev.2823....<6>Determined physical RA'
+U9 context [0x2d573c,0x2d577d): '02d/%s/%s/%s)%s.17:06:09....Rev.1846....<6>Determined physical RA'
+### run 21: [0x2d575e, 0x2d5760) length=2
+U7 differing bytes: 32 33
+U9 differing bytes: 34 36
+U7 context [0x2d573e,0x2d5780): 'd/%s/%s/%s)%s.10:24:42....Rev.2823....<6>Determined physical RAM m'
+U9 context [0x2d573e,0x2d5780): 'd/%s/%s/%s)%s.17:06:09....Rev.1846....<6>Determined physical RAM m'
+### run 22: [0x311588, 0x31158b) length=3
+U7 differing bytes: 4a 75 6e
+U9 differing bytes: 4e 6f 76
+U7 context [0x311568,0x3115ab): '...............#199 PREEMPT Fri Jun 7 10:28:22 CST 2013............'
+U9 context [0x311568,0x3115ab): '...............#199 PREEMPT Fri Nov 18 17:09:37 CST 2011...........'
+### run 23: [0x31158c, 0x3115a0) length=20
+U7 differing bytes: 37 20 31 30 3a 32 38 3a 32 32 20 43 53 54 20 32 30 31 33 00
+U9 differing bytes: 31 38 20 31 37 3a 30 39 3a 33 37 20 43 53 54 20 32 30 31 31
+U7 context [0x31156c,0x3115c0): '...........#199 PREEMPT Fri Jun 7 10:28:22 CST 2013.........................mips....'
+U9 context [0x31156c,0x3115c0): '...........#199 PREEMPT Fri Nov 18 17:09:37 CST 2011........................mips....'
+
+## WP
+U7: bytes=3287472 sha256=bcb157e412d2ee35b5ec389521009f089a5ea1191469fc8c8862aa317376c9a2
+U9: bytes=3287472 sha256=1d6877d881beaa7b88111feea8adc97919b884f9088091b083ef6df5e3ff5aba
+different_bytes=140 contiguous_runs=13 byte_identical=no
+### run 1: [0x27c02d, 0x27c02e) length=1
+U7 differing bytes: 52
+U9 differing bytes: 72
+U7 context [0x27c00d,0x27c04e): 'g..Linux version 2.6.29.4 (root@Rdd3-Compiler2) (gcc version 4.3.'
+U9 context [0x27c00d,0x27c04e): 'g..Linux version 2.6.29.4 (root@rdd2-desktop) (gcc version 4.3.2 '
+### run 2: [0x27c030, 0x27c031) length=1
+U7 differing bytes: 33
+U9 differing bytes: 32
+U7 context [0x27c010,0x27c051): 'Linux version 2.6.29.4 (root@Rdd3-Compiler2) (gcc version 4.3.2 ('
+U9 context [0x27c010,0x27c051): 'Linux version 2.6.29.4 (root@rdd2-desktop) (gcc version 4.3.2 (GC'
+### run 3: [0x27c032, 0x27c04b) length=25
+U7 differing bytes: 43 6f 6d 70 69 6c 65 72 32 29 20 28 67 63 63 20 76 65 72 73 69 6f 6e 20 34
+U9 differing bytes: 64 65 73 6b 74 6f 70 29 20 28 67 63 63 20 76 65 72 73 69 6f 6e 20 34 2e 33
+U7 context [0x27c012,0x27c06b): 'nux version 2.6.29.4 (root@Rdd3-Compiler2) (gcc version 4.3.2 (GCC) ) #200 PREEMPT Fri Ju'
+U9 context [0x27c012,0x27c06b): 'nux version 2.6.29.4 (root@rdd2-desktop) (gcc version 4.3.2 (GCC) ) #200 PREEMPT Fri Nov '
+### run 4: [0x27c04c, 0x27c054) length=8
+U7 differing bytes: 33 2e 32 20 28 47 43 43
+U9 differing bytes: 32 20 28 47 43 43 29 20
+U7 context [0x27c02c,0x27c074): '@Rdd3-Compiler2) (gcc version 4.3.2 (GCC) ) #200 PREEMPT Fri Jun 7 10:23'
+U9 context [0x27c02c,0x27c074): '@rdd2-desktop) (gcc version 4.3.2 (GCC) ) #200 PREEMPT Fri Nov 18 17:04:'
+### run 5: [0x27c056, 0x27c07e) length=40
+U7 differing bytes: 29 20 23 32 30 30 20 50 52 45 45 4d 50 54 20 46 72 69 20 4a 75 6e 20 37 20 31 30 3a 32 33 3a 31 36 20 43 53 54 20 32 30
+U9 differing bytes: 23 32 30 30 20 50 52 45 45 4d 50 54 20 46 72 69 20 4e 6f 76 20 31 38 20 31 37 3a 30 34 3a 35 36 20 43 53 54 20 32 30 31
+U7 context [0x27c036,0x27c09e): 'iler2) (gcc version 4.3.2 (GCC) ) #200 PREEMPT Fri Jun 7 10:23:16 CST 2013....%s version %s (root@Rdd3-C'
+U9 context [0x27c036,0x27c09e): 'top) (gcc version 4.3.2 (GCC) ) #200 PREEMPT Fri Nov 18 17:04:56 CST 2011.....%s version %s (root@rdd2-d'
+### run 6: [0x27c07f, 0x27c081) length=2
+U7 differing bytes: 33 0a
+U9 differing bytes: 0a 00
+U7 context [0x27c05f,0x27c0a1): 'EEMPT Fri Jun 7 10:23:16 CST 2013....%s version %s (root@Rdd3-Comp'
+U9 context [0x27c05f,0x27c0a1): 'MPT Fri Nov 18 17:04:56 CST 2011.....%s version %s (root@rdd2-desk'
+### run 7: [0x27c098, 0x27c099) length=1
+U7 differing bytes: 52
+U9 differing bytes: 72
+U7 context [0x27c078,0x27c0b9): 'CST 2013....%s version %s (root@Rdd3-Compiler2) (gcc version 4.3.'
+U9 context [0x27c078,0x27c0b9): 'ST 2011.....%s version %s (root@rdd2-desktop) (gcc version 4.3.2 '
+### run 8: [0x27c09b, 0x27c09c) length=1
+U7 differing bytes: 33
+U9 differing bytes: 32
+U7 context [0x27c07b,0x27c0bc): ' 2013....%s version %s (root@Rdd3-Compiler2) (gcc version 4.3.2 ('
+U9 context [0x27c07b,0x27c0bc): '2011.....%s version %s (root@rdd2-desktop) (gcc version 4.3.2 (GC'
+### run 9: [0x27c09d, 0x27c0b6) length=25
+U7 differing bytes: 43 6f 6d 70 69 6c 65 72 32 29 20 28 67 63 63 20 76 65 72 73 69 6f 6e 20 34
+U9 differing bytes: 64 65 73 6b 74 6f 70 29 20 28 67 63 63 20 76 65 72 73 69 6f 6e 20 34 2e 33
+U7 context [0x27c07d,0x27c0d6): '013....%s version %s (root@Rdd3-Compiler2) (gcc version 4.3.2 (GCC) ) %s..............L..'
+U9 context [0x27c07d,0x27c0d6): '11.....%s version %s (root@rdd2-desktop) (gcc version 4.3.2 (GCC) ) %s................L..'
+### run 10: [0x27c0b7, 0x27c0bf) length=8
+U7 differing bytes: 33 2e 32 20 28 47 43 43
+U9 differing bytes: 32 20 28 47 43 43 29 20
+U7 context [0x27c097,0x27c0df): '@Rdd3-Compiler2) (gcc version 4.3.2 (GCC) ) %s..............L...........'
+U9 context [0x27c097,0x27c0df): '@rdd2-desktop) (gcc version 4.3.2 (GCC) ) %s................L...........'
+### run 11: [0x27c0c1, 0x27c0c6) length=5
+U7 differing bytes: 29 20 25 73 0a
+U9 differing bytes: 25 73 0a 00 00
+U7 context [0x27c0a1,0x27c0e6): 'iler2) (gcc version 4.3.2 (GCC) ) %s..............L...............<|/'
+U9 context [0x27c0a1,0x27c0e6): 'top) (gcc version 4.3.2 (GCC) ) %s................L...............<|/'
+### run 12: [0x2e9588, 0x2e958b) length=3
+U7 differing bytes: 4a 75 6e
+U9 differing bytes: 4e 6f 76
+U7 context [0x2e9568,0x2e95ab): '...............#200 PREEMPT Fri Jun 7 10:23:16 CST 2013............'
+U9 context [0x2e9568,0x2e95ab): '...............#200 PREEMPT Fri Nov 18 17:04:56 CST 2011...........'
+### run 13: [0x2e958c, 0x2e95a0) length=20
+U7 differing bytes: 37 20 31 30 3a 32 33 3a 31 36 20 43 53 54 20 32 30 31 33 00
+U9 differing bytes: 31 38 20 31 37 3a 30 34 3a 35 36 20 43 53 54 20 32 30 31 31
+U7 context [0x2e956c,0x2e95c0): '...........#200 PREEMPT Fri Jun 7 10:23:16 CST 2013.........................mips....'
+U9 context [0x2e956c,0x2e95c0): '...........#200 PREEMPT Fri Nov 18 17:04:56 CST 2011........................mips....'
+
+Interpretation boundary: the listed ranges/context show where bytes differ, not whether every change is metadata-only.
+The report does not prove kernel behavior, source equivalence, build-option equivalence, or compatibility.
