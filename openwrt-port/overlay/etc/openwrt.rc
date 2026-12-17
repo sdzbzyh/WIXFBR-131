@@ -7,8 +7,12 @@
 # wmx_mgr, Wi-Fi, WiMAX, LED, NFS coordination) is NOT touched by this layer.
 #
 # Safety contract (hard requirement):
-#   - never write flash/MTD, U-Boot environment, DSD/E2P or anything under
-#     /dev/mtd*; never run fw_setenv/adjust_power/wifi_eeprom/fwupgrade;
+#   - never write raw flash/MTD devices, U-Boot environment, DSD/E2P or
+#     anything under /dev/mtd*; never run fw_setenv/adjust_power/wifi_eeprom/
+#     fwupgrade;
+#   - the only persistent write is the isolated uci config store under
+#     /mnt/jffs2/openwrt/ (never the vendor conf/, calibration or env areas);
+#     deleting that directory restores the no-persistence state;
 #   - never block: anything that could wait is backgrounded;
 #   - idempotent: safe to run twice (also runnable by hand from the shell).
 
@@ -34,12 +38,31 @@ else
     log "ubusd missing, skipped"
 fi
 
+# --- persistent uci config store --------------------------------------------
+# The rootfs is read-only SquashFS. Seed a writable, reboot-persistent config
+# store on the jffs2 area (isolated directory; /usr/bin/uci uses it
+# automatically). If /mnt/jffs2 is unavailable, uci falls back to the
+# read-only /etc/config (reads work, commit fails harmlessly).
+UCI_STORE=/mnt/jffs2/openwrt/config
+if [ -d /mnt/jffs2 ] && [ ! -d "$UCI_STORE" ]; then
+    if mkdir -p "$UCI_STORE" 2>/dev/null; then
+        cp -rp /etc/config/. "$UCI_STORE/" 2>/dev/null
+        log "uci store seeded at $UCI_STORE (persistent)"
+    else
+        log "uci store unavailable; /etc/config stays read-only"
+    fi
+fi
+
 # --- uci-defaults: apply once, then remove (OpenWrt convention) -------------
 for f in /etc/uci-defaults/*; do
     [ -f "$f" ] || continue
     if sh "$f" >> "$LOG" 2>&1; then
-        rm -f "$f"
-        log "uci-defaults applied: ${f##*/}"
+        rm -f "$f" 2>/dev/null
+        if [ -f "$f" ]; then
+            log "uci-defaults applied (kept, read-only rootfs): ${f##*/}"
+        else
+            log "uci-defaults applied: ${f##*/}"
+        fi
     else
         log "uci-defaults FAILED (kept): ${f##*/}"
     fi

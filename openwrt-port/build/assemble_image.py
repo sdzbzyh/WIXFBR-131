@@ -48,10 +48,11 @@ OUTPUT_DIR = ROOT / "artifacts" / "openwrt-u7"
 OUTPUT_NAME = "U7-openwrt-stage1.bin"
 FIXED_MTIME = 0  # deterministic metadata for added files
 # built binary (relative to the components prefix) -> rootfs path
+# (usr/bin/uci is the shell wrapper in overlay/; the real tool is uci-bin)
 BINARIES = {
     "bin/jshn": "usr/bin/jshn",
     "bin/ubus": "usr/bin/ubus",
-    "bin/uci": "usr/bin/uci",
+    "bin/uci": "usr/bin/uci-bin",
     "sbin/ubusd": "usr/sbin/ubusd",
 }
 

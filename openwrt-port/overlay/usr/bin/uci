@@ -1,0 +1,22 @@
+#!/bin/sh
+# uci front-end for WIXFBR-131 stage 1.
+#
+# The root filesystem is read-only SquashFS, so uci cannot commit changes to
+# /etc/config. When the persistent store exists (seeded by /etc/openwrt.rc
+# under /mnt/jffs2/openwrt/config, jffs2-backed), all reads and writes go
+# there and `uci commit` survives reboots. Otherwise the stock read-only
+# /etc/config is used (reads work, commit fails harmlessly).
+#
+# This wrapper touches nothing outside the uci config store.
+
+UCI_BIN=/usr/bin/uci-bin
+UCI_STORE=/mnt/jffs2/openwrt/config
+
+if [ ! -x "$UCI_BIN" ]; then
+    echo "uci: $UCI_BIN missing" >&2
+    exit 1
+fi
+if [ -d "$UCI_STORE" ]; then
+    exec "$UCI_BIN" -c "$UCI_STORE" "$@"
+fi
+exec "$UCI_BIN" "$@"

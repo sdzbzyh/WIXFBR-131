@@ -134,7 +134,7 @@ class ManifestConsistency(unittest.TestCase):
         entries = re.findall(r"^  (\S+) sha256=([0-9a-f]{64}) bytes=(\d+) e_flags=(0x[0-9a-f]+)$", self.manifest, re.MULTILINE)
         self.assertEqual(len(entries), 4, "expected jshn/ubus/uci/ubusd entries")
         for rel, digest, size, e_flags in entries:
-            self.assertIn(rel, {"usr/bin/jshn", "usr/bin/ubus", "usr/bin/uci", "usr/sbin/ubusd"})
+            self.assertIn(rel, {"usr/bin/jshn", "usr/bin/ubus", "usr/bin/uci-bin", "usr/sbin/ubusd"})
             self.assertGreater(int(size), 1000)
             flags = int(e_flags, 16)
             self.assertEqual(flags & 0x0000F000, 0x1000, f"{rel}: not o32")
@@ -158,8 +158,14 @@ class OverlaySafety(unittest.TestCase):
             "etc/config/wireless",
             "etc/uci-defaults/10_wixfbr131",
             "etc/init.d/ubusd",
+            "usr/bin/uci",
         ):
             self.assertTrue((OVERLAY_DIR / rel).is_file(), f"missing overlay file {rel}")
+
+    def test_uci_wrapper(self):
+        text = (OVERLAY_DIR / "usr/bin/uci").read_text(encoding="utf-8")
+        self.assertIn("/usr/bin/uci-bin", text)
+        self.assertIn("/mnt/jffs2/openwrt/config", text)
 
     def test_inittab_not_in_overlay(self):
         self.assertFalse(
@@ -181,7 +187,7 @@ class OverlaySafety(unittest.TestCase):
             self.assertNotIn(forbidden, code, f"openwrt.rc must not reference {forbidden!r}")
 
     def test_shell_scripts_have_shebang(self):
-        for rel in ("etc/openwrt.rc", "etc/uci-defaults/10_wixfbr131", "etc/init.d/ubusd"):
+        for rel in ("etc/openwrt.rc", "etc/uci-defaults/10_wixfbr131", "etc/init.d/ubusd", "usr/bin/uci"):
             first_line = (OVERLAY_DIR / rel).read_text(encoding="utf-8").splitlines()[0]
             self.assertTrue(first_line.startswith("#!/bin/sh"), rel)
 

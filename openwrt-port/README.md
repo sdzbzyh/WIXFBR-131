@@ -20,7 +20,7 @@ OpenWrt 移植工程。它把 **OpenWrt 用户态**（base-files 风格布局、
 2. **双 libc 并存，互不干扰。** 厂商二进制继续使用 uClibc 0.9.30
    （`/lib/ld-uClibc.so.0` 等原样保留）；新增的 OpenWrt 组件为
    **静态链接 musl**（MIPS32R2、大端、o32、soft-float），不占用 `/lib` 命名空间。
-3. **纯增量。** 相对 U7 归档只新增 13 个文件（9 个覆盖层文件 + 4 个二进制）
+3. **纯增量。** 相对 U7 归档只新增 14 个文件（10 个覆盖层文件 + 4 个二进制）
    并修改 1 个文件（`/etc/inittab`）；其余厂商文件逐字节一致（构建器逐文件校验）。
 4. **镜像级安全。** 组装器离线运行，不接触编程器/设备；保留区域从
    `0x00c00000`（`uboot` 分区起点，运行时 `/proc/mtd` 证据）到文件结尾与
@@ -35,9 +35,10 @@ OpenWrt 移植工程。它把 **OpenWrt 用户态**（base-files 风格布局、
 | `/etc/openwrt.rc` | 层启动器（busybox init sysinit）：启动 `ubusd`、执行一次 `/etc/uci-defaults/*`、写 `/tmp/openwrt.log`；幂等、不阻塞、**绝不写 Flash/环境/校准** |
 | `/etc/banner`、`/etc/openwrt_release`、`/etc/openwrt_version` | OpenWrt 身份标识 |
 | `/etc/config/{system,network,wireless}` | uci 配置（network/wireless 为**顾问性**接口模型：bcmlan/br0/ra0/bcmeth/veosm0；Stage 1 不运行 netifd，接口仍由厂商脚本管理） |
-| `/etc/uci-defaults/10_wixfbr131` | 一次性初始化（设置 hostname），成功后自删 |
+| `/etc/uci-defaults/10_wixfbr131` | 一次性初始化（设置 hostname），成功后自删（只读根文件系统上删除失败时保留并按幂等方式重试） |
 | `/etc/init.d/ubusd` | 服务脚本（busybox-init 兼容，可手动调用） |
-| `/usr/sbin/ubusd`、`/usr/bin/ubus`、`/usr/bin/uci`、`/usr/bin/jshn` | OpenWrt 系统总线与配置工具，静态 MIPS32R2 大端 musl（zig cc 构建，逐二进制 ELF 校验） |
+| `/usr/bin/uci` | uci 前端 wrapper：优先使用 `/mnt/jffs2/openwrt/config` 持久存储（jffs2，重启保留；由 `/etc/openwrt.rc` 播种），否则回落只读 `/etc/config` |
+| `/usr/sbin/ubusd`、`/usr/bin/ubus`、`/usr/bin/uci-bin`、`/usr/bin/jshn` | OpenWrt 系统总线与配置工具，静态 MIPS32R2 大端 musl（zig cc 构建，逐二进制 ELF 校验） |
 
 `/etc/inittab` 的完整新内容（构建器以精确匹配守护此修改）：
 
@@ -105,6 +106,8 @@ OpenWrt 树构建的内核——`KERNEL_PATCHVER` 只是占位，**切勿刷写*
 - 启动/调试期间**不要**运行：`fw_setenv`、`adjust_power`、`wifi_eeprom`、
   `setmac`、`wifi_default.sh`、`SaveExtE2P`、`fwupgrade` 及任何未经审查的
   `/dev/mtd*` 写路径（`../analysis/` 各文档记录了依据）。
+- OpenWrt 层的唯一持久化写入是 **`/mnt/jffs2/openwrt/` 下的 uci 配置存储**
+  （不触碰厂商 `conf/`、校准、环境变量区；删除该目录即回到无持久化状态）。
 - U9（备用固件）不在本阶段范围内；U7 是主用且当前运行固件（用户确认）。
 - 逻辑 MTD 表（12 MiB `fs0` 预算等）来自用户提供的 U7 运行时证据；编程器文件
   与物理芯片的映射仍未独立核验，不要把 16 MiB 文件直接整片回写。

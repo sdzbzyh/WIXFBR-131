@@ -19,7 +19,9 @@ and [`../../openwrt-port/docs/port-status.md`](../../openwrt-port/docs/port-stat
 
 Rootfs deltas vs the U7 archive — exactly these:
 
-* added 9 overlay files + 4 binaries (see `image-manifest.txt`);
+* added 10 overlay files + 4 binaries (see `image-manifest.txt`; `uci` is a
+  wrapper that keeps persistent config in `/mnt/jffs2/openwrt/config`, the
+  layer's only persistent write area);
 * `/etc/inittab` becomes:
 
 ```text

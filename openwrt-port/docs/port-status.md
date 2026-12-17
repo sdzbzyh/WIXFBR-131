@@ -30,7 +30,7 @@
 - 新增：`/etc/openwrt.rc`、`/etc/banner`、`/etc/openwrt_release`、
   `/etc/openwrt_version`、`/etc/config/{system,network,wireless}`、
   `/etc/uci-defaults/10_wixfbr131`、`/etc/init.d/ubusd`、
-  `/usr/sbin/ubusd`、`/usr/bin/{ubus,uci,jshn}`。
+  `/usr/sbin/ubusd`、`/usr/bin/{ubus,uci,jshn}`、`/usr/bin/uci-bin`。
 - 修改：`/etc/inittab`（原行保留居首，追加 `/etc/openwrt.rc` sysinit 与
   ttyS0 串口 shell 行）。
 - 其余厂商文件（含 `/boot/uImageNP|uImageWP|macxvi350.bin`、`/root/*.ko`、
@@ -48,8 +48,10 @@
    `v1.14.3 (2013-06-07 ...)`）。
 3. 只读验证：`cat /tmp/openwrt.log`；`ubus list`（应出现 `system`? —— Stage 1
    只有 ubusd 自身，`ubus list` 输出为空属正常，`ubus -t 1 list` 不报连接错误即
-   总线工作）；`uci show system`；`lsmod`/`ifconfig -a` 应与 U7 基线一致
-   （bcmlan、br0、ra0、bcmeth、veosm0 等）。
+   总线工作）；`uci show system`；`uci set system.@system[0].timezone='UTC'`
+   后 `uci commit system` 应写入 `/mnt/jffs2/openwrt/config/system` 并在重启后
+   保留（uci 持久存储，见 `openwrt-port/README.md`）；`lsmod`/`ifconfig -a`
+   应与 U7 基线一致（bcmlan、br0、ra0、bcmeth、veosm0 等）。
 4. 回归验证：Wi-Fi/网络/Web UI 等厂商功能行为应与 U7 相同（本层不动它们）。
 5. 不要运行的安全禁区：`fw_setenv`、`adjust_power`、`wifi_eeprom`、`setmac`、
    `wifi_default.sh`、`SaveExtE2P`、`fwupgrade`、`/dev/mtd*` 写入。
@@ -80,5 +82,8 @@
   新组件，新组件失败不影响厂商启动路径（`/etc/openwrt.rc` 之后才运行、且幂等）。
 - **无 netifd/procd**：Stage 1 不接管网络/服务管理；`/etc/config/*` 为顾问性。
 - **串口 shell 无认证**：与已验证候选一致，受控环境使用。
+- **uci 持久化存储写入 jffs2**：`/mnt/jffs2/openwrt/` 是本层唯一持久化写区
+  （不触碰厂商 `conf/`/校准/环境变量；可整目录删除回退）；`/mnt/jffs2` 不可用时
+  uci 回落只读 `/etc/config`（读可用、commit 失败但无害）。
 - **树内构建未跑通**：`target/` 是接口与占位，不是已验证产物源。
 - **U9 不在范围**；本阶段不比较、不修改 U9。
