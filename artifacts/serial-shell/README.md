@@ -24,7 +24,8 @@ The original `U7.bin` and `U9.bin` remain unchanged. Each candidate replaces the
 - Both outputs are exactly 16 MiB and contain a valid SquashFS 4:0 filesystem using legacy LZMA and 131,072-byte blocks.
 - U7 retains 795 inodes; U9 retains 793. Rootfs extraction was compared against each source archive: all paths, file contents, symlink targets, modes, owners, timestamps, and device nodes match except for the intended `/etc/inittab` addition.
 - The builder checks hashes and image size, SquashFS format/size bounds, and source bytes outside the rebuilt filesystem file; it then writes `image-manifest.txt`.
-- No programmer/device was accessed, no image was written to hardware, and no boot or recovery test was performed. These checks are offline file validation only and are not evidence that either image will boot or is safe to program.
+- No programmer/device was accessed by the build process, no image was written by the assistant, and no boot or recovery test was performed. These checks are offline file validation only and are not evidence that either image will boot or is safe to program.
+- The user later supplied a BusyBox ash transcript with the exact U7 BusyBox build banner and an `NP #` prompt. This supports that an NP shell was observed in a U7 userland, but the transcript was not identified as coming from the unmodified U7 or the patched candidate; it therefore does not establish that the candidate enabled it. No corresponding U9 shell observation was provided.
 
 ## Rebuild
 

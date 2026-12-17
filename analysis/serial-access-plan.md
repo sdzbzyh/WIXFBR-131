@@ -8,7 +8,8 @@
 - `init_np`、`init_wp` 分别设置 `PS1` 为 `NP # `、`WP # `，说明固件按启动角色区分环境；但它们随后交给 BusyBox init，不能据此断定同一串口可同时访问两个 Linux 实例。
 - 内核二进制含 `console=`、`earlycon`、`ttyS` 相关字符串，表明编译进控制台支持；它们本身不证明本机启动参数、UART 号/引脚或波特率。
 - rootfs 的 `apps/RemoteProxy.cfg` 为一个软件接口记录 `/dev/ttyS0`、115200 baud；这是软件配置线索，不是板级 UART 引脚或 boot console baud 的独立确认。
-- U7/U9 的 `/etc/inittab_shell` 都额外含 `ttyS0::respawn:-/bin/ash`，而默认 `/etc/inittab` 只有 `::sysinit:/setup_np.msh`，且两个 init 文件均未发现选择 `inittab_shell` 的逻辑。若把这行加入活动 `/etc/inittab`，BusyBox init 将直接 respawn `ash`，不是先启动 `getty`/`login`；因此应视为**无口令的 root 串口 shell**，不是安全认证入口。该改动仅在启动 console 确实接到 ttyS0、串口线序和逻辑电平已确认时才可能可用；目前这些条件未获独立确认。
+- U7/U9 的 `/etc/inittab_shell` 都额外含 `ttyS0::respawn:-/bin/ash`，而归档中的默认 `/etc/inittab` 只有 `::sysinit:/setup_np.msh`，两个 init 脚本也未发现选择 `inittab_shell` 的逻辑。若把这行加入活动 `/etc/inittab`，BusyBox init 将直接 respawn `ash`，不是先启动 `getty`/`login`；因此应视为**无口令的 root 串口 shell**，不是安全认证入口。此前静态证据不足以解释默认 shell 的启动机制。
+- 用户随后提供了实际终端片段：`BusyBox v1.14.3 (2013-06-07 10:30:51 CST)`、`NP #`，执行 `?` 得到 `not found`，`help` 列出 ash built-ins。该完整 BusyBox 版本字符串与 U7 `/bin/busybox` 中的 build banner 完全一致；U9 中是 `BusyBox v1.14.3 (2011-11-18 17:11:52 CST)`。这强烈支持该终端来自 U7 用户态。若这段确实是设备 UART 输出，它证明当时存在可交互的 NP ash shell，而不是 U-Boot 提示符。用户没有说明捕获时运行的是原始 U7 还是修改候选镜像，因此不能据此判断 shell 是否由新加的 inittab 行启动；也不能单凭 `#` 提示符独立验证 UID 或登录认证机制。
 
 ## 安全采集顺序
 
