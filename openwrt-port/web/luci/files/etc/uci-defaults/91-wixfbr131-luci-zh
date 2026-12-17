@@ -1,0 +1,9 @@
+#!/bin/sh
+# WIXFBR-131：LuCI 简体中文默认语言（可在 系统 → 系统 → 语言 和区域 切换回英文/auto）
+# 根文件系统只读：全部通过 uci 包装器写入持久存储（/mnt/jffs2/openwrt/config）。
+[ "$(uci -q get luci.main.lang)" = auto ] || [ -z "$(uci -q get luci.main.lang)" ] || exit 0
+uci set luci.main.lang=zh_cn
+[ -n "$(uci -q get luci.main.mediaurlbase)" ] || uci set luci.main.mediaurlbase=/luci-static/bootstrap
+[ -n "$(uci -q get luci.main.resourcebase)" ] || uci set luci.main.resourcebase=/luci-static/resources
+uci commit luci
+exit 0

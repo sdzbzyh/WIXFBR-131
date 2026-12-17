@@ -1,0 +1,19 @@
+#!/bin/sh
+# POST /cgi-bin/ubk/network/reset —— 恢复默认 192.168.15.1/255.255.255.0（需 write=1）
+. "${UBK_COMMON:-/usr/share/ubootkit/common.sh}"
+api_init
+gate_write
+iface=$(iface_info)
+log_msg "network/reset $iface"
+ifconfig "$iface" 192.168.15.1 netmask 255.255.255.0 2>/dev/null || {
+	fail_json ifconfig_failed "ifconfig 执行失败"
+	exit 0
+}
+uci -q batch <<-EOF
+	set network.lan=interface
+	set network.lan.ifname=$iface
+	set network.lan.ipaddr=192.168.15.1
+	set network.lan.netmask=255.255.255.0
+	commit network
+EOF
+ok_text "OK"

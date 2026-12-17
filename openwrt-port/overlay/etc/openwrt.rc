@@ -1,77 +1,94 @@
 #!/bin/sh
-# OpenWrt layer bring-up for WIXFBR-131 — stage 1 (OpenWrt userland on the
-# validated U7 vendor kernel 2.6.29.4).
-#
-# Invoked from /etc/inittab as a busybox-init sysinit entry, AFTER the vendor
-# /setup_np.msh contract has run. The vendor NP/WP startup (modules, msg_center,
-# wmx_mgr, Wi-Fi, WiMAX, LED, NFS coordination) is NOT touched by this layer.
-#
-# Safety contract (hard requirement):
-#   - never write raw flash/MTD devices, U-Boot environment, DSD/E2P or
-#     anything under /dev/mtd*; never run fw_setenv/adjust_power/wifi_eeprom/
-#     fwupgrade;
-#   - the only persistent write is the isolated uci config store under
-#     /mnt/jffs2/openwrt/ (never the vendor conf/, calibration or env areas);
-#     deleting that directory restores the no-persistence state;
-#   - never block: anything that could wait is backgrounded;
-#   - idempotent: safe to run twice (also runnable by hand from the shell).
+# /etc/openwrt.rc —— OpenWrt 引导层 v2（由 /etc/inittab 在 /setup_np.msh 之后调用）
+# 顺序：目录 → uci 持久存储 → uci-defaults → 网络持久配置 → 服务（ubusd/rpcd/uhttpd）
+# 持久写入仅限 /mnt/jffs2/openwrt/（uci 存储）；本脚本不触发任何刷写/环境写操作。
 
-LOG=/tmp/openwrt.log
-mkdir -p /var/run/ubus /tmp 2>/dev/null
+mkdir -p /var/run /var/lock /tmp/run /tmp/ubk /tmp/openwrt /etc/openwrt 2>/dev/null
+exec 3>>/tmp/openwrt/openwrt.log
+echo "[$(date '+%F %T' 2>/dev/null)] openwrt.rc v2 start" >&3
 
-log() {
-    echo "openwrt.rc: $*" >> "$LOG" 2>/dev/null
-    echo "openwrt.rc: $*"
-}
-
-log "stage1 layer start"
-
-# --- ubus daemon (OpenWrt system bus) ---------------------------------------
-if [ -x /usr/sbin/ubusd ]; then
-    if ! pidof ubusd >/dev/null 2>&1; then
-        /usr/sbin/ubusd &
-        log "ubusd started (pid $!)"
-    else
-        log "ubusd already running"
-    fi
-else
-    log "ubusd missing, skipped"
-fi
-
-# --- persistent uci config store --------------------------------------------
-# The rootfs is read-only SquashFS. Seed a writable, reboot-persistent config
-# store on the jffs2 area (isolated directory; /usr/bin/uci uses it
-# automatically). If /mnt/jffs2 is unavailable, uci falls back to the
-# read-only /etc/config (reads work, commit fails harmlessly).
+# ---- 1) uci 持久化存储种子（/etc/config 只读，可写副本放 jffs2）----
 UCI_STORE=/mnt/jffs2/openwrt/config
 if [ -d /mnt/jffs2 ] && [ ! -d "$UCI_STORE" ]; then
-    if mkdir -p "$UCI_STORE" 2>/dev/null; then
-        cp -rp /etc/config/. "$UCI_STORE/" 2>/dev/null
-        log "uci store seeded at $UCI_STORE (persistent)"
-    else
-        log "uci store unavailable; /etc/config stays read-only"
-    fi
+	mkdir -p "$UCI_STORE" 2>/dev/null && cp -rp /etc/config/. "$UCI_STORE"/ 2>/dev/null
+	echo "[$(date '+%F %T' 2>/dev/null)] uci store seeded at $UCI_STORE" >&3
 fi
 
-# --- uci-defaults: apply once, then remove (OpenWrt convention) -------------
-for f in /etc/uci-defaults/*; do
-    [ -f "$f" ] || continue
-    if sh "$f" >> "$LOG" 2>&1; then
-        rm -f "$f" 2>/dev/null
-        if [ -f "$f" ]; then
-            log "uci-defaults applied (kept, read-only rootfs): ${f##*/}"
-        else
-            log "uci-defaults applied: ${f##*/}"
-        fi
-    else
-        log "uci-defaults FAILED (kept): ${f##*/}"
-    fi
+# ---- 2) uci-defaults（一次性初始化；根文件系统只读时保留下次重试）----
+for s in /etc/uci-defaults/*; do
+	[ -f "$s" ] || continue
+	if sh "$s"; then
+		rm -f "$s" 2>/dev/null
+		echo "[$(date '+%F %T' 2>/dev/null)] uci-defaults ok: $s" >&3
+	else
+		echo "[$(date '+%F %T' 2>/dev/null)] uci-defaults FAILED (kept): $s" >&3
+	fi
 done
 
-# --- OpenWrt identity --------------------------------------------------------
-if [ -r /etc/openwrt_release ]; then
-    log "system: $(. /etc/openwrt_release 2>/dev/null; echo "$DISTRIB_DESCRIPTION")"
+# ---- 3) hostname ----
+hn=$(uci -q get system.@system[0].hostname)
+[ -n "$hn" ] && hostname "$hn" 2>/dev/null
+
+# ---- 4) 网络持久配置（在厂商 P0402 之后覆盖应用；不触碰 U-Boot 环境）----
+ip=$(uci -q get network.lan.ipaddr)
+mask=$(uci -q get network.lan.netmask)
+ifn=$(uci -q get network.lan.ifname)
+if [ -n "$ip" ] && [ -n "$mask" ]; then
+	[ -z "$ifn" ] && ifn=br0
+	ifconfig "$ifn" "$ip" netmask "$mask" 2>/dev/null \
+		&& echo "[$(date '+%F %T' 2>/dev/null)] netpersist: $ifn $ip/$mask" >&3
 fi
 
-log "stage1 layer ready"
-exit 0
+# ---- 5) 服务 ----
+export LD_LIBRARY_PATH=/usr/lib/uhttpd:/usr/lib/owrt-libs:/usr/lib:/lib
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+
+# ubusd（ubus 总线守护）
+if [ -x /usr/sbin/ubusd ]; then
+	/usr/sbin/ubusd >/tmp/openwrt/ubusd.log 2>&1 &
+	echo "[$(date '+%F %T' 2>/dev/null)] ubusd started pid=$!" >&3
+fi
+
+sleep 1
+
+# rpcd（LuCI 后端守护；自动加载 /usr/libexec/rpcd/*.so）
+for r in /usr/sbin/rpcd /sbin/rpcd; do
+	if [ -x "$r" ]; then
+		"$r" >/tmp/openwrt/rpcd.log 2>&1 &
+		echo "[$(date '+%F %T' 2>/dev/null)] rpcd started pid=$! ($r)" >&3
+		break
+	fi
+done
+
+sleep 1
+
+# uhttpd（LuCI 主 Web + uBootKit 维护站，TCP 80）
+for u in /usr/sbin/uhttpd /sbin/uhttpd; do
+	if [ -x "$u" ]; then
+		"$u" -f -h /www -x /cgi-bin -u /ubus \
+			-I index.html -I index.htm \
+			-t 60 -T 30 -n 4 -N 16 -r "WIXFBR-131" \
+			>/tmp/openwrt/uhttpd.log 2>&1 &
+		echo "[$(date '+%F %T' 2>/dev/null)] uhttpd started pid=$! ($u)" >&3
+		break
+	fi
+done
+
+# ---- 6) webwatch：轻量守护（每 60 秒拉起挂掉的服务）----
+( while :; do
+	sleep 60
+	if ! killall -0 uhttpd 2>/dev/null; then
+		echo "[$(date '+%F %T' 2>/dev/null)] webwatch: uhttpd gone, restart" >>/tmp/openwrt/openwrt.log
+		/usr/sbin/uhttpd -f -h /www -x /cgi-bin -u /ubus -I index.html -I index.htm \
+			-t 60 -T 30 -n 4 -N 16 -r "WIXFBR-131" >>/tmp/openwrt/uhttpd.log 2>&1 &
+	fi
+	if ! killall -0 rpcd 2>/dev/null; then
+		echo "[$(date '+%F %T' 2>/dev/null)] webwatch: rpcd gone, restart" >>/tmp/openwrt/openwrt.log
+		/usr/sbin/rpcd >>/tmp/openwrt/rpcd.log 2>&1 &
+	fi
+	if ! killall -0 ubusd 2>/dev/null; then
+		/usr/sbin/ubusd >>/tmp/openwrt/ubusd.log 2>&1 &
+	fi
+  done ) >/dev/null 2>&1 &
+
+echo "[$(date '+%F %T' 2>/dev/null)] openwrt.rc v2 done" >&3

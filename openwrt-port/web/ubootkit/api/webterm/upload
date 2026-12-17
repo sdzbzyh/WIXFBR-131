@@ -1,0 +1,20 @@
+#!/bin/sh
+# POST /cgi-bin/ubk/webterm/upload —— 终端上传文件到 /tmp/webterm-upload（需 write=1）
+. "${UBK_COMMON:-/usr/share/ubootkit/common.sh}"
+api_init
+load_form
+gate_write
+# 找出上传字段里最大的文件
+best=""; bestsz=0
+for f in "$UBK_WORK"/*; do
+	[ -f "$f" ] || continue
+	case "${f##*/}" in .*) continue ;; esac
+	sz=$(wc -c <"$f" | tr -d ' ')
+	[ "$sz" -gt "$bestsz" ] && best="$f" && bestsz="$sz"
+done
+[ -n "$best" ] || { fail_json no_file "未收到文件"; exit 0; }
+mkdir -p /tmp/webterm-upload
+dst="/tmp/webterm-upload/${best##*/}"
+cp "$best" "$dst" && chmod 0600 "$dst"
+log_msg "webterm/upload $dst ($bestsz bytes)"
+ok_json "$(printf '{"saved":"%s","size":%s}' "$dst" "$bestsz")"

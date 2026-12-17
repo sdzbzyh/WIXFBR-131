@@ -1,0 +1,26 @@
+#!/bin/sh
+# /etc/init.d/uhttpd —— OpenWrt 风格服务脚本（busybox init 环境，供手动管理）
+# start|stop|restart|status
+NAME=uhttpd
+BIN=/usr/sbin/uhttpd
+[ -x "$BIN" ] || BIN=/sbin/uhttpd
+export LD_LIBRARY_PATH=/usr/lib/uhttpd:/usr/lib/owrt-libs:/usr/lib:/lib
+
+start() {
+	"$BIN" -f -h /www -x /cgi-bin -u /ubus -I index.html -I index.htm \
+		-t 60 -T 30 -n 4 -N 16 -r "WIXFBR-131" \
+		>/tmp/openwrt/uhttpd.log 2>&1 &
+	echo "$NAME started pid=$!"
+}
+stop() {
+	killall "$NAME" 2>/dev/null && echo "$NAME stopped"
+}
+case "$1" in
+start) start ;;
+stop) stop ;;
+restart) stop; sleep 1; start ;;
+status)
+	if killall -0 "$NAME" 2>/dev/null; then echo "$NAME running"; else echo "$NAME stopped"; fi
+	;;
+*) echo "usage: $0 {start|stop|restart|status}"; exit 1 ;;
+esac

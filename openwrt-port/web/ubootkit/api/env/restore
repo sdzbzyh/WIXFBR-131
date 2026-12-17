@@ -1,0 +1,24 @@
+#!/bin/sh
+# POST /cgi-bin/ubk/env/restore —— 上传环境文件逐项恢复（envfile: name=value 行，需 env_write=1）
+. "${UBK_COMMON:-/usr/share/ubootkit/common.sh}"
+api_init
+load_form
+gate_env
+f="$UBK_WORK/envfile"
+[ -s "$f" ] || { fail_json no_file "缺少 envfile 上传字段"; exit 0; }
+n=0
+while IFS='=' read -r k v; do
+	case "$k" in
+		""|\#*) continue ;;
+		*[!a-zA-Z0-9_]*) continue ;;
+	esac
+	[ $n -ge 64 ] && break
+	if fw_setenv "$k" "$v" 2>/dev/null; then
+		n=$((n + 1))
+	else
+		fail_json env_restore_failed "第 $((n + 1)) 项 ($k) 写入失败，已中止"
+		exit 0
+	fi
+done <"$f"
+log_msg "env/restore applied $n vars"
+ok_text "OK restored=$n"

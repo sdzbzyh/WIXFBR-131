@@ -1,0 +1,17 @@
+#!/bin/sh
+# POST /cgi-bin/ubk/env/set —— 设置环境变量（需 ubootkit.main.env_write=1，默认锁定）
+. "${UBK_COMMON:-/usr/share/ubootkit/common.sh}"
+api_init
+load_form
+gate_env
+name=$(fval name); value=$(fval value)
+case "$name" in
+	""|*[!a-zA-Z0-9_]*)
+		fail_json invalid_name "环境变量名非法：$name"; exit 0 ;;
+esac
+log_msg "env/set $name"
+if fw_setenv "$name" "$value" 2>/dev/null; then
+	ok_text "OK"
+else
+	fail_json env_set_failed "fw_setenv 执行失败"
+fi

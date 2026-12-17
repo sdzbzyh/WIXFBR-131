@@ -1,0 +1,6 @@
+#!/bin/sh
+# POST /cgi-bin/ubk/repart/plan —— 重分区（不适用：本设备分区表由内核固定提供）
+. "${UBK_COMMON:-/usr/share/ubootkit/common.sh}"
+api_init
+fail_json not_applicable \
+	"重分区不适用：WIXFBR-131 的 MTD 分区表由内核/启动固件固定提供（fs0/uboot/jffs2/env/fs1 等），不支持在线重划。"

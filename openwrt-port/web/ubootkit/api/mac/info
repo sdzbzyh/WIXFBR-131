@@ -1,0 +1,21 @@
+#!/bin/sh
+# GET /cgi-bin/ubk/mac/info —— MAC 信息（只读）
+. "${UBK_COMMON:-/usr/share/ubootkit/common.sh}"
+api_init
+macs=""
+i=1
+base=""
+for d in /sys/class/net/*/address; do
+	[ -f "$d" ] || continue
+	iface=${d%/address}; iface=${iface##*/}
+	case "$iface" in lo|sit*) continue ;; esac
+	m=$(cat "$d" 2>/dev/null)
+	case "$m" in
+		""|00:00:00:00:00:00) continue ;;
+	esac
+	entry=$(printf '{"index":%d,"name":"MAC%d","value":"%s","iface":"%s"}' "$i" "$i" "$m" "$iface")
+	if [ -z "$macs" ]; then macs="$entry"; base="$m"; else macs="$macs,$entry"; fi
+	i=$((i + 1))
+done
+ok_json "$(printf '{"part_name":"factory","base_mac":"%s","count":%d,"macs":[%s],"note":"MAC 写入（setmac）按安全契约禁用，仅只读展示"}' \
+	"$base" "$((i - 1))" "$macs")"

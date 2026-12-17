@@ -1,0 +1,7 @@
+#!/bin/sh
+# POST /cgi-bin/ubk/mibib/reload —— MIBIB 重载（入口保留，不适用说明）
+# uBootKit 的 MIBIB（镜像元信息块）概念对应高通 IPQ 平台；本设备无此结构。
+. "${UBK_COMMON:-/usr/share/ubootkit/common.sh}"
+api_init
+fail_json not_applicable \
+	"MIBIB 不适用：该结构属于高通 IPQ 平台的镜像元信息块，WIXFBR-131（BCS5350）无对应数据。备份/恢复请使用「备份」页。"

@@ -8,13 +8,21 @@ Composition model (see openwrt-port/README.md):
     i.e. the same tree the validated serial-shell candidate used;
   * add the OpenWrt userland layer (openwrt-port/overlay + built
     jshn/ubus/ubusd/uci, static MIPS32R2 big-endian musl binaries);
+  * add the web layer (openwrt-port/web): uBootKit maintenance site +
+    CGI backends + LuCI integration files + service scripts, and the
+    lighttpd wrapper that relocates the vendor web to :8080 (original
+    binary kept as /bin/lighttpd.real; vendor startup command unchanged);
+  * optionally overlay an OpenWrt LuCI rootfs slice built in CI
+    (--web-slice: uhttpd/rpcd/ucode/luci/lmo + musl runtime);
   * patch /etc/inittab behind an exact-match guard: keep the vendor sysinit
     line first, add the OpenWrt layer line, then the serial ash line;
-  * every other vendor file stays byte-identical;
-  * rebuild SquashFS 4:0 / LZMA1 / 131072-byte blocks / no fragments,
-    and keep every byte from the end of the rebuilt filesystem to EOF
-    identical to the original U7.bin (hard guard at 0x00c00000, the start
-    of the preserved tail that holds the U-Boot region).
+  * every other vendor file stays byte-identical (inittab and /bin/lighttpd
+    are the two documented, deliberate replacements);
+  * rebuild SquashFS 4:0 / LZMA1 / 131072-byte blocks / no fragments.
+    The region [0x0089d000, 0x00c00000) of U7.bin is verified here to be
+    all 0xFF (erased flash), so the filesystem may grow up to 0x00c00000;
+    every byte from 0x00c00000 (uboot partition start) to EOF is kept
+    identical to the original U7.bin.
 
 Run as root so tar ownership, device nodes, modes and mtimes survive
 extraction and are recorded in the SquashFS.
@@ -41,11 +49,12 @@ NEW_INITTAB = (
     b"ttyS0::respawn:-/bin/ash\n"
 )
 PRESERVE_FROM = 0x00C00000
+OLD_TAIL_START = 0x0089D000  # U7.bin verified 0xFF from here to PRESERVE_FROM
 EXPECTED_IMAGE_BYTES = 16 * 1024 * 1024
 EXPECTED_BLOCK_SIZE = 131072
 EXPECTED_COMPRESSION_ID = 2  # SquashFS LZMA
 OUTPUT_DIR = ROOT / "artifacts" / "openwrt-u7"
-OUTPUT_NAME = "U7-openwrt-stage1.bin"
+OUTPUT_NAME = "U7-openwrt.bin"
 FIXED_MTIME = 0  # deterministic metadata for added files
 # built binary (relative to the components prefix) -> rootfs path
 # (usr/bin/uci is the shell wrapper in overlay/; the real tool is uci-bin)
@@ -54,7 +63,10 @@ BINARIES = {
     "bin/ubus": "usr/bin/ubus",
     "bin/uci": "usr/bin/uci-bin",
     "sbin/ubusd": "usr/sbin/ubusd",
+    "bin/ubkform": "usr/bin/ubkform",
+    "bin/ubkmtd": "usr/bin/ubkmtd",
 }
+VENDOR_REPLACEMENTS = {"bin/lighttpd"}  # wrapper; original preserved at bin/lighttpd.real
 
 
 def sha256_bytes(data: bytes) -> str:
@@ -204,6 +216,129 @@ def install_binaries(prefix: Path, rootfs: Path) -> list[str]:
     return installed
 
 
+class ExtraFile:
+    """A file added by the web layer / CI slice (content-checked, fixed metadata)."""
+
+    def __init__(self, source: Path, mode: int):
+        self.source = source
+        self.mode = mode
+
+
+def install_web_layer(rootfs: Path, web_dir: Path, extra: dict[str, ExtraFile]) -> list[str]:
+    """Install the uBootKit site, CGI backends, LuCI integration files and
+    service scripts; move the vendor lighttpd binary aside and install the
+    port-8080 wrapper in its place (original bytes kept at /bin/lighttpd.real).
+
+    Every installed path is registered in `extra` for the rebuilt-tree
+    validation. Returns a human-readable summary list.
+    """
+    import importlib.util
+
+    added: list[str] = []
+
+    def place(rel: str, src: Path, mode: int) -> None:
+        dest = rootfs / rel
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_bytes(src.read_bytes())
+        os.chown(dest, 0, 0)
+        os.chmod(dest, mode)
+        os.utime(dest, (FIXED_MTIME, FIXED_MTIME))
+        extra[rel] = ExtraFile(src, mode)
+        added.append(rel)
+
+    # 1) uBootKit site (generated from vendored UI + URL rewrites)
+    builder = web_dir / "build_ubootkit_site.py"
+    spec = importlib.util.spec_from_file_location("build_ubootkit_site", builder)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    site_out = rootfs.parent / "site-out"
+    module.build(ROOT / "openwrt-port" / "vendor" / "ubootkit-ui", site_out)
+    site_src = site_out / "ubootkit"
+    for f in sorted(site_src.rglob("*")):
+        if f.is_dir():
+            continue
+        rel = "www/ubootkit/" + str(f.relative_to(site_src))
+        mode = 0o755 if f.stat().st_mode & 0o111 else 0o644
+        place(rel, f, mode)
+
+    # 2) CGI backends → /www/cgi-bin/ubk/**, shared lib → /usr/share/ubootkit/
+    api_src = web_dir / "ubootkit" / "api"
+    for f in sorted(api_src.rglob("*")):
+        if f.is_dir():
+            continue
+        rel_in_api = f.relative_to(api_src)
+        if str(rel_in_api) == "lib/common.sh":
+            place("usr/share/ubootkit/common.sh", f, 0o644)
+            continue
+        place("www/cgi-bin/ubk/" + str(rel_in_api), f, 0o755)
+
+    # 3) LuCI integration files (menu.d / view js / uci-defaults / config)
+    luci_src = web_dir / "luci" / "files"
+    for f in sorted(luci_src.rglob("*")):
+        if f.is_dir():
+            continue
+        rel = str(f.relative_to(luci_src))
+        mode = 0o755 if f.parent.name == "uci-defaults" or f.stat().st_mode & 0o111 else 0o644
+        place(rel, f, mode)
+
+    # 4) service scripts (init.d). /etc/openwrt.rc lives in overlay/ (single source).
+    for name in ("uhttpd", "rpcd", "ubusd"):
+        place(f"etc/init.d/{name}", web_dir / "services" / "etc" / "init.d" / name, 0o755)
+
+    # 5) lighttpd wrapper: keep the vendor binary (byte-identical) as lighttpd.real,
+    #    put the wrapper at the original path (original metadata preserved).
+    original = rootfs / "bin/lighttpd"
+    if not original.is_file():
+        raise ValueError("vendor /bin/lighttpd missing; cannot install the :8080 wrapper")
+    real_src = rootfs.parent / "lighttpd.real.bin"
+    real_src.write_bytes(original.read_bytes())
+    place("bin/lighttpd.real", real_src, 0o755)
+    wrapper_src = web_dir / "services" / "bin" / "lighttpd"
+    st = original.stat()
+    original.write_bytes(wrapper_src.read_bytes())
+    os.chown(original, st.st_uid, st.st_gid)
+    os.chmod(original, st.st_mode & 0o7777)
+    os.utime(original, ns=(st.st_atime_ns, st.st_mtime_ns))
+    extra["bin/lighttpd"] = ExtraFile(wrapper_src, st.st_mode & 0o7777)
+
+    return added
+
+
+def extract_web_slice(rootfs: Path, slice_path: Path, extra: dict[str, ExtraFile]) -> list[str]:
+    """Extract the CI-built OpenWrt LuCI rootfs slice (paths relative to rootfs
+    root: www/luci-static, usr/{bin,sbin,lib,share,libexec}, lib/ld-musl*, ...).
+    Metadata is normalized (root:root, exec-bit-derived mode, FIXED_MTIME) and
+    every file is registered for validation. /etc/init.d/{uhttpd,rpcd,ubusd},
+    /etc/openwrt.rc and /etc/config/ubootkit stay ours (slice must not ship
+    conflicting ones; checked here)."""
+    banned = {
+        "etc/init.d/uhttpd", "etc/init.d/rpcd", "etc/init.d/ubusd",
+        "etc/openwrt.rc", "etc/config/ubootkit", "bin/lighttpd",
+        "www/index.html", "www/ubootkit",
+    }
+    validate_archive_members(slice_path)
+    with tempfile.TemporaryDirectory(prefix="wixfbr-slice-") as tmp:
+        tmpdir = Path(tmp)
+        extract_rootfs(slice_path, tmpdir)
+        installed: list[str] = []
+        for f in sorted(tmpdir.rglob("*")):
+            rel = str(f.relative_to(tmpdir))
+            if f.is_dir():
+                continue
+            if rel in banned:
+                raise ValueError(f"web slice must not contain {rel} (managed by the web layer)")
+            mode = 0o755 if f.stat().st_mode & 0o111 else 0o644
+            dest = rootfs / rel
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            dest.write_bytes(f.read_bytes())
+            os.chown(dest, 0, 0)
+            os.chmod(dest, mode)
+            os.utime(dest, (FIXED_MTIME, FIXED_MTIME))
+            extra[rel] = ExtraFile(f, mode)
+            installed.append(rel)
+    return installed
+
+
 def patch_inittab(rootfs: Path) -> None:
     path = rootfs / INITTAB_PATH
     if path.read_bytes() != ORIGINAL_INITTAB:
@@ -243,7 +378,9 @@ def validate_rebuilt_rootfs(
     binary_prefix: Path,
     squashfs_path: Path,
     work_dir: Path,
+    extra: dict[str, "ExtraFile"] | None = None,
 ) -> None:
+    extra = extra or {}
     original = work_dir / "source-rootfs"
     rebuilt = work_dir / "rebuilt-rootfs"
     work_dir.mkdir()
@@ -258,6 +395,12 @@ def validate_rebuilt_rootfs(
     expected_paths = {str(p.relative_to(original)) for p in original.rglob("*")}
     expected_paths |= {str(p.relative_to(overlay_dir)) for p in overlay_dir.rglob("*")}
     expected_paths |= set(BINARIES.values())
+    expected_paths |= set(extra)
+    for rel in extra:
+        parent = PurePosixPath(rel).parent
+        while str(parent) not in (".", ""):
+            expected_paths.add(str(parent))
+            parent = parent.parent
     actual_paths = {str(p.relative_to(rebuilt)) for p in rebuilt.rglob("*")}
     if actual_paths != expected_paths:
         raise ValueError(
@@ -274,21 +417,26 @@ def validate_rebuilt_rootfs(
         source = original / rel
         result = rebuilt / rel
         if not os.path.lexists(source):
-            # newly added overlay path (file or directory)
+            # newly added path (overlay / web layer / slice)
             out_stat = result.lstat()
             if stat.S_ISDIR(out_stat.st_mode):
                 if (out_stat.st_mode & 0o7777) != 0o755 or out_stat.st_uid != 0 or out_stat.st_gid != 0 \
                         or int(out_stat.st_mtime) != FIXED_MTIME:
-                    raise ValueError(f"added overlay directory metadata mismatch: {rel}")
+                    raise ValueError(f"added directory metadata mismatch: {rel}")
                 continue
-            expect_mode = 0o755 if (overlay_dir / rel).stat().st_mode & 0o111 else 0o644
+            if rel in extra:
+                expect_mode = extra[rel].mode
+                expect_bytes = extra[rel].source.read_bytes()
+            else:
+                expect_mode = 0o755 if (overlay_dir / rel).stat().st_mode & 0o111 else 0o644
+                expect_bytes = (overlay_dir / rel).read_bytes()
             if (stat.S_IFMT(out_stat.st_mode) != stat.S_IFREG
                     or (out_stat.st_mode & 0o7777) != expect_mode
                     or out_stat.st_uid != 0 or out_stat.st_gid != 0
                     or int(out_stat.st_mtime) != FIXED_MTIME):
-                raise ValueError(f"added overlay file metadata mismatch: {rel}")
-            if result.read_bytes() != (overlay_dir / rel).read_bytes():
-                raise ValueError(f"added overlay file content mismatch: {rel}")
+                raise ValueError(f"added file metadata mismatch: {rel}")
+            if result.read_bytes() != expect_bytes:
+                raise ValueError(f"added file content mismatch: {rel}")
             continue
         # vendor path (optionally overlaid): metadata must match the source
         src_stat, out_stat = source.lstat(), result.lstat()
@@ -301,6 +449,8 @@ def validate_rebuilt_rootfs(
                 raise ValueError(f"rebuilt rootfs symlink mismatch: {rel}")
         elif source.is_file():
             expected = NEW_INITTAB if rel == INITTAB_PATH else source.read_bytes()
+            if rel in extra:
+                expected = extra[rel].source.read_bytes()
             if rel in overlay_paths and rel != INITTAB_PATH:
                 expected = (overlay_dir / rel).read_bytes()
             if not result.is_file() or result.read_bytes() != expected:
@@ -335,13 +485,19 @@ def build(args: argparse.Namespace) -> list[str]:
         raise ValueError(f"{source_image_path.name}: expected {EXPECTED_IMAGE_BYTES} bytes, got {len(source_image)}")
     if source_image[:4] != b"hsqs":
         raise ValueError(f"{source_image_path.name}: expected SquashFS at offset 0")
+    if any(b != 0xFF for b in source_image[OLD_TAIL_START:PRESERVE_FROM]):
+        raise ValueError(
+            f"{source_image_path.name}: region [0x{OLD_TAIL_START:x},0x{PRESERVE_FROM:x}) "
+            "is not all 0xFF; the free-space assumption no longer holds"
+        )
     original_fields = squashfs_fields(source_image, enforce_tail_guard=False)
     if original_fields["bytes_used"] >= PRESERVE_FROM:
-        raise ValueError("original SquashFS exceeds conservative 0x00c00000 guard")
+        raise ValueError("original SquashFS exceeds the 0x00c00000 fs0 partition boundary")
 
     binary_infos = {src: check_elf_mips32_be_static(binary_prefix / src) for src in BINARIES}
+    extra: dict[str, ExtraFile] = {}
 
-    with tempfile.TemporaryDirectory(prefix="wixfbr-openwrt-stage1-") as temp_name:
+    with tempfile.TemporaryDirectory(prefix="wixfbr-openwrt-web-") as temp_name:
         temp = Path(temp_name)
         rootfs = temp / "rootfs"
         rootfs.mkdir()
@@ -349,18 +505,32 @@ def build(args: argparse.Namespace) -> list[str]:
         vendor_dirs = snapshot_dirs(rootfs)
         added_files = copy_overlay(overlay_dir, rootfs)
         installed = install_binaries(binary_prefix, rootfs)
+        web_added = install_web_layer(rootfs, args.web_dir, extra)
+        slice_added: list[str] = []
+        if args.web_slice:
+            slice_added = extract_web_slice(rootfs, args.web_slice, extra)
         patch_inittab(rootfs)
+        # normalize directories created by the web layer / slice (vendor dirs stay archived)
+        for path in rootfs.rglob("*"):
+            rel = str(path.relative_to(rootfs))
+            if path.is_dir() and not path.is_symlink() and rel not in vendor_dirs:
+                os.chown(path, 0, 0)
+                os.chmod(path, 0o755)
+                os.utime(path, (FIXED_MTIME, FIXED_MTIME))
         restore_dirs(rootfs, vendor_dirs)
 
-        squashfs_path = temp / "U7-openwrt-stage1.squashfs"
+        squashfs_path = temp / "U7-openwrt.squashfs"
         tool_version, _log = run_mksquashfs(tool, rootfs, squashfs_path, original_fields["mkfs_time"])
         rebuilt = squashfs_path.read_bytes()
         new_fields = squashfs_fields(rebuilt)
         if new_fields["bytes_used"] < original_fields["bytes_used"]:
             raise ValueError("rebuilt SquashFS is smaller than the original; stale bytes would remain in the gap")
         if new_fields["bytes_used"] > PRESERVE_FROM:
-            raise ValueError("SquashFS metadata exceeds preserved-tail boundary")
-        validate_rebuilt_rootfs(unpack_tool, archive_path, overlay_dir, binary_prefix, squashfs_path, temp / "validation")
+            raise ValueError("SquashFS metadata exceeds the 0x00c00000 fs0 partition boundary")
+        validate_rebuilt_rootfs(
+            unpack_tool, archive_path, overlay_dir, binary_prefix, squashfs_path,
+            temp / "validation", extra,
+        )
 
         image = bytearray(source_image)
         image[: len(rebuilt)] = rebuilt
@@ -374,13 +544,17 @@ def build(args: argparse.Namespace) -> list[str]:
         output_path.write_bytes(image)
 
         manifest = [
-            "# Offline stage-1 OpenWrt hybrid image build (U7 base, WIXFBR-131)",
-            "# OpenWrt userland layer on the validated U7 vendor kernel; candidate",
-            "# image only; no hardware writes or boot tests were performed here.",
-            "# Rootfs deltas vs the U7 archive: added openwrt-port/overlay files,",
-            "# added jshn/ubus/ubusd/uci (static MIPS32R2 BE musl), and the guarded",
-            "# /etc/inittab patch (vendor sysinit first, then /etc/openwrt.rc, then",
-            "# the ttyS0 serial ash line). Every other vendor file is byte-identical.",
+            "# OpenWrt hybrid image build v2 (U7 base, WIXFBR-131)",
+            "# OpenWrt userland + web layer (zh LuCI via uhttpd :80 with the uBootKit",
+            "# maintenance site at /ubootkit/ and the vendor web relocated to :8080 via",
+            "# the /bin/lighttpd wrapper). Candidate image only; no hardware writes or",
+            "# boot tests were performed here. Rootfs deltas vs the U7 archive:",
+            "#   added openwrt-port/overlay + openwrt-port/web files, added static",
+            "#   MIPS32R2 BE binaries (jshn/ubus/ubusd/uci-bin/ubkform/ubkmtd),",
+            "#   /etc/inittab patched (vendor sysinit first, then /etc/openwrt.rc, then",
+            "#   the ttyS0 serial ash line), /bin/lighttpd replaced by the :8080 wrapper",
+            "#   (original kept at /bin/lighttpd.real), plus the CI OpenWrt LuCI slice",
+            "#   when --web-slice was given. Every other vendor file is byte-identical.",
             "",
             f"[{OUTPUT_NAME}]",
             f"source_image={source_image_path.name}",
@@ -390,18 +564,22 @@ def build(args: argparse.Namespace) -> list[str]:
             f"output_image={output_path.name}",
             f"output_sha256={sha256_bytes(image)}",
             f"image_bytes={len(image)}",
+            f"build_tag={args.build_tag}",
+            f"web_slice={args.web_slice.name if args.web_slice else 'none'}",
+            f"web_slice_files={len(slice_added)}",
             f"mksquashfs={tool_version}",
             f"original_squashfs_bytes_used={original_fields['bytes_used']}",
             f"rebuilt_squashfs_file_bytes={len(rebuilt)}",
             f"rebuilt_squashfs_bytes_used={new_fields['bytes_used']}",
             f"rebuilt_squashfs_inode_count={new_fields['inodes']}",
             f"overlay_range=[0x00000000,0x{len(rebuilt):08x})",
-            f"preserved_tail_start=0x{len(rebuilt):08x}",
+            f"free_region_verified=0x{OLD_TAIL_START:08x}-0x{PRESERVE_FROM:08x} is 0xFF in source",
             f"preserved_0xc00000_to_eof_sha256={sha256_bytes(bytes(image[PRESERVE_FROM:]))}",
             f"inittab_bytes={len(NEW_INITTAB)}",
             f"inittab_sha256={sha256_bytes(NEW_INITTAB)}",
             f"openwrt_overlay_files={len(added_files)}",
             f"openwrt_overlay_sha256={sha256_bytes(''.join(added_files).encode())}",
+            f"web_layer_files={len(web_added)}",
             "binaries:",
         ]
         manifest.extend(f"  {entry}" for entry in installed)
@@ -414,9 +592,11 @@ def build(args: argparse.Namespace) -> list[str]:
                 "  uci=74f6277aabffc943d026f406df57c22595134c42",
                 "  toolchain=zig-cc mips-linux-musleabi mips32r2+soft_float static-musl",
                 "validation=valid SquashFS 4:0, LZMA, block size 131072, no fragments;",
-                "  rebuilt tree == U7 archive + overlay + binaries with only /etc/inittab",
-                "  changed among vendor files; added binaries verified ELF32 BE MIPS o32",
-                "  mips32r2 static; tail from 0x00c00000 to EOF identical to source",
+                "  rebuilt tree == U7 archive + overlay + web layer + binaries with only",
+                "  /etc/inittab and /bin/lighttpd changed among vendor files; added files",
+                "  content-checked; added binaries verified ELF32 BE MIPS o32 mips32r2",
+                "  static; 0x89d000-0xc00000 verified 0xFF in source; tail from",
+                "  0x00c00000 to EOF identical to source",
                 "hardware_write_performed=no",
                 "",
             ]
@@ -427,7 +607,8 @@ def build(args: argparse.Namespace) -> list[str]:
         f"wrote {output_path}",
         f"rebuilt squashfs: {len(rebuilt)} bytes ({new_fields['bytes_used']} used), "
         f"{new_fields['inodes']} inodes",
-        f"added overlay files: {len(added_files)}, binaries: {len(installed)}",
+        f"added overlay files: {len(added_files)}, web layer files: {len(web_added)}, "
+        f"slice files: {len(slice_added)}, binaries: {len(installed)}",
     ]
 
 
@@ -440,6 +621,10 @@ def main() -> None:
     parser.add_argument("--vendor-rootfs", type=Path, default=ROOT / "analysis/rootfs/U7-rootfs.tar.gz")
     parser.add_argument("--overlay", type=Path, default=ROOT / "openwrt-port/overlay")
     parser.add_argument("--binaries-prefix", type=Path, default=build_dir / "target/usr")
+    parser.add_argument("--web-dir", type=Path, default=ROOT / "openwrt-port/web")
+    parser.add_argument("--web-slice", type=Path, default=None,
+                        help="CI-built OpenWrt LuCI rootfs slice tar.gz (optional)")
+    parser.add_argument("--build-tag", default="local")
     parser.add_argument("--output-dir", type=Path, default=OUTPUT_DIR)
     args = parser.parse_args()
 

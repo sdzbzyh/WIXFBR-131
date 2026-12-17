@@ -1,0 +1,26 @@
+#!/bin/sh
+# POST /cgi-bin/ubk/mmc/plan —— 固件写入计划（uBootKit firmware 页 KINDS.firmware 使用）
+# 校验 /tmp/ubk/upload，签发一次性 confirm 令牌；apply.js: info.install.{payload_size,confirm}
+. "${UBK_COMMON:-/usr/share/ubootkit/common.sh}"
+api_init
+load_form
+gate_write
+upload_has || { fail_json no_upload "没有已上传的镜像（请先上传）"; exit 0; }
+magic=$(upload_magic)
+[ "$magic" = "hsqs" ] || {
+	fail_json bad_image "镜像魔数非法（期望 SquashFS hsqs）：$magic"
+	exit 0
+}
+size=$(upload_size)
+[ "$size" -le 12582912 ] || {
+	fail_json too_big "镜像 ${size} 字节超过 fs 分区上限 12582912（12 MiB）"
+	exit 0
+}
+target=$(fval target)
+[ -z "$target" ] && target=fs0
+case "$target" in fs0|fs1) ;; *) target=fs0 ;; esac
+tok=$(new_token)
+token_save "$tok" "mmc $target $size"
+log_msg "mmc/plan target=$target size=$size"
+ok_json "$(printf '{"install":{"payload_size":%s,"confirm":"%s","target":"%s"},"image":{"size":%s,"md5":"%s"},"message":"计划：写入 %s 并整片读回校验"}' \
+	"$size" "$tok" "$target" "$size" "$(upload_md5)" "$target")"

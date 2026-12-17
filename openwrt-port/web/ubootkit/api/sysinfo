@@ -1,0 +1,29 @@
+#!/bin/sh
+# GET /cgi-bin/ubk/sysinfo —— 设备/闪存/分区总览（index 页与备份页共用）
+. "${UBK_COMMON:-/usr/share/ubootkit/common.sh}"
+api_init
+
+cpu_model=$(sed -n 's/^cpu model[ \t]*: //p' /proc/cpuinfo | head -1)
+bogo=$(sed -n 's/^BogoMIPS[ \t]*: //p' /proc/cpuinfo | head -1)
+mem_total=$(sed -n 's/^MemTotal:[ \t]*\([0-9]*\) kB/\1/p' /proc/meminfo)
+mem_free=$(sed -n 's/^MemFree:[ \t]*\([0-9]*\) kB/\1/p' /proc/meminfo)
+up=$(cut -d. -f1 /proc/uptime)
+kver=$(sed 's/ (.*)//' /proc/version)
+hostname=$(cat /proc/sys/kernel/hostname 2>/dev/null)
+mid=$(sed -n 's/^ *sys_mid *= *//p' /etc/sysini.conf 2>/dev/null | head -1)
+[ -z "$mid" ] && mid=$(uci -q get system.@system[0].mid)
+
+parts=$(mtd_table)
+board=$(printf '{"model":"WIXFBR-131","hostname":"%s","cpu":"%s","bogomips":"%s","mem_total_kb":%s,"mem_free_kb":%s,"uptime_s":%s,"kernel":"%s","mid":"%s","uboot":"U-Boot 1.3.4-svn1656"}' \
+	"$(jstr "$hostname")" "$(jstr "$cpu_model")" "$(jstr "$bogo")" \
+	"${mem_total:-0}" "${mem_free:-0}" "${up:-0}" "$(jstr "$kver")" "$(jstr "$mid")")
+
+# 各分区可读大小（free = 分区大小；squashfs 填充情况不作展示）
+fs0=$(mtd_size fs0); fs1=$(mtd_size fs1)
+[ -z "$fs0" ] && fs0=0
+[ -z "$fs1" ] && fs1=0
+spiparts=$(printf '%s' "$parts" | sed 's/"index":/"index":/g')
+cap=$((${fs0:-0} + ${fs1:-0}))
+
+ok_json "$(printf '{"board":%s,"flash":{"size":16777216,"parts":[%s]},"partitions":[%s],"devices":{"spi":{"present":true,"size":16777216,"capacity_sectors":32768,"parts":[{"index":0,"label":"fs0","size":%s,"type":"part"},{"index":1,"label":"fs1","size":%s,"type":"part"}]},"mmc":{"present":false},"nand":{"present":false}}}' \
+	"$board" "$parts" "$parts" "${fs0:-0}" "${fs1:-0}")"

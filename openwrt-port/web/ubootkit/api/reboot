@@ -1,0 +1,9 @@
+#!/bin/sh
+# POST /cgi-bin/ubk/reboot —— 重启设备（后台执行，连接先关闭）
+. "${UBK_COMMON:-/usr/share/ubootkit/common.sh}"
+api_init
+log_msg "reboot requested via web"
+hdr_text
+printf 'OK\n'
+# 由 busybox ash 后台延时重启，确保响应先送达
+( sleep 2; reboot ) >/dev/null 2>&1 &

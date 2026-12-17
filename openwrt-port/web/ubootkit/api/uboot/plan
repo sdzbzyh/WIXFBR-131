@@ -1,0 +1,7 @@
+#!/bin/sh
+# POST /cgi-bin/ubk/uboot/plan —— Bootloader 更新计划（入口保留，本设备锁定）
+# 原因：BCS5350 U-Boot 为 Beceem 定制 1.3.4，无重建产物、无救砖链；写入砖机风险不可控。
+. "${UBK_COMMON:-/usr/share/ubootkit/common.sh}"
+api_init
+fail_json locked \
+	"Bootloader 更新不可用：本设备 U-Boot（Beceem 定制 1.3.4-svn1656）没有可重建的源码与工具链，也没有救砖链；写入失败将无法恢复。入口保留以对照 uBootKit 功能，操作已锁定。"

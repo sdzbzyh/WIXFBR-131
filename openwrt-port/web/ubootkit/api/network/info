@@ -1,0 +1,13 @@
+#!/bin/sh
+# GET /cgi-bin/ubk/network/info —— 网络状态（JSON: ipaddr/netmask/serverip/...）
+. "${UBK_COMMON:-/usr/share/ubootkit/common.sh}"
+api_init
+iface=$(iface_info)
+ip=$(ifconfig "$iface" 2>/dev/null | sed -n 's/.*inet addr:\([0-9.]*\).*/\1/p' | head -1)
+mask=$(ifconfig "$iface" 2>/dev/null | sed -n 's/.*Mask:\([0-9.]*\).*/\1/p' | head -1)
+bcast=$(ifconfig "$iface" 2>/dev/null | sed -n 's/.*Bcast:\([0-9.]*\).*/\1/p' | head -1)
+mac=$(cat "/sys/class/net/$iface/address" 2>/dev/null)
+gw=$(route -n 2>/dev/null | awk '$1=="0.0.0.0" && $2!="0.0.0.0" {print $2; exit}')
+[ -z "$gw" ] && gw=$(ip route 2>/dev/null | sed -n 's/^default via \([0-9.]*\).*/\1/p' | head -1)
+ok_json "$(printf '{"iface":"%s","ipaddr":"%s","netmask":"%s","serverip":"%s","gatewayip":"%s","broadcast":"%s","mac":"%s","ipaddr_default":"192.168.15.1"}' \
+	"$iface" "$ip" "$mask" "$gw" "$gw" "$bcast" "$mac")"

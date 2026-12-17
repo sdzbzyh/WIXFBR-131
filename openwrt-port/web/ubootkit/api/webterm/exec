@@ -1,0 +1,38 @@
+#!/bin/sh
+# POST /cgi-bin/ubk/webterm/exec —— 执行命令（默认白名单；webterm_shell=1 时放开受限 shell）
+. "${UBK_COMMON:-/usr/share/ubootkit/common.sh}"
+api_init
+load_form
+cmd=$(fval cmd)
+[ -n "$cmd" ] || { fail_json empty "命令为空"; exit 0; }
+log_msg "webterm/exec: $cmd"
+
+allowed=0
+if gate_shell; then
+	allowed=1
+else
+	# 白名单：与 cmdlist 一致；允许安全字符参数（禁止 ;|&$`()<>\ 等元字符，防注入）
+	safe=$(printf '%s' "$cmd" | grep -c '^[a-zA-Z0-9_ ./:=,-]*$')
+	[ "$safe" = "1" ] || {
+		fail_json denied "命令含非法字符（默认受限模式；放开需 ubootkit.main.webterm_shell=1）"
+		exit 0
+	}
+	for p in dmesg "ifconfig -a" "ifconfig" "cat /proc/cpuinfo" "cat /proc/meminfo" \
+		"cat /proc/mtd" "cat /proc/version" "cat /proc/uptime" "cat /tmp/openwrt/openwrt.log" \
+		ps lsmod ls df free "netstat -n" netstat "route -n" route fw_printenv date uptime; do
+		case "$cmd" in
+			"$p"*) allowed=1; break ;;
+		esac
+	done
+fi
+[ "$allowed" = "1" ] || {
+	fail_json denied "命令不在白名单内（默认受限模式；放开需 ubootkit.main.webterm_shell=1）"
+	exit 0
+}
+hdr_text
+if gate_shell; then
+	( sh -c "$cmd" ) 2>&1 | head -c 60000
+else
+	( eval "$cmd" ) 2>&1 | head -c 60000
+fi
+echo

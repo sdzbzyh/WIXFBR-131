@@ -1,0 +1,4 @@
+config ubootkit 'main'
+	option write '0'
+	option env_write '0'
+	option webterm_shell '0'

@@ -1,0 +1,11 @@
+#!/bin/sh
+# GET /cgi-bin/ubk/syslog/poll —— 轮询日志（text/plain，页面轮询，保持小体积）
+. "${UBK_COMMON:-/usr/share/ubootkit/common.sh}"
+api_init
+{
+	echo "===== dmesg ====="
+	dmesg 2>/dev/null | tail -n 40
+	echo "===== openwrt.log ====="
+	tail -n 20 "$UBK_LOG" 2>/dev/null
+} | head -c 32000
+echo

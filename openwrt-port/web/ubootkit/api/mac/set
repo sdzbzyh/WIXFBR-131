@@ -1,0 +1,7 @@
+#!/bin/sh
+# POST /cgi-bin/ubk/mac/set —— MAC 写入（入口保留，本设备锁定）
+# 原因：安全契约禁止 setmac/SaveExtE2P 路径；写 MAC 可能破坏射频校准与合规数据。
+. "${UBK_COMMON:-/usr/share/ubootkit/common.sh}"
+api_init
+fail_json locked \
+	"MAC 写入已禁用：安全契约禁止 setmac/SaveExtE2P 操作，写 MAC 可能破坏射频校准与合规数据。MAC 信息可在本页只读查看。"

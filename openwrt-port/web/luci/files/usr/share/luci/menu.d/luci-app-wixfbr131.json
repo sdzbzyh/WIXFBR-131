@@ -1,0 +1,26 @@
+{
+	"admin/status/wixfbr131": {
+		"title": "设备信息 (WIXFBR-131)",
+		"order": 5,
+		"action": {
+			"type": "view",
+			"path": "wixfbr131/status"
+		}
+	},
+	"admin/services/ubootkit": {
+		"title": "uBootKit 维护站",
+		"order": 1,
+		"action": {
+			"type": "view",
+			"path": "wixfbr131/ubootkit"
+		}
+	},
+	"admin/services/vendorweb": {
+		"title": "厂商 Web（:8080）",
+		"order": 2,
+		"action": {
+			"type": "view",
+			"path": "wixfbr131/vendorweb"
+		}
+	}
+}

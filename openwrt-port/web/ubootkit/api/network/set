@@ -1,0 +1,33 @@
+#!/bin/sh
+# POST /cgi-bin/ubk/network/set —— 修改管理口 IP（runtime 立即生效 + 写入 uci 持久存储）
+# 不触碰 U-Boot 环境；重启后由 /etc/openwrt.rc 在厂商 P0402 之后覆盖应用。
+. "${UBK_COMMON:-/usr/share/ubootkit/common.sh}"
+api_init
+load_form
+gate_write
+ip=$(fval ipaddr); mask=$(fval netmask)
+gw=$(fval gatewayip)
+valid_ip() {
+	printf '%s' "$1" | grep -Eq '^([0-9]{1,3}\.){3}[0-9]{1,3}$'
+}
+if ! valid_ip "$ip" || ! valid_ip "$mask"; then
+	fail_json invalid_ip "IP/掩码格式非法：ip=$ip mask=$mask"
+	exit 0
+fi
+iface=$(iface_info)
+log_msg "network/set $iface $ip $mask"
+ifconfig "$iface" "$ip" netmask "$mask" 2>/dev/null || {
+	fail_json ifconfig_failed "ifconfig 执行失败"
+	exit 0
+}
+[ -n "$gw" ] && valid_ip "$gw" && route add default gw "$gw" dev "$iface" 2>/dev/null
+# 持久化（uci 持久存储，位于 /mnt/jffs2/openwrt/config）
+mkdir -p /mnt/jffs2/openwrt/config 2>/dev/null
+uci -q batch <<-EOF
+	set network.lan=interface
+	set network.lan.ifname=$iface
+	set network.lan.ipaddr=$ip
+	set network.lan.netmask=$mask
+	commit network
+EOF
+ok_text "OK"

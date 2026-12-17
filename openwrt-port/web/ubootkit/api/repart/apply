@@ -1,0 +1,5 @@
+#!/bin/sh
+# POST /cgi-bin/ubk/repart/apply —— 重分区执行（不适用，同 repart/plan）
+. "${UBK_COMMON:-/usr/share/ubootkit/common.sh}"
+api_init
+fail_json not_applicable "重分区不适用：分区表由内核固定提供。"

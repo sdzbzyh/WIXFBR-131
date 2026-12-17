@@ -1,0 +1,24 @@
+#!/bin/sh
+# POST /cgi-bin/ubk/boot/apply —— 执行启动槽切换（写 boot_select，读回校验）
+. "${UBK_COMMON:-/usr/share/ubootkit/common.sh}"
+api_init
+load_form
+gate_env
+tok=$(fval confirm)
+payload=$(token_check "$tok")
+[ -n "$payload" ] || { fail_json bad_token "令牌无效或已使用"; exit 0; }
+target=$(printf '%s' "$payload" | cut -d' ' -f2)
+case "$target" in 0|1) ;; *) fail_json bad_target "启动槽非法"; exit 0 ;; esac
+log_msg "boot/apply boot_select=$target"
+if fw_setenv boot_select "$target" 2>/dev/null; then
+	readback=$(fw_printenv boot_select 2>/dev/null | cut -d= -f2)
+	if [ "$readback" = "$target" ]; then
+		[ "$target" = "0" ] && sel=fs0 || sel=fs1
+		ok_json "$(printf '{"verified":true,"bootcmd":"setenv boot_select %s; reset","bootcmd_display":"boot_select=%s (%s)","message":"已写入并读回校验；重启后生效"}' \
+			"$target" "$target" "$sel")"
+	else
+		fail_json verify_failed "读回不一致：期望 $target 实际 $readback"
+	fi
+else
+	fail_json env_write_failed "fw_setenv 执行失败"
+fi

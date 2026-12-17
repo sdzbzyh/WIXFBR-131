@@ -1,0 +1,21 @@
+#!/bin/sh
+# /etc/init.d/ubusd —— ubus 总线守护（busybox init 环境）
+NAME=ubusd
+BIN=/usr/sbin/ubusd
+export LD_LIBRARY_PATH=/usr/lib/owrt-libs:/usr/lib:/lib
+start() {
+	"$BIN" >/tmp/openwrt/ubusd.log 2>&1 &
+	echo "$NAME started pid=$!"
+}
+stop() {
+	killall "$NAME" 2>/dev/null && echo "$NAME stopped"
+}
+case "$1" in
+start) start ;;
+stop) stop ;;
+restart) stop; sleep 1; start ;;
+status)
+	if killall -0 "$NAME" 2>/dev/null; then echo "$NAME running"; else echo "$NAME stopped"; fi
+	;;
+*) echo "usage: $0 {start|stop|restart|status}"; exit 1 ;;
+esac

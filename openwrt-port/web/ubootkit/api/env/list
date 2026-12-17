@@ -1,0 +1,6 @@
+#!/bin/sh
+# GET /cgi-bin/ubk/env/list —— 环境变量只读列表（text/plain: key=value 行）
+. "${UBK_COMMON:-/usr/share/ubootkit/common.sh}"
+api_init
+hdr_text
+fw_printenv 2>/dev/null || echo "error: fw_printenv unavailable"

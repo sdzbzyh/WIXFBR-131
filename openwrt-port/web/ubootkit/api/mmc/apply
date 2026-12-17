@@ -1,0 +1,28 @@
+#!/bin/sh
+# POST /cgi-bin/ubk/mmc/apply —— 执行固件写入（apply.js 分块循环；本实现一次完成并读回校验）
+# 字段：confirm(令牌)、offset(hex)。响应：{next_offset,done,verified}
+. "${UBK_COMMON:-/usr/share/ubootkit/common.sh}"
+api_init
+load_form
+gate_write
+tok=$(fval confirm)
+payload=$(token_check "$tok")
+[ -n "$payload" ] || {
+	fail_json bad_token "令牌无效或已使用"
+	exit 0
+}
+target=$(printf '%s' "$payload" | cut -d' ' -f2)
+size=$(upload_size)
+case "$target" in
+	fs0) dev=/dev/mtd0 ;;
+	fs1) dev=/dev/mtd8 ;;
+	*) dev=/dev/mtd0 ;;
+esac
+upload_has || { fail_json no_upload "暂存镜像丢失，请重新上传"; exit 0; }
+log_msg "mmc/apply target=$target size=$size (offset=$(fval offset))"
+if ubkmtd write "$dev" "$UBK_UPLOAD" >/tmp/openwrt/ubkmtd.last 2>&1; then
+	ok_json "$(printf '{"next_offset":%s,"done":true,"verified":true,"target":"%s"}' "$size" "$target")"
+else
+	msg=$(tail -3 /tmp/openwrt/ubkmtd.last 2>/dev/null | tr '\n' ' ')
+	fail_json write_failed "刷写失败：$msg"
+fi

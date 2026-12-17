@@ -1,0 +1,39 @@
+#!/bin/sh
+# POST /cgi-bin/ubk/backup —— 分区备份下载（mode=full|range）
+# 字段：target=分区名(fs0|fs1|uboot|env|jffs2|...)，range 时 offset/length（字节，十六进制或十进制）
+# 全部只读；可备份分区按白名单放行，dsd/cs 等校准区不提供下载以免外泄合规数据。
+. "${UBK_COMMON:-/usr/share/ubootkit/common.sh}"
+api_init
+load_form
+mode=$(fval mode)
+target=$(fval target)
+[ -z "$target" ] && target=fs0
+case "$target" in
+	fs0|fs1|uboot|env|jffs2|reserved0|reserved1) ;;
+	*) fail_json bad_target "分区不提供备份：$target"; exit 0 ;;
+esac
+dev=$(mtd_dev "$target")
+[ -e "$dev" ] || { fail_json no_dev "分区设备不存在：$target"; exit 0; }
+total=$(mtd_size "$target")
+
+off=$(fval offset); len=$(fval length)
+# 数值归一（支持 0x 前缀）
+to_dec() {
+	printf '%d' "$1" 2>/dev/null || echo 0
+}
+if [ "$mode" = "range" ] && [ -n "$off" ] && [ -n "$len" ]; then
+	off=$(to_dec "$off"); len=$(to_dec "$len")
+	[ "$len" -gt 0 ] && [ "$off" -ge 0 ] && [ $((off + len)) -le "$total" ] || {
+		fail_json bad_range "备份范围越界：offset=$off length=$len total=$total"
+		exit 0
+	}
+else
+	off=0; len=$total
+fi
+log_msg "backup $target mode=$mode off=$off len=$len"
+hdr_bin "${target}-backup.bin"
+if [ $((off % 4096)) -eq 0 ]; then
+	dd if="$dev" bs=4096 skip=$((off / 4096)) count=$(( (len + 4095) / 4096 )) 2>/dev/null | head -c "$len"
+else
+	dd if="$dev" bs=1 skip="$off" count="$len" 2>/dev/null
+fi

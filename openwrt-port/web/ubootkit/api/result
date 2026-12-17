@@ -1,0 +1,45 @@
+#!/bin/sh
+# POST /cgi-bin/ubk/result —— uBootKit 原始「Update」执行口：把已上传镜像写入目标分区并读回校验
+# 字段：auto_reboot('1'/'true' 时完成后重启)、target(fs0|fs1，缺省 fs0)、confirm(可选令牌)
+# 仅在用户显式点击 Update 且 ubootkit.main.write=1 时执行；开机/巡检绝不自动触发。
+. "${UBK_COMMON:-/usr/share/ubootkit/common.sh}"
+api_init
+load_form
+gate_write
+upload_has || { fail_json no_upload "没有已上传的镜像（请先上传）"; exit 0; }
+
+magic=$(upload_magic)
+[ "$magic" = "hsqs" ] || {
+	fail_json bad_image "镜像魔数非法（期望 SquashFS hsqs）：$magic"
+	exit 0
+}
+size=$(upload_size)
+[ "$size" -le 12582912 ] || {
+	fail_json too_big "镜像 ${size} 字节超过 fs 分区上限 12582912（12 MiB）。整片编程器镜像请用编程器写入，勿在此上传。"
+	exit 0
+}
+target=$(fval target)
+[ -z "$target" ] && target=fs0
+case "$target" in
+	fs0) dev=/dev/mtd0 ;;
+	fs1) dev=/dev/mtd8 ;;
+	*) fail_json bad_target "目标分区非法：$target（仅允许 fs0/fs1）"; exit 0 ;;
+esac
+[ -e "$dev" ] || { fail_json no_dev "分区设备不存在：$dev"; exit 0; }
+
+log_msg "result: writing $size bytes to $target ($dev)"
+if ubkmtd write "$dev" "$UBK_UPLOAD" >/tmp/openwrt/ubkmtd.last 2>&1; then
+	auto=$(fval auto_reboot)
+	reboot_flag=false
+	case "$auto" in 1|true|yes|on) reboot_flag=true ;; esac
+	log_msg "result: write+verify OK target=$target reboot=$reboot_flag"
+	if [ "$reboot_flag" = "true" ]; then
+		( sleep 3; reboot ) >/dev/null 2>&1 &
+	fi
+	ok_json "$(printf '{"target":"%s","size":%s,"verified":true,"reboot":%s,"message":"写入并读回校验完成"}' \
+		"$target" "$size" "$reboot_flag")"
+else
+	msg=$(tail -3 /tmp/openwrt/ubkmtd.last 2>/dev/null | tr '\n' ' ')
+	log_msg "result: write FAILED target=$target: $msg"
+	fail_json write_failed "刷写失败：$msg"
+fi

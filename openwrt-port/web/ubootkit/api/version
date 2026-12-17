@@ -1,0 +1,5 @@
+#!/bin/sh
+# GET /cgi-bin/ubk/version —— 版本页脚（text/plain）
+. "${UBK_COMMON:-/usr/share/ubootkit/common.sh}"
+api_init
+ok_text "WIXFBR-131 uBootKit Web v2.0 (OpenWrt hybrid, ${BUILD_TAG:-local})"

@@ -1,0 +1,28 @@
+#!/bin/sh
+# /bin/lighttpd 包装器（WIXFBR-131 移植版）
+# 背景：msg_center 以 `lighttpd -f /mnt/jffs2/conf/app/lighttpd.conf` 启动厂商 Web。
+# 本包装器在 exec 真实二进制前，把配置复制到 /tmp 并注入 server.port=8080，
+# 使厂商 Web 与 LuCI(uhttpd:80) 共存；/mnt/jffs2 上的原始配置零改动。
+REAL=/bin/lighttpd.real
+CONF=""
+NEWARGS=""
+while [ $# -gt 0 ]; do
+	case "$1" in
+	-f)
+		CONF="$2"
+		shift 2
+		;;
+	*)
+		NEWARGS="$NEWARGS $1"
+		shift
+		;;
+	esac
+done
+if [ -n "$CONF" ] && [ -f "$CONF" ]; then
+	NEW=/tmp/lighttpd-8080.conf
+	sed -e '/^[[:space:]]*server\.port[[:space:]]*=/d' "$CONF" >"$NEW"
+	printf '\nserver.port = 8080\n' >>"$NEW"
+	exec "$REAL" -f "$NEW" $NEWARGS
+else
+	exec "$REAL" $NEWARGS
+fi

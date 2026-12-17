@@ -1,0 +1,9 @@
+#!/bin/sh
+# WIXFBR-131：uBootKit 安全开关初始化（全部默认关闭；写入类操作必须显式启用）
+[ -n "$(uci -q get ubootkit.main)" ] && exit 0
+uci set ubootkit.main=ubootkit
+uci set ubootkit.main.write=0
+uci set ubootkit.main.env_write=0
+uci set ubootkit.main.webterm_shell=0
+uci commit ubootkit
+exit 0

@@ -1,0 +1,24 @@
+#!/bin/sh
+# GET /cgi-bin/ubk/webterm/cmdlist —— Web 终端命令清单（{cmdlist:[{name,usage}]}）
+. "${UBK_COMMON:-/usr/share/ubootkit/common.sh}"
+api_init
+ok_json '{"cmdlist":[
+{"name":"dmesg","usage":"查看内核日志"},
+{"name":"ifconfig -a","usage":"查看全部网络接口"},
+{"name":"cat /proc/cpuinfo","usage":"CPU 信息"},
+{"name":"cat /proc/meminfo","usage":"内存信息"},
+{"name":"cat /proc/mtd","usage":"闪存分区表"},
+{"name":"cat /proc/version","usage":"内核版本"},
+{"name":"cat /proc/uptime","usage":"运行时长"},
+{"name":"ps","usage":"进程列表"},
+{"name":"lsmod","usage":"已加载内核模块"},
+{"name":"ls","usage":"列出当前目录"},
+{"name":"df","usage":"磁盘占用"},
+{"name":"free","usage":"内存占用"},
+{"name":"netstat -n","usage":"网络连接"},
+{"name":"route -n","usage":"路由表"},
+{"name":"fw_printenv","usage":"查看 U-Boot 环境变量（只读）"},
+{"name":"date","usage":"系统时间"},
+{"name":"uptime","usage":"负载与运行时长"},
+{"name":"cat /tmp/openwrt/openwrt.log","usage":"OpenWrt 引导日志"}
+]}'

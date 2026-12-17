@@ -1,0 +1,6 @@
+#!/bin/sh
+# GET /cgi-bin/ubk/api/storage —— 存储清单（restore.js/apply.js: info.capacity_sectors + parts）
+. "${UBK_COMMON:-/usr/share/ubootkit/common.sh}"
+api_init
+parts=$(mtd_table)
+ok_json "$(printf '{"capacity_sectors":32768,"card":false,"parts":[%s]}' "$parts")"

@@ -1,0 +1,6 @@
+#!/bin/sh
+# POST /cgi-bin/ubk/uboot/apply —— Bootloader 写入（锁定，同 uboot/plan）
+. "${UBK_COMMON:-/usr/share/ubootkit/common.sh}"
+api_init
+fail_json locked \
+	"Bootloader 更新不可用：无重建产物、无救砖链，写入已锁定。请勿尝试写入 uboot 分区。"

@@ -1,0 +1,90 @@
+<!DOCTYPE HTML>
+<!--
+ * PA-220 device-tree (CDT) update page (K8): uBootKit CDT flow.
+ * Shares the firmware page's upload DOM contract (appInit('cdt') drives
+ * the unified upload manager: POST /upload + POST /result).  The server
+ * validates the device-tree blob (FDT magic 0xd00dfeed), writes it to
+ * the SPI-flash DTB window and arms a reboot so the bootloader picks it
+ * up; the page shows the uBootKit circular progress and the loading
+ * spinner (info.reboot is always true).
+ * SPDX-License-Identifier: GPL-2.0+
+-->
+<html>
+
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title data-i18n="cdt.title"></title>
+	<link rel="stylesheet" href="/style.css">
+	<script src="/main.js"></script>
+</head>
+
+<body onload="appInit('cdt')" data-page="cdt">
+	<div class="app">
+		<aside id="sidebar" class="sidebar"></aside>
+		<div class="sidebar-overlay" id="sidebarOverlay"></div>
+		<button class="sidebar-toggle" id="sidebarToggle"></button>
+		<div class="main">
+			<div id="m">
+				<div class="card-title-section">
+					<h1 id="title" data-i18n="cdt.title"></h1>
+				</div>
+
+				<div class="card-hint-section">
+					<div class="card-hint-inner">
+						<p id="hint" data-i18n="cdt.hint"></p>
+					</div>
+				</div>
+
+				<div class="card-main-section">
+					<div class="card-main-inner">
+						<div id="uploadArea" class="upload-area">
+							<div id="uploadSelector">
+								<div id="dropZone" class="drop-zone">
+									<div id="dropZoneText" data-i18n="file.dropzone.text"></div>
+								</div>
+								<input type="file" id="fileInput" class="file-input">
+								<div class="upload-actions">
+									<button type="button" id="uploadBtn" class="button" data-i18n="common.upload"></button>
+								</div>
+							</div>
+
+							<div id="uploadProgress" style="display: none;">
+								<div class="progress-wrap">
+									<div id="bar-circle" class="progress-circle"></div>
+									<div id="progressStatus" class="progress-status"></div>
+								</div>
+							</div>
+
+							<div id="uploadSuccess" style="display: none;">
+								<div id="upload-success-info" class="result-info"></div>
+								<div class="continue-hint" data-i18n="cdt.boot_hint"></div>
+								<div class="upload-success-actions">
+									<button type="button" id="continueBtn" class="button" data-i18n="common.boot"></button>
+									<button type="button" id="updateRebootBtn" class="button" data-i18n="common.update_reboot" style="display: none;"></button>
+								</div>
+							</div>
+
+							<div id="resultSuccess" class="result-success" style="display: none;">
+								<div id="result-success-info" class="result-info"></div>
+							</div>
+
+							<div id="loadingSpinner" style="display: none;">
+								<div class="spinner"></div>
+							</div>
+
+							<div id="errorArea" style="display: none;">
+								<div class="result-icon bad">&#10007;</div>
+								<div id="error-info" class="result-info"></div>
+							</div>
+						</div>
+					</div>
+				</div>
+			</div>
+			<div id="version"></div>
+		</div>
+	</div>
+
+</body>
+
+</html>

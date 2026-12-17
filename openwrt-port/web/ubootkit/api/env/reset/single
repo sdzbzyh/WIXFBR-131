@@ -1,0 +1,17 @@
+#!/bin/sh
+# POST /cgi-bin/ubk/env/reset/single —— 复位单个变量（= 删除回出厂缺省，需 env_write=1）
+. "${UBK_COMMON:-/usr/share/ubootkit/common.sh}"
+api_init
+load_form
+gate_env
+name=$(fval name)
+case "$name" in
+	""|*[!a-zA-Z0-9_]*)
+		fail_json invalid_name "环境变量名非法：$name"; exit 0 ;;
+esac
+log_msg "env/reset/single $name"
+if fw_setenv "$name" 2>/dev/null; then
+	ok_text "OK"
+else
+	fail_json env_reset_failed "fw_setenv 执行失败"
+fi

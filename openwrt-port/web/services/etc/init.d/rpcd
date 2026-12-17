@@ -1,0 +1,22 @@
+#!/bin/sh
+# /etc/init.d/rpcd —— LuCI 后端守护（busybox init 环境）
+NAME=rpcd
+BIN=/usr/sbin/rpcd
+[ -x "$BIN" ] || BIN=/sbin/rpcd
+export LD_LIBRARY_PATH=/usr/lib/owrt-libs:/usr/lib:/lib
+start() {
+	"$BIN" >/tmp/openwrt/rpcd.log 2>&1 &
+	echo "$NAME started pid=$!"
+}
+stop() {
+	killall "$NAME" 2>/dev/null && echo "$NAME stopped"
+}
+case "$1" in
+start) start ;;
+stop) stop ;;
+restart) stop; sleep 1; start ;;
+status)
+	if killall -0 "$NAME" 2>/dev/null; then echo "$NAME running"; else echo "$NAME stopped"; fi
+	;;
+*) echo "usage: $0 {start|stop|restart|status}"; exit 1 ;;
+esac

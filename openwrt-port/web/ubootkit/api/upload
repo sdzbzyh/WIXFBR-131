@@ -1,0 +1,20 @@
+#!/bin/sh
+# POST /cgi-bin/ubk/upload —— 固件/备份文件上传暂存（存 /tmp/ubk/upload，不写闪存）
+. "${UBK_COMMON:-/usr/share/ubootkit/common.sh}"
+api_init
+load_form
+best=""; bestsz=0; bestname=""
+for f in "$UBK_WORK"/*; do
+	[ -f "$f" ] || continue
+	case "${f##*/}" in .*) continue ;; esac
+	sz=$(wc -c <"$f" | tr -d ' ')
+	[ "$sz" -gt "$bestsz" ] && best="$f" && bestsz="$sz"
+done
+[ -n "$best" ] || { fail_json no_file "未收到文件"; exit 0; }
+mv -f "$best" "$UBK_UPLOAD"
+# 保留原始文件名（ubkform .meta）
+orig=$(sed -n "s/^${best##*/}	\([^\t]*\).*/\1/p" "$UBK_WORK/.meta" 2>/dev/null | head -1)
+[ -z "$orig" ] && orig="${best##*/}"
+printf 'name=%s\nsize=%s\nmd5=%s\n' "$orig" "$bestsz" "$(upload_md5)" >"$UBK_UPLOAD_META"
+log_msg "upload $orig ($bestsz bytes)"
+ok_json "$(printf '{"name":"%s","size":%s,"md5":"%s"}' "$orig" "$bestsz" "$(upload_md5)")"

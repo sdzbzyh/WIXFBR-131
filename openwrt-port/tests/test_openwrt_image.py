@@ -1,12 +1,12 @@
-"""Offline tests for the WIXFBR-131 stage-1 OpenWrt hybrid image.
+"""Offline tests for the WIXFBR-131 OpenWrt hybrid image (v2, with web layer).
 
 Run from the repository root:
 
     python3 -m unittest discover -s openwrt-port/tests -v
 
 Pure-python, no root, no external tools: the committed artifact, the
-original U7.bin and the overlay directory are checked against each other
-and against the constants the builder enforces.
+original U7.bin, the overlay directory and the web layer sources are
+checked against each other and against the constants the builder enforces.
 """
 from __future__ import annotations
 
@@ -16,12 +16,14 @@ import unittest
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-IMAGE_PATH = REPO_ROOT / "artifacts" / "openwrt-u7" / "U7-openwrt-stage1.bin"
+IMAGE_PATH = REPO_ROOT / "artifacts" / "openwrt-u7" / "U7-openwrt.bin"
 MANIFEST_PATH = REPO_ROOT / "artifacts" / "openwrt-u7" / "image-manifest.txt"
 U7_PATH = REPO_ROOT / "U7.bin"
 OVERLAY_DIR = REPO_ROOT / "openwrt-port" / "overlay"
+WEB_DIR = REPO_ROOT / "openwrt-port" / "web"
 
 PRESERVE_FROM = 0x00C00000
+OLD_TAIL_START = 0x0089D000
 IMAGE_BYTES = 16 * 1024 * 1024
 NEW_INITTAB = (
     b"::sysinit:/setup_np.msh\n"
@@ -115,12 +117,23 @@ class ManifestConsistency(unittest.TestCase):
         self.assertEqual(self.kv.get("inittab_sha256"), sha256(NEW_INITTAB))
         self.assertEqual(int(self.kv.get("inittab_bytes", "0")), len(NEW_INITTAB))
 
-    def test_manifest_tail_start(self):
-        tail_start = int(self.kv.get("preserved_tail_start", "0"), 16)
-        self.assertEqual(tail_start % 4096, 0, "tail start must be 4K aligned")
-        self.assertGreaterEqual(tail_start, self.fields["bytes_used"])
-        self.assertLessEqual(tail_start, PRESERVE_FROM)
-        self.assertEqual(self.image[tail_start:], self.u7[tail_start:])
+    def test_manifest_free_region(self):
+        # [OLD_TAIL_START, PRESERVE_FROM) must be verified 0xFF in the source
+        self.assertIn(
+            f"free_region_verified=0x{OLD_TAIL_START:08x}-0x{PRESERVE_FROM:08x} is 0xFF in source",
+            self.manifest,
+        )
+        self.assertTrue(
+            all(b == 0xFF for b in self.u7[OLD_TAIL_START:PRESERVE_FROM]),
+            "source free region assumption broken",
+        )
+        used = self.fields["bytes_used"]
+        file_len = int(self.kv.get("rebuilt_squashfs_file_bytes", str(used)))
+        self.assertGreaterEqual(file_len, used)
+        self.assertLessEqual(file_len, PRESERVE_FROM)
+        self.assertEqual(self.image[file_len:PRESERVE_FROM], self.u7[file_len:PRESERVE_FROM],
+                         "free region must stay 0xFF like the source")
+        self.assertEqual(self.image[PRESERVE_FROM:], self.u7[PRESERVE_FROM:])
         self.assertEqual(
             self.kv.get("preserved_0xc00000_to_eof_sha256"),
             sha256(self.image[PRESERVE_FROM:]),
@@ -132,9 +145,15 @@ class ManifestConsistency(unittest.TestCase):
 
     def test_manifest_binaries(self):
         entries = re.findall(r"^  (\S+) sha256=([0-9a-f]{64}) bytes=(\d+) e_flags=(0x[0-9a-f]+)$", self.manifest, re.MULTILINE)
-        self.assertEqual(len(entries), 4, "expected jshn/ubus/uci/ubusd entries")
+        self.assertEqual(len(entries), 6, "expected jshn/ubus/uci/ubusd/ubkform/ubkmtd entries")
         for rel, digest, size, e_flags in entries:
-            self.assertIn(rel, {"usr/bin/jshn", "usr/bin/ubus", "usr/bin/uci-bin", "usr/sbin/ubusd"})
+            self.assertIn(
+                rel,
+                {
+                    "usr/bin/jshn", "usr/bin/ubus", "usr/bin/uci-bin", "usr/sbin/ubusd",
+                    "usr/bin/ubkform", "usr/bin/ubkmtd",
+                },
+            )
             self.assertGreater(int(size), 1000)
             flags = int(e_flags, 16)
             self.assertEqual(flags & 0x0000F000, 0x1000, f"{rel}: not o32")
@@ -190,6 +209,106 @@ class OverlaySafety(unittest.TestCase):
         for rel in ("etc/openwrt.rc", "etc/uci-defaults/10_wixfbr131", "etc/init.d/ubusd", "usr/bin/uci"):
             first_line = (OVERLAY_DIR / rel).read_text(encoding="utf-8").splitlines()[0]
             self.assertTrue(first_line.startswith("#!/bin/sh"), rel)
+
+
+class WebLayer(unittest.TestCase):
+    """uBootKit 维护站 + CGI + LuCI 集成 + 服务层的源级回归检查。"""
+
+    REQUIRED_ENDPOINTS = (
+        "sysinfo", "version", "reboot",
+        "env/list", "env/set", "env/unset", "env/reset/single", "env/reset/all", "env/restore",
+        "mac/info", "mac/set",
+        "network/info", "network/set", "network/reset",
+        "syslog/poll",
+        "webterm/cmdlist", "webterm/exec", "webterm/upload",
+        "upload", "result",
+        "mmc/plan", "mmc/apply", "uboot/plan", "uboot/apply",
+        "boot/plan", "boot/apply",
+        "repart/plan", "repart/apply", "mibib/reload",
+        "api/storage", "api/systems", "api/gate", "restore/plan", "backup",
+    )
+
+    def test_cgi_endpoints_present(self):
+        for ep in self.REQUIRED_ENDPOINTS:
+            p = WEB_DIR / "ubootkit" / "api" / ep
+            self.assertTrue(p.is_file(), f"missing CGI endpoint {ep}")
+            first = p.read_text(encoding="utf-8").splitlines()[0]
+            self.assertTrue(first.startswith("#!/bin/sh"), ep)
+
+    def test_common_sh_has_gates(self):
+        text = (WEB_DIR / "ubootkit" / "api" / "lib" / "common.sh").read_text(encoding="utf-8")
+        for needle in ("gate_write", "gate_env", "ubootkit.main.write", "token_check"):
+            self.assertIn(needle, text)
+
+    def test_write_endpoints_are_gated(self):
+        for ep in ("result", "mmc/apply", "boot/apply", "env/set", "env/unset",
+                   "network/set", "webterm/upload", "restore/plan"):
+            text = (WEB_DIR / "ubootkit" / "api" / ep).read_text(encoding="utf-8")
+            self.assertRegex(text, r"gate_(write|env)", f"{ep} must require a gate")
+
+    def test_locked_endpoints_explain(self):
+        for ep in ("uboot/plan", "uboot/apply", "mac/set", "env/reset/all", "mibib/reload"):
+            text = (WEB_DIR / "ubootkit" / "api" / ep).read_text(encoding="utf-8")
+            self.assertIn("fail_json", text, ep)
+            self.assertRegex(text, r"(locked|not_applicable|不可用|不适用|禁用|锁定)", ep)
+
+    def test_lighttpd_wrapper(self):
+        text = (WEB_DIR / "services" / "bin" / "lighttpd").read_text(encoding="utf-8")
+        self.assertIn("lighttpd.real", text)
+        self.assertIn("8080", text)
+        self.assertIn("/tmp/lighttpd-8080.conf", text)
+        self.assertNotIn("fwupgrade", text)
+
+    def test_openwrt_rc_starts_web_stack(self):
+        text = (WEB_DIR / "services" / "etc" / "openwrt.rc").read_text(encoding="utf-8")
+        for needle in ("ubusd", "rpcd", "uhttpd", "/ubus", "/cgi-bin"):
+            self.assertIn(needle, text)
+        code = "\n".join(l for l in text.splitlines() if not l.lstrip().startswith("#"))
+        for forbidden in ("fw_setenv", "adjust_power", "wifi_eeprom", "fwupgrade",
+                          "mtd write", "/dev/mtd", "setmac", "SaveExtE2P", "saveenv"):
+            self.assertNotIn(forbidden, code, f"openwrt.rc must not reference {forbidden!r}")
+
+    def test_luci_integration_files(self):
+        menu = WEB_DIR / "luci" / "files" / "usr" / "share" / "luci" / "menu.d" / "luci-app-wixfbr131.json"
+        self.assertTrue(menu.is_file())
+        import json
+        data = json.loads(menu.read_text(encoding="utf-8"))
+        titles = " ".join(v.get("title", "") for v in data.values())
+        self.assertIn("uBootKit", titles)
+        self.assertIn("厂商", titles)
+        zh = WEB_DIR / "luci" / "files" / "etc" / "uci-defaults" / "91-wixfbr131-luci-zh"
+        self.assertIn("zh_cn", zh.read_text(encoding="utf-8"))
+        cfg = WEB_DIR / "luci" / "files" / "etc" / "config" / "ubootkit"
+        for line in cfg.read_text(encoding="utf-8").splitlines():
+            if line.strip().startswith("option"):
+                self.assertRegex(line, r"option \w+ '0'", "gates must default to 0")
+
+    def test_site_builder_rewrites(self):
+        import subprocess, sys, tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            r = subprocess.run(
+                [sys.executable, str(WEB_DIR / "build_ubootkit_site.py"),
+                 "--src", str(REPO_ROOT / "openwrt-port" / "vendor" / "ubootkit-ui"),
+                 "--out", tmp],
+                capture_output=True, text=True,
+            )
+            self.assertEqual(r.returncode, 0, r.stderr)
+            site = Path(tmp) / "ubootkit"
+            self.assertTrue((site / "index.html").is_file())
+            mainjs = (site / "main.js").read_text(encoding="utf-8")
+            self.assertNotIn("fetch('/sysinfo'", mainjs)
+            self.assertIn("/cgi-bin/ubk/sysinfo", mainjs)
+            self.assertIn("/ubootkit/settings.html", mainjs)
+            html = (site / "index.html").read_text(encoding="utf-8")
+            self.assertIn('href="style.css"', html)
+            self.assertNotIn('href="/style.css"', html)
+
+    def test_manifest_web_layer(self):
+        manifest = MANIFEST_PATH.read_text(encoding="utf-8")
+        kv = dict(re.findall(r"^([a-z0-9_]+)=(.*)$", manifest, flags=re.MULTILINE))
+        self.assertIn("web_layer_files", kv)
+        self.assertGreaterEqual(int(kv.get("web_layer_files", "0")), 60)
+        self.assertIn("web_slice=", manifest)
 
 
 if __name__ == "__main__":

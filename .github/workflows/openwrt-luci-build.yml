@@ -1,0 +1,218 @@
+# OpenWrt LuCI 栈构建 + 编程器镜像合成（WIXFBR-131）
+#
+# 流程：
+#   1. 构建确定性 squashfs-tools 4.7.5 + zig 交叉助手（ubkform/ubkmtd）；
+#   2. 下载 OpenWrt 发布版 ImageBuilder（mips_24kc BE，与本设备 MIPS32R2 O32 兼容），
+#      构建含 luci（简体中文）的 rootfs；
+#   3. 提取 LuCI Web 栈切片（build_luci_slice.py）；
+#   4. assemble_image.py 合成 16 MiB 编程器镜像 + 运行时升级用 rootfs 镜像；
+#   5. 跑离线测试；
+#   6. 全部产物 git commit 回仓库（[skip ci]），并上传 Actions artifact 双保险。
+#
+# 产物：
+#   artifacts/openwrt-u7/U7-openwrt.bin         16 MiB 编程器全片镜像
+#   artifacts/openwrt-u7/U7-openwrt-rootfs.bin  运行时 Web 升级用（纯 SquashFS）
+#   artifacts/openwrt-u7/image-manifest.txt     清单（含 sha256 与构建标记）
+#   openwrt-port/ci-out/rootfs-slice.tar.gz     LuCI 栈切片
+#   openwrt-port/ci-out/ci-build-log.txt        构建日志
+
+name: openwrt-luci-build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["arena/**"]
+    paths:
+      - "openwrt-port/**"
+      - "analysis/rootfs/**"
+      - ".github/workflows/openwrt-luci-build.yml"
+
+concurrency:
+  group: openwrt-luci-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    permissions:
+      contents: write
+    env:
+      OWRT_RELEASE: "25.12.6"
+      OWRT_TARGET: "ath79/generic"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Host packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential clang cmake git zstd curl wget file rsync \
+            libncurses-dev python3 python3-pip python3-venv squashfs-tools
+
+      - name: Deterministic squashfs-tools 4.7.5
+        run: |
+          set -e
+          curl -sL "https://codeload.github.com/plougher/squashfs-tools/tar.gz/refs/tags/4.7.5" -o /tmp/sq.tgz
+          mkdir -p "$HOME/build/host"
+          tar xzf /tmp/sq.tgz -C /tmp
+          make -C /tmp/squashfs-tools-4.7.5/squashfs-tools \
+            LZMA_XZ_SUPPORT=1 COMP_DEFAULT=lzma mksquashfs unsquashfs -j"$(nproc)"
+          cp /tmp/squashfs-tools-4.7.5/squashfs-tools/{mksquashfs,unsquashfs} "$HOME/build/host/bin/" 2>/dev/null || {
+            mkdir -p "$HOME/build/host/bin"
+            cp /tmp/squashfs-tools-4.7.5/squashfs-tools/{mksquashfs,unsquashfs} "$HOME/build/host/bin/"
+          }
+          "$HOME/build/host/bin/mksquashfs" -version | head -1
+
+      - name: zig toolchain + device helpers
+        run: |
+          set -e
+          pip3 install --user --break-system-packages ziglang
+          mkdir -p "$HOME/build/target/usr/bin"
+          ZIG="python3 -m ziglang cc -target mips-linux-musleabi -mcpu=mips32r2+soft_float -mabi=32 -static -Os -s -Wl,--strip-all"
+          $ZIG -o "$HOME/build/target/usr/bin/ubkform" openwrt-port/web/ubkform.c
+          $ZIG -o "$HOME/build/target/usr/bin/ubkmtd" openwrt-port/web/ubkmtd.c
+          ls -la "$HOME/build/target/usr/bin/"
+
+      - name: Restore self-built component binaries (jshn/ubus/ubusd/uci)
+        run: |
+          set -e
+          # 这些静态二进制随仓库归档（openwrt-port/prebuilt/），保证 CI 与本地一致
+          mkdir -p "$HOME/build/target/usr/bin" "$HOME/build/target/usr/sbin"
+          cp -a openwrt-port/prebuilt/. "$HOME/build/target/usr/"
+          ls -la "$HOME/build/target/usr/bin" "$HOME/build/target/usr/sbin"
+
+      - name: Resolve + fetch OpenWrt ImageBuilder
+        run: |
+          set -e
+          BASE="https://downloads.openwrt.org/releases"
+          REL="${OWRT_RELEASE}"
+          TG="${OWRT_TARGET}"
+          IB_URL=""
+          for r in "$REL" "${REL%.*}"; do
+            [ -z "$r" ] && continue
+            html=$(curl -sfL "$BASE/$r/targets/$TG/" || true)
+            f=$(printf '%s' "$html" | grep -oE 'openwrt-imagebuilder-[0-9.]+-[a-z0-9-]+\.Linux-x86_64\.tar\.(zst|xz)' | head -1 || true)
+            if [ -n "$f" ]; then
+              IB_URL="$BASE/$r/targets/$TG/$f"
+              break
+            fi
+          done
+          if [ -z "$IB_URL" ]; then
+            echo "FATAL: no ImageBuilder found for $REL / $TG" >&2
+            curl -sfL "$BASE/" | grep -oE 'href="[0-9.]+/"' | head -20 || true
+            exit 1
+          fi
+          echo "IB_URL=$IB_URL" | tee -a "$GITHUB_ENV"
+          mkdir -p "$HOME/ib"
+          curl -fL "$IB_URL" -o /tmp/ib.tar
+          case "$IB_URL" in
+            *.tar.zst) tar --zstd -xf /tmp/ib.tar -C "$HOME/ib" --strip-components=1 ;;
+            *) tar -xf /tmp/ib.tar -C "$HOME/ib" --strip-components=1 ;;
+          esac
+          ls "$HOME/ib" | head
+
+      - name: Build OpenWrt rootfs (luci + zh-cn)
+        run: |
+          set -e
+          cd "$HOME/ib"
+          # PROFILE 只为通过 ImageBuilder 校验；内核/固件产物不使用
+          PROFILE=$(python3 - <<'EOF'
+          import json, re, subprocess, sys
+          try:
+              d = json.load(open("profiles.json"))
+              print(list(d.get("profiles", {}).keys())[0]); sys.exit(0)
+          except Exception:
+              pass
+          out = subprocess.run(["make", "info"], capture_output=True, text=True).stdout
+          m = re.search(r"^Profile:\s*(\S+)", out, re.M) or re.search(r"^([a-z0-9_-]+):\s*$", out, re.M)
+          print(m.group(1) if m else "")
+          EOF
+          )
+          [ -n "$PROFILE" ] || { echo "FATAL: cannot resolve an ImageBuilder profile"; make info | head -40; exit 1; }
+          echo "PROFILE=$PROFILE" | tee -a "$GITHUB_ENV"
+          make image PROFILE="$PROFILE" \
+            PACKAGES="luci luci-theme-bootstrap luci-i18n-base-zh-cn uhttpd rpcd rpcd-mod-file rpcd-mod-ucode ucode-mod-fs ucode-mod-uci ucode-mod-ubus" \
+            DISABLED_SERVICES="" \
+            -j"$(nproc)" 2>&1 | tee "$HOME/ib-build.log"
+          find bin -name "*rootfs.tar.gz" | head
+
+      - name: Extract LuCI web slice
+        run: |
+          set -e
+          ROOTFS_TGZ=$(find "$HOME/ib/bin" -name "*rootfs.tar.gz" | head -1)
+          [ -n "$ROOTFS_TGZ" ] || { echo "no rootfs tarball"; exit 1; }
+          mkdir -p "$HOME/ib/rootfs"
+          tar -xzf "$ROOTFS_TGZ" -C "$HOME/ib/rootfs"
+          mkdir -p openwrt-port/ci-out
+          python3 openwrt-port/build/build_luci_slice.py \
+            --rootfs "$HOME/ib/rootfs" --out openwrt-port/ci-out/rootfs-slice.tar.gz
+          tar -tzf openwrt-port/ci-out/rootfs-slice.tar.gz | head -20
+
+      - name: Assemble programmer image
+        run: |
+          set -e
+          sudo env WIXFBR_BUILD_DIR="$HOME/build" BUILD_TAG="ci-${GITHUB_SHA::7}" \
+            python3 openwrt-port/build/assemble_image.py \
+              --mksquashfs "$HOME/build/host/bin/mksquashfs" \
+              --unsquashfs "$HOME/build/host/bin/unsquashfs" \
+              --binaries-prefix "$HOME/build/target/usr" \
+              --web-slice openwrt-port/ci-out/rootfs-slice.tar.gz \
+              --build-tag "ci-${GITHUB_SHA::7}"
+          # 运行时 Web 升级用的纯 SquashFS 镜像
+          python3 - <<'EOF'
+          import re
+          from pathlib import Path
+          manifest = Path("artifacts/openwrt-u7/image-manifest.txt").read_text()
+          kv = dict(re.findall(r"^([a-z0-9_]+)=(.*)$", manifest, re.MULTILINE))
+          flen = int(kv["rebuilt_squashfs_file_bytes"])
+          image = Path("artifacts/openwrt-u7/U7-openwrt.bin").read_bytes()
+          Path("artifacts/openwrt-u7/U7-openwrt-rootfs.bin").write_bytes(image[:flen])
+          print("rootfs upgrade image:", flen, "bytes")
+          EOF
+
+      - name: Offline tests
+        run: |
+          python3 -m unittest discover -s openwrt-port/tests -v
+
+      - name: Collect logs and slice inventory
+        if: always()
+        run: |
+          mkdir -p openwrt-port/ci-out
+          {
+            echo "== imagebuilder =="
+            echo "IB_URL=$IB_URL"
+            echo "== build log tail =="
+            tail -40 "$HOME/ib-build.log" 2>/dev/null || true
+            echo "== slice inventory =="
+            tar -tzf openwrt-port/ci-out/rootfs-slice.tar.gz 2>/dev/null | wc -l || true
+            echo "== image manifest =="
+            cat artifacts/openwrt-u7/image-manifest.txt 2>/dev/null || true
+          } > openwrt-port/ci-out/ci-build-log.txt
+
+      - name: Commit outputs back to the repository
+        run: |
+          set -e
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add artifacts/openwrt-u7 openwrt-port/ci-out
+          if git diff --cached --quiet; then
+            echo "no changes to commit"
+          else
+            git commit -m "ci: OpenWrt LuCI slice + programmer image [skip ci]"
+            git pull --rebase origin "${GITHUB_REF_NAME}" || true
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
+
+      - name: Upload artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wixfbr131-openwrt-image
+          path: |
+            artifacts/openwrt-u7/
+            openwrt-port/ci-out/
+          retention-days: 30

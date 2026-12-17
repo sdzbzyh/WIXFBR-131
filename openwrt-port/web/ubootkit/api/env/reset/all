@@ -1,0 +1,7 @@
+#!/bin/sh
+# POST /cgi-bin/ubk/env/reset/all —— 全环境复位（入口保留，本设备锁定）
+# 原因：BCS5350 无经验证的出厂环境快照，盲目重建会破坏启动链（bootcmd/boot_select 等）。
+. "${UBK_COMMON:-/usr/share/ubootkit/common.sh}"
+api_init
+fail_json locked \
+	"全环境复位不可用：本设备（BCS5350）没有经过验证的出厂环境变量快照，重建会破坏启动链。可使用「环境变量」逐项查看/编辑（需开启 env_write）。"

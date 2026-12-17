@@ -1,0 +1,21 @@
+#!/bin/sh
+# POST /cgi-bin/ubk/restore/plan —— 备份镜像恢复计划（restore.js: {size,length,allow_p2,name}）
+# 校验 /tmp/ubk/upload，签发 confirm 令牌；实际写入经 /result（用户再次确认）。
+. "${UBK_COMMON:-/usr/share/ubootkit/common.sh}"
+api_init
+load_form
+gate_write
+upload_has || { fail_json no_upload "没有已上传的备份文件"; exit 0; }
+size=$(upload_size)
+magic=$(upload_magic)
+[ "$magic" = "hsqs" ] || {
+	fail_json bad_image "备份文件魔数非法（期望 SquashFS hsqs）：$magic"
+	exit 0
+}
+[ "$size" -le 12582912 ] || {
+	fail_json too_big "备份文件超过 fs 分区上限 12582912"
+	exit 0
+}
+tok=$(new_token)
+token_save "$tok" "restore fs0 $size"
+ok_json "$(printf '{"confirm":"%s","segment":{"index":0,"label":"fs0","size":%s},"message":"恢复计划：写入 fs0 并读回校验（请在确认后执行）"}' "$tok" "$size")"

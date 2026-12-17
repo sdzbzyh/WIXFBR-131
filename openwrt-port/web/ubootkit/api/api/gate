@@ -1,0 +1,26 @@
+#!/bin/sh
+# POST /cgi-bin/ubk/api/gate —— uBootKit 安全开关读写（name=write|env_write|webterm_shell, value=0|1）
+# GET 返回当前开关。注意：本维护 Web 与原 uBootKit 一致为局域网免鉴权设计；
+# 真正的写入动作仍需各自的 plan→confirm→apply 显式流程，开关只是第一道闸。
+. "${UBK_COMMON:-/usr/share/ubootkit/common.sh}"
+api_init
+case "$REQUEST_METHOD" in
+POST)
+	load_form
+	name=$(fval name); value=$(fval value)
+	case "$name" in
+	write|env_write|webterm_shell) ;;
+	*) fail_json bad_name "未知开关：$name"; exit 0 ;;
+	esac
+	case "$value" in 0|1) ;; *) fail_json bad_value "取值非法：$value"; exit 0 ;; esac
+	uci set "ubootkit.main.$name=$value"
+	uci commit ubootkit
+	log_msg "gate $name=$value"
+	ok_json "$(printf '{"%s":"%s"}' "$name" "$value")"
+	;;
+*)
+	w=$(gflag write); e=$(gflag env_write); s=$(gflag webterm_shell)
+	ok_json "$(printf '{"write":"%s","env_write":"%s","webterm_shell":"%s"}' \
+		"${w:-0}" "${e:-0}" "${s:-0}")"
+	;;
+esac
