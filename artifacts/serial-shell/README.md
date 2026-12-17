@@ -1,6 +1,6 @@
 # U7/U9 serial-shell candidate images (offline build only)
 
-These are separate 16 MiB candidates built from the two programmer-read inputs. **U7 and U9 are labels for the input files, not verified primary/backup slots or hardware identities.** Do not choose one based on the filename alone.
+These are separate 16 MiB candidates built from the two programmer-read inputs. **Per the user's confirmation, U7 is the main/currently running firmware and U9 is the backup firmware.** This confirms their logical roles, not which physical Flash chip or address range each file represents. Verify the actual hardware mapping before any device-side operation.
 
 The sole rootfs change is one line appended to `/etc/inittab`:
 
@@ -12,8 +12,8 @@ On a system that boots this rootfs and routes `ttyS0` to its console, this start
 
 ## Files
 
-- `U7-programmer-read-shell.bin` — modified U7-derived 16 MiB image
-- `U9-programmer-read-shell.bin` — modified U9-derived 16 MiB image
+- `U7-programmer-read-shell.bin` — modified candidate based on the user-confirmed main/current U7 firmware
+- `U9-programmer-read-shell.bin` — modified candidate based on the user-confirmed backup U9 firmware
 - `image-manifest.txt` — SHA-256 hashes, input/output lengths, SquashFS sizes, and build details
 - `../../analysis/build_serial_shell_images.py` — reproducible offline builder and in-script extraction/metadata validation
 

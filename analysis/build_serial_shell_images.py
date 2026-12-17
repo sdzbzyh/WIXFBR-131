@@ -225,7 +225,7 @@ def main() -> None:
         "# Candidate images only; no hardware writes or boot tests were performed.",
         "# Patch: add ttyS0::respawn:-/bin/ash to /etc/inittab (direct unauthenticated root shell).",
         "# Each image is rebuilt from its own rootfs archive and retains original bytes after the rebuilt SquashFS.",
-        "# Do not infer U7/U9 primary/backup role from filenames.",
+        "# User confirms U7 is main/current and U9 is backup; physical flash mapping is not independently confirmed.",
         "",
     ]
     for release in RELEASES:

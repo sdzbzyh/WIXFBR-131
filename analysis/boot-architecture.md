@@ -4,7 +4,7 @@
 
 ## 直接观察到的事实
 
-- 有独立的 `/boot/uImageNP` 和 `/boot/uImageWP`，分别对应两套 2.6.29.4 内核（镜像内核版本、日期等见 `README.md`）。根文件系统有 `/init_np`、`/init_wp`；`/etc/inittab` 把系统初始化入口配置为 `/setup_np.msh`。按用户补充，仓库内 U7 与 U9 是从设备用编程器读出的两份镜像；每份都同时含 NP/WP 两套内核。软件 build banner 分别标为 U7 2013、U9 2011，但仓库未记录编程器读出的芯片 ID、地址范围与是否整片覆盖。仍无证据说明 U7/U9 是设备的主/备启动槽，或哪一个当前被 `boot_select` 选择。
+- 有独立的 `/boot/uImageNP` 和 `/boot/uImageWP`，分别对应两套 2.6.29.4 内核（镜像内核版本、日期等见 `README.md`）。根文件系统有 `/init_np`、`/init_wp`；`/etc/inittab` 把系统初始化入口配置为 `/setup_np.msh`。按用户补充，仓库内 U7 与 U9 是从设备用编程器读出的两份镜像；每份都同时含 NP/WP 两套内核。**用户确认 U7 是主用且当前运行的固件，U9 是备用固件**；这是用户提供的设备状态，尚未由我们独立读取启动变量核验。软件 build banner 分别标为 U7 2013、U9 2011。编程器读出的芯片 ID、地址范围、是否整片覆盖，以及逻辑主/备用固件如何映射到物理 Flash/分区仍未知。
 - `/setup_np.msh` 从 `/proc/cmdline` 解析 `init=/init_np` 或 `init=/init_wp` 以设置 `cpuid`，并通过 `fw_printenv` 读取 `factory`、`product`、`conshell`、`mid` 等 U-Boot 环境值。
 - 从提取出的 NP/WP raw kernel 检查标准 Linux `IKCFG_ST`/`IKCFG_ED` 标记，均未发现；这不等同于恢复了 `.config`，也不排除 BSP 外部文件或厂商私有格式。探测脚本与版本哈希见 [`kernel-config-probe.txt`](kernel-config-probe.txt)。raw kernel 的入口反汇编发现 NP/WP 都先检查 `0xbfc024fc == 0x1d1ec0de`；若相等，则跳转到 `0xbfc024f8` 中的地址，否则继续正常启动。对应入口/stub 在 U7/U9 两版逐字节相同。它是可验证的厂商 handoff 分支，但生产者、用途和物理映射尚未确定；清单见 [`kernel-entry-disassembly.txt`](kernel-entry-disassembly.txt)。
 - 两侧通过 Beceem 模块构造 `veosm0` 虚拟链路，固件脚本使用 `169.254.0.1`（WP）与 `169.254.0.2`（NP）；NP 侧加载 `bcm_gdma.ko`、`veosm_np.ko`，WP 侧加载 `veosm_wp.ko`。WP 启动 NFS 服务，NP 等待后通过该链路挂载 WP 导出的 `/var/log`、`/tmp/share`、`/mnt/jffs2`。模块元数据将 `veosm` 描述为 “BCS5350 virtual ethernet over shm driver”。这是两个软件执行域协作的强证据；它们在物理上的实现（核、协处理器、双镜像系统或其它）仍待硬件资料/实机日志确认。
