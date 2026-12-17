@@ -2,7 +2,7 @@
 
 ## 结论
 
-两份 16 MiB 镜像都经 GitHub Actions 上的 `unsquashfs 4.7.5` 确认为**有效 SquashFS 4:0** 文件系统，压缩方式为 **LZMA**，块大小 131,072 字节。`root_inode` 是打包引用（metadata block offset + 块内偏移），不是直接字节偏移；`analysis/inspect_images.py` 已按该格式解析。
+按用户确认，仓库内 U7/U9 两份 16 MiB 原始文件是用编程器从设备中读出的镜像（不是我们下载的厂商升级包）；读取的芯片/地址范围以及是否覆盖整颗 Flash 的每个地址，仍以当时编程器读出配置为准，目前仓库未记录该配置。两份镜像都经 GitHub Actions 上的 `unsquashfs 4.7.5` 确认为**有效 SquashFS 4:0** 文件系统，压缩方式为 **LZMA**，块大小 131,072 字节。`root_inode` 是打包引用（metadata block offset + 块内偏移），不是直接字节偏移；`analysis/inspect_images.py` 已按该格式解析。
 
 Actions 使用 root 权限静态解包，U7、U9 均以状态码 0 完成，包含的设备节点也都成功创建。没有执行固件程序、挂载镜像或启动模拟器。完整文件树以保留 Unix 文件类型、权限、数字 UID/GID、mtime、ACL 和扩展属性的 tar.gz 存档提交于 `analysis/rootfs/`。Actions 按路径排序成员，并从 PAX 元数据中排除易变的 atime/ctime，使归档可重复生成：
 
