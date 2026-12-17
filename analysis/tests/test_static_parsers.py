@@ -14,6 +14,16 @@ sys.path.insert(0, str(ANALYSIS_DIR))
 import compare_kernel_payloads  # noqa: E402
 import extract_uimages  # noqa: E402
 import inspect_images  # noqa: E402
+import probe_build_sources  # noqa: E402
+
+
+class BuildSourceProbeTests(unittest.TestCase):
+    def test_source_and_build_candidates_are_matched_by_name_or_suffix(self) -> None:
+        for path in ("kernel/.config", "kernel/.config.old", "arch/mips/Makefile",
+                     "arch/mips/Kconfig.cpu", "arch/mips/board.dts", "driver.c", "include/linux/device.h"):
+            with self.subTest(path=path):
+                self.assertTrue(probe_build_sources.is_source_candidate(path))
+        self.assertFalse(probe_build_sources.is_source_candidate("etc/network/interfaces"))
 
 
 class ImageInspectionTests(unittest.TestCase):

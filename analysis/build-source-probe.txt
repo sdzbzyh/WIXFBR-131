@@ -1,0 +1,12 @@
+# Rootfs kernel/BSP source-candidate scan
+# Scope: archived U7/U9 rootfs file members only; this is not a search of external vendor archives.
+# Candidate suffixes: .S, .c, .config, .dts, .dtsi, .h, .mk, .patch, .s, Config.in, Kconfig, Makefile
+
+U7: source/build candidates=0
+  (none found)
+
+U9: source/build candidates=0
+  (none found)
+
+Interpretation: no files matching this explicit candidate list were found in either archived rootfs.
+This does not establish whether source/BSP material exists outside the firmware images.

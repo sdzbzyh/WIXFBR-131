@@ -95,6 +95,7 @@ python3 analysis/inspect_images.py --json
 python3 analysis/extract_uimages.py
 python3 analysis/compare_kernel_payloads.py
 python3 analysis/probe_kernel_config.py
+python3 analysis/probe_build_sources.py
 python3 -m pip install -r analysis/requirements-analysis.txt
 python3 analysis/inventory_rootfs.py
 python3 analysis/analyze_binaries.py
