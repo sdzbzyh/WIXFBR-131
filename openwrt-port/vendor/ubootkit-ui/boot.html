@@ -1,0 +1,72 @@
+<!DOCTYPE HTML>
+<!--
+ * PA-220 v34 boot manager page: the systems found on the eMMC
+ * (/api/systems) and the bootcmd that starts one of them
+ * (/boot/plan -> token -> /boot/apply -> read-back).  bootmgr.js drives it.
+ * SPDX-License-Identifier: GPL-2.0+
+-->
+<html>
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title data-i18n="boot.title"></title>
+    <link rel="stylesheet" href="/style.css">
+    <script src="/main.js"></script>
+    <script src="/bootmgr.js"></script>
+</head>
+
+<body onload="appInit('boot')" data-page="boot">
+    <div class="app">
+        <aside id="sidebar" class="sidebar"></aside>
+        <div class="sidebar-overlay" id="sidebarOverlay"></div>
+        <button class="sidebar-toggle" id="sidebarToggle"></button>
+        <div class="main">
+            <div id="m">
+                <div class="card-title-section">
+                    <h1 data-i18n="boot.title"></h1>
+                </div>
+
+                <div class="card-hint-section">
+                    <p data-i18n-html="boot.hint"></p>
+                </div>
+
+                <div class="card-main-section">
+                    <div class="card-main-inner">
+                        <table class="info-table">
+                            <tbody>
+                                <tr>
+                                    <td class="info-label" data-i18n="boot.current"></td>
+                                    <td class="info-value" id="boot_current" style="word-break:break-all"></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                        <div id="boot_list"></div>
+                        <div id="boot_detail"></div>
+                        <p class="field-hint" id="boot_status"></p>
+                        <div class="form-actions">
+                            <button type="button" class="button" id="boot_refresh" data-i18n="boot.action.refresh"></button>
+                            <button type="button" class="button" id="boot_save" data-i18n="boot.action.save" disabled></button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card-foot-section">
+                    <div class="card-foot-inner">
+                        <div class="i w">
+                            <strong data-i18n="common.warnings"></strong>
+                            <ul>
+                                <li data-i18n="boot.warn.1"></li>
+                                <li data-i18n="boot.warn.2"></li>
+                                <li data-i18n="boot.warn.3"></li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div id="version"></div>
+        </div>
+    </div>
+</body>
+
+</html>

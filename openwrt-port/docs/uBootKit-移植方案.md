@@ -1,0 +1,130 @@
+# WIXFBR-131 OpenWrt + LuCI + uBootKit 移植方案（中文）
+
+> 本文是本阶段（OpenWrt 为主系统 + 简体中文 LuCI + uBootKit 功能移植 + 编程器镜像交付）的设计锁定文档。
+> 所有决策以本文为准；变更需在本文追加修订记录。
+> 关联仓库：`sdzbzyh/uboot-qsdk12.5-build`（下称 uBootKit 仓库，已审阅其全部 9 个分支）。
+
+## 一、目标与验收标准
+
+1. **简体中文 LuCI 为设备主 Web**（uhttpd，TCP 80），开机即用，默认语言 `zh_cn`。
+2. **厂商 Web 作为 LuCI 下的入口**：原厂 lighttpd 界面迁至 TCP 8080，LuCI 菜单与 uBootKit 维护站均有入口链接。
+3. **OpenWrt 为主系统并承接原机功能**：U-Boot/内核/驱动/厂商守护进程（NP/WP、WiMAX、WiFi、LED、telnetd 等）全部保留并由 OpenWrt 风格服务层（init.d/uci/ubus）管理；原机功能在 LuCI 中有状态与入口。
+4. **uBootKit 可移植功能全部移植**：保持其 Web 界面风格（Argon 风格、深色优先、蓝色强调、侧边导航、卡片布局、明暗主题、移动端适配）与可实现的功能入口；移植到 Linux 侧由 CGI/脚本实现（本设备 U-Boot 不可重建，故在 OpenWrt 用户态承接同等功能）。
+5. **最终产物仍为编程器写入格式**：16 MiB 全片镜像（与 U7.bin 同布局约定），由用户自行刷写。
+6. **本地产生的所有内容入库**：脚本、CI 产物、根文件系统切片、日志、文档全部提交到本仓库，防沙箱回收丢失。
+7. **文档全部以中文撰写**。
+
+## 二、总体架构
+
+### 2.1 分层（自下而上）
+
+| 层 | 内容 | 来源 |
+|---|---|---|
+| 内核/驱动 | U7 2.6.29.4 vmlinux/uImageNP、全部 .ko（iNIC/bcmlan/veosm/gpio/led/voice） | 原样保留（Stage-1 契约不变） |
+| 基础用户态 | busybox(1.16.1)+modprobe+telnetd+dhcpd+lighttpd、厂商守护进程、`/www` 厂商页面、`/etc`、`/bin`、`/root` | 原机根文件系统（1380 文件） |
+| OpenWrt 核心 | `uci`(+持久化包装)、`ubus`/`ubusd`、`jshn`、logread 兼容、`/etc/init.d` 服务层、`/etc/config`、banner | 自建组件（zig 静态 MIPS32R2 BE）+ Actions 构建产物 |
+| **Web 栈** | `uhttpd`(80) + `rpcd` + LuCI（`luci-base`、主题、`luci-i18n-base-zh-cn`） | GitHub Actions 完整 OpenWrt 构建（v25.12.6 + luci feed）提取 |
+| uBootKit 维护站 | `/ubootkit/` 静态页（Argon 风格）+ CGI 后端（busybox sh）实现其 API 契约 | 移植自 uBootKit 仓库 `assets/pa220-fsdata/`（本仓库 `openwrt-port/vendor/ubootkit-ui/`） |
+| 厂商 Web | lighttpd 迁移至 8080（包装器注入端口），`msg_center` 启动命令零改动 | 原机 |
+
+### 2.2 端口与进程规划
+
+| 端口 | 服务 | 说明 |
+|---|---|---|
+| 80/tcp | uhttpd | LuCI（主系统 Web，简体中文）；`/ubootkit/` 维护站同挂其下 |
+| 8080/tcp | lighttpd（包装器改写配置） | 原厂 Web（`msg_center` 启动命令保持 `lighttpd -f /mnt/jffs2/conf/app/lighttpd.conf` 不变，包装器在 exec 前生成改写版配置至 /tmp 并注入 `server.port=8080`） |
+| 23/tcp | telnetd | 原机保留（BusyBox） |
+| 67/udp | udhcpd(1.16.1) | 原机 DHCP 服务保留 |
+| 53 | dnsmasq（可选后续） | 默认不启，避免与原机服务冲突 |
+
+### 2.3 启动契约（不得破坏）
+
+inittab：`::sysinit:/setup_np.msh` → `::sysinit:/etc/openwrt.rc` → `ttyS0::respawn:-/bin/ash`。
+`setup_np.msh`（厂商）→ 硬件/WiFi/WPS/mdev/msg_center 全保留；`/etc/openwrt.rc`（本项目）负责：
+OpenWrt 环境（/var、/tmp/run、uci 持久化存储种子）、服务层启动（uhttpd、rpcd、lighttpd 包装、8080 重定向种子）、9x-uci-defaults 执行。
+
+### 2.4 持久化
+
+- 唯一持久写入区：`/mnt/jffs2/openwrt/`（uci config 存储、应用状态）。
+- uci 包装器：`/usr/bin/uci` → `uci-bin -c /mnt/jffs2/openwrt/config`（存在时）。
+- uhttpd/rpcd 配置走 uci（`/etc/config/uhttpd`、`/etc/config/rpcd`），Luci 设置存 `/mnt/jffs2/openwrt/config/luci`。
+
+## 三、uBootKit 功能移植矩阵
+
+> 依据：uBootKit 仓库 `doc/pa220/FEATURE-MATRIX.md`、`doc/PA220-MAINTENANCE.md`、`doc/pa220/WEB-UI-DESIGN.md`、全部分支资产审阅。
+> 本设备（WIXFBR-131，BCM5350/BCM6358，2.6.29.4）与其源设备（PA-220，OCTEON）硬件不同，移植原则：**功能语义等价，硬件路径按本设备实现；不适用者保留入口并明示原因**。
+
+### 3.1 Web 页面/API 契约（uBootKit → 本设备 CGI 映射）
+
+uBootKit 前端（main.js）依赖的 API 由 Linux 侧 CGI（`/ubootkit/api/`，busybox sh）实现：
+
+| uBootKit 页面 | 其 API | 本设备实现 | 移植状态 |
+|---|---|---|---|
+| index（系统信息） | `GET /sysinfo` `GET /version` | 读 /proc/cpuinfo、/proc/meminfo、/proc/mtd、fw_printenv、板号（sysini/MIBIB） | ✅ 移植 |
+| settings（设置） | 设置项 | hostname/时区（uci）、服务开关（init.d）、主题 | ✅ 移植 |
+| backup（备份/恢复） | `/backup` `/restore/plan` `/mibib/reload` | 整片/分区 mtd 备份下载（只读 dump）、上传恢复（显式确认+读回校验，默认关闭） | ✅ 移植（写入口默认关闭） |
+| env（环境变量） | `/env/list` `/env/set` … | `fw_printenv` 只读展示；编辑/重置入口保留但**默认禁用**（编译开关 `UBOOTKIT_ENV_WRITE`），启用需 uci 显式开启 + 二次确认 | ✅ 入口保留（默认只读） |
+| mac（MAC） | `/mac/info` `/mac/set` | 各接口 MAC 展示（ethtool/ifconfig）；**设置入口不移植**（安全契约禁止 setmac；明示原因） | ⚠️ 只读 |
+| network（网络） | `/network/info` `/network/set` `/network/reset` | 状态展示 + uci 网络参数编辑（IP/掩码/网关→重启网络服务） | ✅ 移植 |
+| reboot（重启） | 重启动作 | `reboot`（显式确认） | ✅ 移植 |
+| syslog（日志） | `/syslog/poll` | dmesg + /var/log + openwrt.log 轮询 | ✅ 移植 |
+| webterm（Web 终端） | `/webterm/cmdlist` `/webterm/exec` `/webterm/upload` | 受限命令执行 CGI（白名单命令表 + 可选全 shell，`UBOOTKIT_WEBTERM_SHELL` 默认关） | ✅ 移植（默认受限） |
+| firmware（固件上传/刷写） | `/upload` `/result` `/boot/plan` `/boot/apply` | 上传→校验（长度/魔数/sha256）→ plan 预览 → token 确认 → mtd 刷写 → 读回校验（`plan→token→apply→readback` 流程同 uBootKit） | ✅ 移植（用户显式操作；开机绝不自动触发） |
+| uboot（Bootloader 更新） | `/uboot/plan` `/uboot/apply` | **入口保留，功能锁定**：本设备 U-Boot 为 BCS5350 专有、无重建产物、无救砖路径；页面明示“不支持/风险” | ⛔ 入口保留（禁用） |
+| boot（启动管理） | `/boot/plan` `/boot/apply` | 启动项展示（fw_printenv bootcmd 等）；切换入口默认禁用（环境写风险） | ⚠️ 只读 |
+| initramfs / cdt / ptable | `/repart/plan` 等 | ptable = /proc/mtd + 镜像布局展示 ✅；initramfs/cdt = OCTEON 专有，**不适用**（页面保留说明） | ⚠️ 部分 |
+
+### 3.2 非 Web 功能映射
+
+| uBootKit 能力 | 本设备承接 | 状态 |
+|---|---|---|
+| DHCP 客户端/服务 | 原机 udhcpd 保留；LuCI 状态展示 | ✅ |
+| Ping/DNS/TFTP/wget | busybox + LuCI 网络诊断入口；tftp 工具随 busybox | ✅ |
+| 镜像校验（CRC/SHA/MD5） | busybox sha256sum/md5sum + firmware 页校验链 | ✅ |
+| SPI NOR 读/擦写 | mtd 分区备份/刷写（firmware/backup 页） | ✅ |
+| 环境变量 | fw_printenv/fw_setenv（写默认禁用） | ⚠️ |
+| 分区表 | /proc/mtd + ptable 页 | ✅ |
+| LED/GPIO（fg2000-aw9523-led 分支经验） | led_gpio.ko + sysfs 提供状态入口（禁止 adjust_power 等危险命令） | ⚠️ 只读 |
+| I2C/EEPROM/RTC | 本设备无对应外设（PA-220 TLV EEPROM/CPLD） | ⛔ 不适用 |
+| eMMC/USB/GPT | 本设备无 | ⛔ 不适用 |
+| 9008/MBN/IPQ 专有 | 不适用（非高通平台） | ⛔ 不适用 |
+| CI 验证方法（pa220-* workflows） | 移植为本仓库 GitHub Actions 构建+测试方法 | ✅ |
+| 简体中文 LuCI（91-pa220-luci-zh、po2lmo 管线） | 移植同款 uci-defaults + i18n 构建 | ✅ |
+
+## 四、GitHub Actions 构建计划
+
+沙箱无 apt、网络受限；按用户授权使用 GitHub Actions 承担完整构建：
+
+1. **Workflow**：`.github/workflows/openwrt-luci-build.yml`
+   - 拉取 `openwrt/openwrt` v25.12.6 与 `openwrt/luci` 对应分支（feeds）；
+   - 以本仓库 `openwrt-port/target/linux/wixfbr131/` 为目标（自定义 target：`ARCH=mips` `CPU_TYPE=mips32r2` `BOARD=wixfbr131`）；
+   - 配置：`luci`（含 luci-base、luci-theme-bootstrap/argon 风格）、`luci-i18n-base-zh-cn`、`uhttpd`、`rpcd`、`rpcd-mod-file`、`uclient-fetch`、`libuclient` 等；
+   - 构建 `make package/luci/compile` 级别产物 + `rootfs`（仅用作文件供体，不直接写设备）；
+   - 打包：`rootfs-slice.tar.gz`（uhttpd/rpcd/luci/lmo/主题等文件树）、`*.ipk`、构建日志；
+   - 用 `analysis/` 中的 `U7-rootfs.tar.gz` + `U7.bin` 运行 `assemble_image.py` 合成 16 MiB 编程器镜像；
+   - **全部产物 git commit 回仓库**（`artifacts/openwrt-u7/`、`openwrt-port/ci-out/`），并上传 Actions artifact 双保险。
+2. **本地备用路径**：`openwrt-port/build/build_web_components.py` —— 无 Actions 时以 zig 构建 uhttpd/rpcd（及 lua5.1 兜底 Luci），保证可复现。
+3. 镜像合成与 17 项既有校验不变，新增校验：LuCI 中文 .lmo 存在、uhttpd 可执行、8080 包装器存在、ubootkit 站点文件齐全。
+
+## 五、安全边界（沿用并扩展）
+
+- 严禁执行/触发：`adjust_power`、`wifi_eeprom save`、`setmac`、`wifi_default.sh`、`SaveExtE2P`、`fwupgrade`、`fw_setenv`/`saveenv`（交互重定向除外的任何自动化）、任何 MTD/U-Boot 写入路径的自动触发。
+- Web 写入类功能（firmware 刷写、backup 恢复）仅在用户浏览器显式确认（token 流）后执行，**开机/巡检绝不自动触发**；默认总开关 `ubootkit.write=0`（uci），=1 才开放写入口。
+- 刷写操作由用户在自己的设备上完成；本项目从不向硬件写入。
+- 启动契约（NP/WP、check_WP_NFS、iNIC、bcmlan）不得破坏。
+
+## 六、交付物清单
+
+| 交付物 | 路径 | 说明 |
+|---|---|---|
+| 编程器镜像 | `artifacts/openwrt-u7/U7-openwrt.bin` | 16 MiB 全片（布局契约见 README） |
+| 根文件系统切片 | `openwrt-port/ci-out/rootfs-slice.tar.gz` | OpenWrt Web 栈文件树 |
+| ipk 包 | `openwrt-port/ci-out/packages/` | 可重装组件 |
+| uBootKit 维护站 | `openwrt-port/ubootkit/`（源）→ 镜像内 `/www/ubootkit/` | 页面+CGI |
+| LuCI 集成 | `openwrt-port/luci/`（menu/acl/uci-defaults/i18n） | 简体中文主 Web |
+| 测试 | `openwrt-port/tests/` | 17 项基础 + Web/集成扩展 |
+| 文档 | `openwrt-port/README.md`、`openwrt-port/docs/*`、`artifacts/**/README.md` | 全中文 |
+
+## 七、修订记录
+
+- 2026-12-17：初版（完成 uBootKit 全 9 分支审阅、API 契约提取、架构锁定）。

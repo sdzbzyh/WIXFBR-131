@@ -1,0 +1,8 @@
+#!/bin/sh
+# sdzbzyh PA-220: LuCI in Simplified Chinese (System -> System -> Language
+# switches back to English or "auto").
+[ -f /etc/config/luci ] || exit 0
+[ "$(uci -q get luci.main.lang)" = auto ] || [ -z "$(uci -q get luci.main.lang)" ] || exit 0
+uci set luci.main.lang=zh_cn
+uci commit luci
+exit 0

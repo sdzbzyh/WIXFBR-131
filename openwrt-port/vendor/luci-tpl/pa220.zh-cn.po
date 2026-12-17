@@ -1,0 +1,803 @@
+# Chinese (Simplified) for the PA-220 LuCI pages of the original port
+# (pa220/leds, network, temperatures) and of the sdzbzyh layer
+# (pa220/boot, sensors, feeds, menu titles). Compiled to
+# /usr/lib/lua/luci/i18n/pa220.zh-cn.lmo by openwrt/build.sh
+# (openwrt/i18n/po2lmo.py).
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: zh_Hans\n"
+
+msgid "PA-220 LEDs"
+msgstr "PA-220 指示灯"
+
+msgid "Switch the front-port jack LEDs and the front-panel status LEDs (HA, ALM, STAT, TEMP) on or off, and optionally switch all of them off during a nightly period. PWR is hardwired. ALM red still lights on a kernel panic."
+msgstr "开关前面板网口指示灯和状态指示灯（HA、ALM、STAT、TEMP），并可在夜间时段全部关闭。PWR 灯为硬件直连，无法控制。内核崩溃时 ALM 红灯仍会亮起。"
+
+msgid "Jack LEDs (ports 1-8)"
+msgstr "网口指示灯（端口 1-8）"
+
+msgid "The modes below apply to all eight jacks."
+msgstr "以下模式对全部 8 个网口生效。"
+
+msgid "Left jack LED"
+msgstr "网口左侧指示灯"
+
+msgid "On: link"
+msgstr "亮：已连接"
+
+msgid "On: link, blink: activity"
+msgstr "亮：已连接；闪：有数据"
+
+msgid "Blinks 3/2/1 times: 1000/100/10 Mbps"
+msgstr "闪 3/2/1 次：1000/100/10 Mbps"
+
+msgid "On: activity"
+msgstr "亮：有数据"
+
+msgid "Blink: activity"
+msgstr "闪：有数据"
+
+msgid "On: transmit"
+msgstr "亮：发送"
+
+msgid "On: copper link"
+msgstr "亮：电口已连接"
+
+msgid "On: 1000 Mbps link"
+msgstr "亮：1000 Mbps 连接"
+
+msgid "Always off"
+msgstr "常灭"
+
+msgid "Always on"
+msgstr "常亮"
+
+msgid "Always blinking"
+msgstr "一直闪烁"
+
+msgid "Right jack LED"
+msgstr "网口右侧指示灯"
+
+msgid "On: link, blink: receive"
+msgstr "亮：已连接；闪：接收"
+
+msgid "On: 100 Mbps or fiber link"
+msgstr "亮：100 Mbps 或光纤连接"
+
+msgid "On: 100 or 1000 Mbps link"
+msgstr "亮：100 或 1000 Mbps 连接"
+
+msgid "On: 100 Mbps link"
+msgstr "亮：100 Mbps 连接"
+
+msgid "Front-panel LEDs"
+msgstr "前面板指示灯"
+
+msgid "HA, ALM, STAT and TEMP."
+msgstr "HA、ALM、STAT 和 TEMP。"
+
+msgid "Night mode"
+msgstr "夜间模式"
+
+msgid "All LEDs off between the two times below (router timezone, see System → System)."
+msgstr "在下面两个时间之间关闭所有指示灯（按路由器时区，见 系统 → 系统）。"
+
+msgid "Off from"
+msgstr "关闭时间"
+
+msgid "HH:MM, 24-hour"
+msgstr "HH:MM，24 小时制"
+
+msgid "Use HH:MM, e.g. 23:00"
+msgstr "请用 HH:MM 格式，例如 23:00"
+
+msgid "On again at"
+msgstr "重新点亮时间"
+
+msgid "HH:MM, 24-hour (may be the next morning)"
+msgstr "HH:MM，24 小时制（可以是第二天早上）"
+
+msgid "Use HH:MM, e.g. 07:00"
+msgstr "请用 HH:MM 格式，例如 07:00"
+
+msgid "HA LED on at night"
+msgstr "夜间保持 HA 灯亮"
+
+msgid "Keep the HA LED solid green during the night period, as a night mode indicator."
+msgstr "夜间时段让 HA 灯保持绿色常亮，作为夜间模式的提示。"
+
+msgid "The driver status could not be read."
+msgstr "无法读取驱动状态。"
+
+msgid "Fast path"
+msgstr "快速转发"
+
+msgid "on"
+msgstr "开"
+
+msgid "off"
+msgstr "关"
+
+msgid "Active on ports"
+msgstr "生效的端口"
+
+msgid "none (no port qualifies, see the conditions above)"
+msgstr "无（没有端口满足条件，见上面的说明）"
+
+msgid "Frames forwarded by the fast path"
+msgstr "经快速转发的帧"
+
+msgid "Frames passed to the bridge (learning / refresh)"
+msgstr "交给网桥处理的帧（学习/刷新）"
+
+msgid "Unknown destination (handled by Linux)"
+msgstr "目标未知（由 Linux 处理）"
+
+msgid "Hardware queue full (handled by Linux)"
+msgstr "硬件队列已满（由 Linux 处理）"
+
+msgid "Skipped while a packet capture was open"
+msgstr "抓包期间跳过"
+
+msgid "CPU load from packet handling (softirq, all cores)"
+msgstr "收发包占用的 CPU（softirq，全部核心）"
+
+msgid "measuring…"
+msgstr "测量中…"
+
+msgid "PA-220 Performance"
+msgstr "PA-220 性能"
+
+msgid "The PA-220 has no switch chip: every frame between the front ports is handled by the CPU. These settings tune the ethernet driver. Changes apply immediately after saving, without a reboot."
+msgstr "PA-220 没有交换芯片：前面板端口之间的每一帧都由 CPU 处理。这里的设置用于调整以太网驱动，保存后立即生效，无需重启。"
+
+msgid "Bridge fast path"
+msgstr "网桥快速转发"
+
+msgid "Enable bridge fast path"
+msgstr "启用网桥快速转发"
+
+msgid "Frames to a known device on another port of the same bridge are sent straight back out by the driver, bypassing the Linux network stack. Broadcasts, multicast, unknown destinations, traffic for this device and routed/internet traffic still go through Linux."
+msgstr "发往同一网桥其他端口上已知设备的帧，由驱动直接转发出去，不经过 Linux 网络协议栈。广播、组播、未知目标、发给本机的流量以及路由/上网流量仍由 Linux 处理。"
+
+msgid "Works with VLAN filtering bridges (802.1Q tags are added or removed per port as configured). Stays off automatically for a port when its bridge uses 802.1ad or MST, the port is not in STP forwarding state, isolated or locked, bridge firewall rules (nftables bridge family / ebtables) exist, or a packet capture (tcpdump) is running. Per-port traffic shaping and bridge statistics do not see fast path frames."
+msgstr "支持启用 VLAN 过滤的网桥（按各端口配置添加或去掉 802.1Q 标签）。以下情况会自动对该端口关闭：网桥使用 802.1ad 或 MST、端口不处于 STP 转发状态、端口被隔离或锁定、存在网桥防火墙规则（nftables bridge 族 / ebtables）、正在抓包（tcpdump）。按端口的流量整形和网桥统计看不到快速转发的帧。"
+
+msgid "Receive tuning"
+msgstr "接收调优"
+
+msgid "GRO (generic receive offload)"
+msgstr "GRO（通用接收卸载）"
+
+msgid "Merges received TCP segments. Helps traffic that ends on this device; bridged or routed packets have to be split again before sending, so off (default) is faster for pure forwarding."
+msgstr "合并接收到的 TCP 分段。对发给本机的流量有利；桥接或路由的包在发送前还要重新拆开，所以纯转发时关闭（默认）更快。"
+
+msgid "Receive interrupt delay"
+msgstr "接收中断延迟"
+
+msgid "1-15 hardware timer ticks (default 1). A longer delay collects more packets per interrupt, lowering CPU load at the cost of a few microseconds of latency."
+msgstr "1-15 个硬件定时器周期（默认 1）。延迟越长，每次中断处理的包越多，CPU 负载更低，代价是增加几微秒延迟。"
+
+msgid "Interrupt at once after N packets"
+msgstr "累积 N 个包后立即中断"
+
+msgid "0-255, 0 = off (default). With a longer delay, still interrupt immediately once this many packets are waiting."
+msgstr "0-255，0 = 关闭（默认）。即使设置了较长的延迟，等待的包达到这个数量时也立即中断。"
+
+msgid "Packet steering"
+msgstr "数据包导向"
+
+msgid "Software distribution of received packets over the CPUs (the same setting as in Network → Interfaces → Global network options). The driver already spreads packets over the four cores in hardware, so Disabled is recommended on the PA-220."
+msgstr "由软件把接收到的包分配到各个 CPU（与 网络 → 接口 → 全局网络选项 中的设置相同）。驱动已经用硬件把包分到 4 个核心，所以 PA-220 上建议设为禁用。"
+
+msgid "Disabled"
+msgstr "禁用"
+
+msgid "Enabled"
+msgstr "启用"
+
+msgid "Enabled (all CPUs)"
+msgstr "启用（全部 CPU）"
+
+msgid "Status"
+msgstr "状态"
+
+msgid "sensor fault"
+msgstr "传感器故障"
+
+msgid "hot"
+msgstr "过热"
+
+msgid "ok"
+msgstr "正常"
+
+msgid "No temperature sensors found."
+msgstr "未找到温度传感器。"
+
+msgid "Sensor"
+msgstr "传感器"
+
+msgid "Channel"
+msgstr "通道"
+
+msgid "Temperature"
+msgstr "温度"
+
+msgid "Temperatures"
+msgstr "温度"
+
+msgid "Board sensors. The TEMP LED on the front panel turns orange when the hottest channel reaches the \"hot\" threshold and green again below the \"cool\" threshold."
+msgstr "板载传感器。最热的通道达到“过热”阈值时，前面板 TEMP 灯变橙色；降到“恢复”阈值以下时变回绿色。"
+
+msgid "Settings"
+msgstr "设置"
+
+msgid "Refresh interval"
+msgstr "刷新间隔"
+
+msgid "How often this page updates the readings (applies after saving)."
+msgstr "本页面更新读数的频率（保存后生效）。"
+
+msgid "2 seconds"
+msgstr "2 秒"
+
+msgid "5 seconds"
+msgstr "5 秒"
+
+msgid "10 seconds"
+msgstr "10 秒"
+
+msgid "30 seconds"
+msgstr "30 秒"
+
+msgid "1 minute"
+msgstr "1 分钟"
+
+msgid "TEMP LED orange at (°C)"
+msgstr "TEMP 灯变橙色的温度（°C）"
+
+msgid "TEMP LED green again below (°C)"
+msgstr "TEMP 灯恢复绿色的温度（°C）"
+
+msgid "Must be lower than the orange threshold"
+msgstr "必须低于变橙色的阈值"
+
+msgid "Current readings"
+msgstr "当前读数"
+
+msgid "pa220-boot failed"
+msgstr "pa220-boot 执行失败"
+
+msgid "missing"
+msgstr "缺失"
+
+msgid "no patchable command line"
+msgstr "没有可修改的内核命令行"
+
+msgid "kernel inside the root partition (/boot)"
+msgstr "内核在根分区内（/boot）"
+
+msgid "separate boot partition (original pa220-install)"
+msgstr "独立的 boot 分区（原版 pa220-install）"
+
+msgid "no OpenWrt root found"
+msgstr "未找到 OpenWrt 根分区"
+
+msgid "ext4load p%s:/boot/vmlinux.oct3-mp (falls back to the .bak kernel)"
+msgstr "ext4load p%s:/boot/vmlinux.oct3-mp（失败时改用 .bak 内核）"
+
+msgid "pa220boot mmc 0:%s (root= fixed in RAM, falls back to the .bak kernel)"
+msgstr "pa220boot mmc 0:%s（在内存中修正 root=，失败时改用 .bak 内核）"
+
+msgid "not set"
+msgstr "未设置"
+
+msgid "custom (does not match this system)"
+msgstr "自定义（与本系统不匹配）"
+
+msgid "Partition"
+msgstr "分区"
+
+msgid "Start"
+msgstr "起始"
+
+msgid "Size"
+msgstr "大小"
+
+msgid "Contents"
+msgstr "内容"
+
+msgid "extended (holds the logical partitions)"
+msgstr "扩展分区（包含逻辑分区）"
+
+msgid "this OpenWrt"
+msgstr "本 OpenWrt"
+
+msgid "PAN-OS, never written"
+msgstr "PAN-OS，不会写入"
+
+msgid "Rebooting…"
+msgstr "正在重启…"
+
+msgid "OpenWrt root"
+msgstr "OpenWrt 根分区"
+
+msgid "Layout"
+msgstr "布局"
+
+msgid "Running from"
+msgstr "当前运行于"
+
+msgid "RAM image"
+msgstr "内存镜像"
+
+msgid "U-Boot in SPI"
+msgstr "SPI 中的 U-Boot"
+
+msgid "not found (stock bootloader?)"
+msgstr "未找到（原厂引导程序？）"
+
+msgid "Kernel"
+msgstr "内核"
+
+msgid "Backup kernel"
+msgstr "备份内核"
+
+msgid "U-Boot environment"
+msgstr "U-Boot 环境变量"
+
+msgid "readable (fw_printenv)"
+msgstr "可读取（fw_printenv）"
+
+msgid "not readable – boot settings can only be changed in the U-Boot web UI"
+msgstr "无法读取——只能在 U-Boot 网页界面中修改启动设置"
+
+msgid "bootcmd"
+msgstr "bootcmd"
+
+msgid "Boot mode"
+msgstr "启动方式"
+
+msgid "Next boot only"
+msgstr "仅下次启动"
+
+msgid "Saved."
+msgstr "已保存。"
+
+msgid "Boot mode: ext4load"
+msgstr "启动方式：ext4load"
+
+msgid "Boot mode: pa220boot"
+msgstr "启动方式：pa220boot"
+
+msgid "Reboot into the U-Boot web UI (http://192.168.1.1) once?"
+msgstr "重启一次并进入 U-Boot 网页界面（http://192.168.1.1）？"
+
+msgid "Reboot into U-Boot web UI"
+msgstr "重启进入 U-Boot 网页界面"
+
+msgid "Reboot once with the backup kernel?"
+msgstr "用备份内核重启一次？"
+
+msgid "Reboot with backup kernel"
+msgstr "用备份内核重启"
+
+msgid "Cancelled."
+msgstr "已取消。"
+
+msgid "Cancel pending once"
+msgstr "取消待执行的一次性启动"
+
+msgid "One-time boot needs a U-Boot that knows pa220_once (sdzbzyh v34d or later)."
+msgstr "一次性启动需要支持 pa220_once 的 U-Boot（sdzbzyh v34d 或更新版本）。"
+
+msgid "eMMC"
+msgstr "eMMC"
+
+msgid "Written to the U-Boot environment (bootcmd) with fw_setenv; read back before it counts."
+msgstr "用 fw_setenv 写入 U-Boot 环境变量（bootcmd），回读确认后才算成功。"
+
+msgid "Not available here."
+msgstr "此处不可用。"
+
+msgid "PA-220 Boot"
+msgstr "PA-220 启动管理"
+
+msgid "U-Boot boot settings for this OpenWrt, wherever it is installed on the eMMC. Only the bootcmd and one-time variables are written; no partition is touched."
+msgstr "本 OpenWrt 的 U-Boot 启动设置，无论它装在 eMMC 的哪个分区。只写入 bootcmd 和一次性启动变量，不会改动任何分区。"
+
+msgid "LED Configuration"
+msgstr "指示灯配置"
+
+msgid "LEDs"
+msgstr "指示灯"
+
+msgid "PA-220"
+msgstr "PA-220"
+
+msgid "too low"
+msgstr "过低"
+
+msgid "too high"
+msgstr "过高"
+
+msgid "warm"
+msgstr "偏高"
+
+msgid "not found"
+msgstr "未找到"
+
+msgid "read error"
+msgstr "读取错误"
+
+msgid "present"
+msgstr "已接入"
+
+msgid "unknown"
+msgstr "未知"
+
+msgid "BAD"
+msgstr "异常"
+
+msgid "not readable"
+msgstr "无法读取"
+
+msgid "locked"
+msgstr "已锁定"
+
+msgid "not checked yet"
+msgstr "尚未检查"
+
+msgid "no lock (%s)"
+msgstr "未锁定（%s）"
+
+msgid "not connected"
+msgstr "未接入"
+
+msgid "Rail"
+msgstr "电源轨"
+
+msgid "Voltage"
+msgstr "电压"
+
+msgid "Range"
+msgstr "正常范围"
+
+msgid "12V input A"
+msgstr "12V 输入 A"
+
+msgid "12V input B"
+msgstr "12V 输入 B"
+
+msgid "The voltage monitor (MAX1139) was not found."
+msgstr "未找到电压监测芯片（MAX1139）。"
+
+msgid "CPLD"
+msgstr "CPLD"
+
+msgid "Power supply %s"
+msgstr "电源 %s"
+
+msgid "Power good %s"
+msgstr "电源正常信号 %s"
+
+msgid "CPLD board id (reg 0x0b)"
+msgstr "CPLD 板卡 ID（寄存器 0x0b）"
+
+msgid "Item"
+msgstr "项目"
+
+msgid "The CPLD could not be read."
+msgstr "无法读取 CPLD。"
+
+msgid "Link"
+msgstr "链路"
+
+msgid "Lane lock"
+msgstr "通道锁定"
+
+msgid "Receiver resets"
+msgstr "接收端复位次数"
+
+msgid "QSGMII link %s (ports %s)"
+msgstr "QSGMII 链路 %s（端口 %s）"
+
+msgid "No lane lock information (kernel without the PA-220 QSGMII check)."
+msgstr "没有通道锁定信息（内核不含 PA-220 QSGMII 检查）。"
+
+msgid "pa220-sensors could not be run."
+msgstr "无法运行 pa220-sensors。"
+
+msgid "Voltages"
+msgstr "电压"
+
+msgid "Power inputs and power-good signals"
+msgstr "电源输入和电源正常信号"
+
+msgid "Front-port QSGMII links"
+msgstr "前面板端口的 QSGMII 链路"
+
+msgid "Voltages & Power"
+msgstr "电压与电源"
+
+msgid "Read only. Rails and limits follow the PA-220 table of the original firmware; the temperatures are on the Status → Temperatures page."
+msgstr "只读。电源轨和上下限取自原厂固件中 PA-220 的表；温度见 状态 → 温度 页面。"
+
+msgid "Board (TMP421)"
+msgstr "主板（TMP421）"
+
+msgid "CPU die (TMP421 remote diode)"
+msgstr "CPU 核心（TMP421 远端二极管）"
+
+# package feeds page, package restore, sensors, LM75 (2026-12-07)
+
+msgid "no power supply on this input"
+msgstr "未安装（此输入无电源）"
+
+msgid "Package feeds (PA-220)"
+msgstr "软件源（PA-220）"
+
+# luci-patches/0002 (button on System -> Software)
+msgid "Package feeds (PA-220)…"
+msgstr "软件源（PA-220）…"
+
+msgid "OK"
+msgstr "正常"
+
+msgid "answered, but not with a package index (proxy error page?)"
+msgstr "有响应，但不是软件包索引（可能是代理的错误页）"
+
+msgid "failed (uclient-fetch exit code %s)"
+msgstr "失败（uclient-fetch 退出码 %s）"
+
+msgid "nothing to do"
+msgstr "无待办"
+
+msgid "queued, starts at boot"
+msgstr "已排队，开机后开始"
+
+msgid "waiting for the package feeds"
+msgstr "等待软件源可用"
+
+msgid "installing"
+msgstr "正在安装"
+
+msgid "removing"
+msgstr "正在删除"
+
+msgid "done"
+msgstr "已完成"
+
+msgid "some packages could not be restored"
+msgstr "部分软件包未能恢复"
+
+msgid "disabled"
+msgstr "已禁用"
+
+msgid "No feed lists found."
+msgstr "未找到软件源列表。"
+
+msgid "File"
+msgstr "文件"
+
+msgid "Repository"
+msgstr "软件源"
+
+msgid "Testing…"
+msgstr "测试中…"
+
+msgid "Testing %s…"
+msgstr "正在测试 %s…"
+
+msgid "Connection"
+msgstr "连接方式"
+
+msgid "Result"
+msgstr "结果"
+
+msgid "Time"
+msgstr "耗时"
+
+msgid "Downloaded"
+msgstr "已下载"
+
+msgid "No kernel module feed is known for this build (local build)."
+msgstr "此固件没有已知的内核模块源（本地构建）。"
+
+msgid "none"
+msgstr "无"
+
+msgid "%s s"
+msgstr "%s 秒"
+
+msgid "Value"
+msgstr "值"
+
+msgid "State"
+msgstr "状态"
+
+msgid "Recorded for the next upgrade"
+msgstr "已记录（下次升级后恢复）"
+
+msgid "Pending"
+msgstr "待处理"
+
+msgid "Failed"
+msgstr "失败"
+
+msgid "The package list of the firmware image is missing (it is saved at the first boot after an install or system upgrade with this feature), so nothing is recorded yet. It starts working after the next system upgrade."
+msgstr "缺少固件自带的软件包列表（它在带有此功能的固件安装或系统升级后的首次启动时保存），因此暂不记录。下次系统升级后开始生效。"
+
+msgid "Retry now"
+msgstr "立即重试"
+
+msgid "Forget pending and failed"
+msgstr "清除待处理和失败项"
+
+msgid "Log"
+msgstr "日志"
+
+msgid "Package restore status"
+msgstr "软件包恢复状态"
+
+msgid "Package feeds"
+msgstr "软件源"
+
+msgid "Where apk (System → Software) gets packages. OpenWrt 25.12.6 official feeds provide all user-space packages; kernel modules must come from the pa220 kernel module feed of this very build, because only those fit its kernel. coolsnowwolf/lede packages (opkg/.ipk, different kernel) cannot be installed on this firmware."
+msgstr "apk（系统 → 软件包）从这里获取软件包。所有用户态软件包来自 OpenWrt 25.12.6 官方源；内核模块必须来自本固件同次构建的 pa220 内核模块源，只有它们与本内核匹配。coolsnowwolf/lede 的软件包（opkg/.ipk，内核不同）无法安装到本固件。"
+
+msgid "Feeds"
+msgstr "软件源"
+
+msgid "GitHub proxy"
+msgstr "GitHub 代理"
+
+msgid "The pa220 kernel module feed is hosted on GitHub releases. If GitHub is slow or blocked, download it through a proxy. Packages stay safe: apk still checks this build's signature and every package hash."
+msgstr "pa220 内核模块源托管在 GitHub Releases。GitHub 访问慢或无法访问时可经代理下载。安全性不受影响：apk 仍会校验本固件的签名和每个软件包的哈希。"
+
+msgid "Off (direct connection)"
+msgstr "关闭（直连）"
+
+msgid "Custom…"
+msgstr "自定义…"
+
+msgid "Custom proxy prefix"
+msgstr "自定义代理前缀"
+
+msgid "Put in front of the GitHub URL, e.g. %s"
+msgstr "加在 GitHub 地址前面，例如 %s"
+
+msgid "Must start with http:// or https://"
+msgstr "必须以 http:// 或 https:// 开头"
+
+msgid "Local kernel module feed"
+msgstr "本地内核模块源"
+
+msgid "Directory on this device or HTTP URL in the LAN that contains kmods-a … kmods-d (offline package pa220-openwrt-rN-kmods.tar.gz from the release page; on the command line: pa220-feeds import FILE). Overrides GitHub and the proxy. Leave empty to use GitHub."
+msgstr "本机目录或局域网 HTTP 地址，其中包含 kmods-a … kmods-d（即发布页的离线包 pa220-openwrt-rN-kmods.tar.gz；命令行：pa220-feeds import 文件）。设置后优先于 GitHub 和代理。留空则使用 GitHub。"
+
+msgid "An absolute path or an http(s) URL"
+msgstr "请填写绝对路径或 http(s) 地址"
+
+msgid "ImmortalWrt 25.12 feeds"
+msgstr "ImmortalWrt 25.12 软件源"
+
+msgid "Extra packages and LuCI apps from ImmortalWrt (same 25.12 base). Tagged: a package is only taken from there when asked for explicitly, e.g. %s. ImmortalWrt kernel modules do not fit this kernel."
+msgstr "来自 ImmortalWrt 的额外软件包和 LuCI 应用（同为 25.12 基础）。已加标签：只有明确指定时才从该源安装，例如 %s。ImmortalWrt 的内核模块与本内核不匹配。"
+
+msgid "Reinstall packages after a system upgrade"
+msgstr "系统升级后自动重装软件包"
+
+msgid "Packages you install or remove with apk are recorded. After a system upgrade with \"keep settings\" the same changes are applied again in the background as soon as the feeds answer."
+msgstr "记录你用 apk 安装或删除的软件包。在“保留配置”的系统升级之后，一旦软件源可用，就在后台自动重新应用这些变更。"
+
+msgid "Wait for the feeds at most (seconds)"
+msgstr "最长等待软件源（秒）"
+
+msgid "Active feed lists"
+msgstr "当前软件源列表"
+
+msgid "After saving, use Update lists… on this page."
+msgstr "保存后请点击本页的“更新列表…”。"
+
+msgid "Test the kernel module feed"
+msgstr "测试内核模块源"
+
+msgid "Downloads the package index of the pa220 kernel module feed directly and through every proxy (saved settings)."
+msgstr "分别直连和经每个代理下载 pa220 内核模块源的软件包索引（使用已保存的设置）。"
+
+msgid "Start test"
+msgstr "开始测试"
+
+msgid "Board sensor 0x48 (LM75)"
+msgstr "主板传感器 0x48（LM75）"
+
+msgid "Board sensor 0x49 (LM75)"
+msgstr "主板传感器 0x49（LM75）"
+
+msgid "Board sensor (LM75)"
+msgstr "主板传感器（LM75）"
+
+# pa220-tz (pa220/tz.js, tab of System -> System, luci-patches/0001)
+msgid "Time zone lookup failed"
+msgstr "时区查询失败"
+
+msgid "on, but the zone was chosen by hand – not changed"
+msgstr "已开启，但时区已手动选择 – 不会更改"
+
+msgid "not run yet (runs once the internet is reachable)"
+msgstr "尚未运行（联网后自动运行）"
+
+msgid "failed: no lookup service answered with a known zone"
+msgstr "失败：没有查询服务返回可识别的时区"
+
+msgid "skipped (zone chosen by hand)"
+msgstr "已跳过（时区已手动选择）"
+
+msgid "found %s"
+msgstr "已获取 %s"
+
+msgid "Time zone"
+msgstr "时区"
+
+msgid "Automatic"
+msgstr "自动"
+
+msgid "Last lookup"
+msgstr "上次查询"
+
+msgid "Time zone (PA-220)"
+msgstr "时区（PA-220）"
+
+msgid "The time zone is looked up from the internet once it is reachable after boot (a request to a public geo-IP service, which sees the public IP address). It is only changed while it is still the factory UTC or the zone set here last time: choosing a zone by hand on the General Settings tab switches this off by itself."
+msgstr "开机联网后自动从网络获取时区（向公共 IP 地理位置服务发送一次请求，该服务会看到本机的公网 IP 地址）。仅当时区仍为出厂的 UTC 或上次由此处设置的时区时才会更改：在“常规设置”选项卡中手动选择时区后，自动获取即自行停止。"
+
+msgid "The time itself comes from NTP (Time Synchronization tab)."
+msgstr "时间本身由 NTP 同步（“时间同步”选项卡）。"
+
+msgid "Look up now"
+msgstr "立即获取"
+
+msgid "Automatic: on (also replaces a zone chosen by hand)"
+msgstr "自动：开（也会替换手动选择的时区）"
+
+msgid "Automatic: off"
+msgstr "自动：关"
+
+# routing/NAT hardware offload (kernel patch 966, 1012)
+msgid "Routing/NAT offload"
+msgstr "路由/NAT 卸载"
+
+msgid "Established routed and NATed connections (LAN ↔ internet, between VLANs or subnets) bypass the Linux network stack. With hardware offload the ethernet driver forwards their packets itself, straight from the receive queue to the transmit queue of the OCTEON packet engine, like the acceleration of PAN-OS or of Qualcomm-based routers. The same settings as in Network → Firewall → General settings."
+msgstr "已建立的路由和 NAT 连接（局域网 ↔ 互联网、VLAN 或子网之间）绕过 Linux 网络协议栈。开启硬件卸载后，由网卡驱动直接转发这些连接的数据包：从 OCTEON 包处理引擎的接收队列直接送到发送队列，类似 PAN-OS 或高通路由器的加速功能。与“网络 → 防火墙 → 常规设置”中的选项相同。"
+
+msgid "Software flow offloading"
+msgstr "软件流量分载"
+
+msgid "Established connections skip most of the firewall and routing code."
+msgstr "已建立的连接跳过大部分防火墙和路由处理。"
+
+msgid "Hardware flow offloading"
+msgstr "硬件流量分载"
+
+msgid "The OCTEON ports forward offloaded connections in the driver: TCP and UDP over IPv4 and IPv6, with NAT, VLAN and PPPoE. New connections, TCP connection setup and teardown, fragments and oversized packets still go through Linux, as does traffic over devices that cannot offload (VPN tunnels, USB adapters). Traffic shaping (SQM) and per-packet firewall counters do not see offloaded packets: switch off when you need them."
+msgstr "OCTEON 网口在驱动中转发已卸载的连接：IPv4 和 IPv6 上的 TCP 与 UDP，支持 NAT、VLAN 和 PPPoE。新连接、TCP 建立与断开、分片和超长数据包仍由 Linux 处理，无法卸载的设备（VPN 隧道、USB 网卡）上的流量也是如此。流量整形（SQM）和防火墙逐包计数看不到已卸载的数据包：需要时请关闭。"
+
+msgid "Offloaded connections (one per direction)"
+msgstr "已卸载的连接（每个方向计一条）"
+
+msgid "Packets forwarded by the routing/NAT fast path"
+msgstr "路由/NAT 快速转发的数据包"
+
+msgid "Packets of offloaded connections left to Linux (TCP control, TTL, MTU, refresh)"
+msgstr "已卸载连接中交给 Linux 处理的数据包（TCP 控制、TTL、MTU、刷新）"
+
+msgid "on, in the ethernet driver (hardware offload)"
+msgstr "开启，由网卡驱动转发（硬件卸载）"
+
+msgid "software only: a device in a firewall zone cannot offload, see the system log (fw4)"
+msgstr "仅软件：某个防火墙区域中的设备无法卸载，请查看系统日志（fw4）"
+
+msgid "software flow offloading"
+msgstr "软件流量分载"

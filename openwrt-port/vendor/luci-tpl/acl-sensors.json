@@ -1,0 +1,10 @@
+{
+	"luci-app-pa220-sensors": {
+		"description": "Grant read access to the PA-220 voltage, power and link sensors",
+		"read": {
+			"file": {
+				"/usr/sbin/pa220-sensors --tsv": [ "exec" ]
+			}
+		}
+	}
+}

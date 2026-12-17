@@ -1,0 +1,14 @@
+{
+	"admin/status/pa220-sensors": {
+		"title": "Voltages & Power",
+		"order": 16,
+		"action": {
+			"type": "view",
+			"path": "pa220/sensors"
+		},
+		"depends": {
+			"acl": [ "luci-app-pa220-sensors" ],
+			"fs": { "/usr/sbin/pa220-sensors": "executable" }
+		}
+	}
+}
