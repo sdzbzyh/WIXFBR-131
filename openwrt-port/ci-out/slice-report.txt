@@ -118,4 +118,4 @@ sbin: wpa_supplicant
 sbin: wpad
 == lmo count ==
 1
-slice: 252 files, 1 lmo -> openwrt-port/ci-out/rootfs-slice.tar.gz
+slice: 252 files, 1 lmo, 4 relocated -> openwrt-port/ci-out/rootfs-slice.tar.gz
