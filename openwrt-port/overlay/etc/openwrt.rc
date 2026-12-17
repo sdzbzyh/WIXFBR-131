@@ -3,7 +3,7 @@
 # 顺序：目录 → uci 持久存储 → uci-defaults → 网络持久配置 → 服务（ubusd/rpcd/uhttpd）
 # 持久写入仅限 /mnt/jffs2/openwrt/（uci 存储）；本脚本不触发任何刷写/环境写操作。
 
-mkdir -p /var/run /var/lock /tmp/run /tmp/ubk /tmp/openwrt /etc/openwrt 2>/dev/null
+mkdir -p /var/run /var/run/ubus /var/lock /tmp/run /tmp/ubk /tmp/openwrt /etc/openwrt 2>/dev/null
 exec 3>>/tmp/openwrt/openwrt.log
 echo "[$(date '+%F %T' 2>/dev/null)] openwrt.rc v2 start" >&3
 
@@ -45,7 +45,7 @@ export PATH=/usr/sbin:/usr/bin:/sbin:/bin
 
 # ubusd（ubus 总线守护）
 if [ -x /usr/sbin/ubusd ]; then
-	/usr/sbin/ubusd >/tmp/openwrt/ubusd.log 2>&1 &
+	/usr/sbin/ubusd -s /var/run/ubus/ubus.sock >/tmp/openwrt/ubusd.log 2>&1 &
 	echo "[$(date '+%F %T' 2>/dev/null)] ubusd started pid=$!" >&3
 fi
 
@@ -54,7 +54,7 @@ sleep 1
 # rpcd（LuCI 后端守护；自动加载 /usr/libexec/rpcd/*.so）
 for r in /usr/sbin/rpcd /sbin/rpcd; do
 	if [ -x "$r" ]; then
-		"$r" >/tmp/openwrt/rpcd.log 2>&1 &
+		"$r" -s /var/run/ubus/ubus.sock >/tmp/openwrt/rpcd.log 2>&1 &
 		echo "[$(date '+%F %T' 2>/dev/null)] rpcd started pid=$! ($r)" >&3
 		break
 	fi
@@ -86,10 +86,10 @@ done
 	fi
 	if ! pidof rpcd >/dev/null 2>&1; then
 		echo "[$(date '+%F %T' 2>/dev/null)] webwatch: rpcd gone, restart" >>/tmp/openwrt/openwrt.log
-		/usr/sbin/rpcd >>/tmp/openwrt/rpcd.log 2>&1 &
+		/usr/sbin/rpcd -s /var/run/ubus/ubus.sock >>/tmp/openwrt/rpcd.log 2>&1 &
 	fi
 	if ! pidof ubusd >/dev/null 2>&1; then
-		/usr/sbin/ubusd >>/tmp/openwrt/ubusd.log 2>&1 &
+		/usr/sbin/ubusd -s /var/run/ubus/ubus.sock >>/tmp/openwrt/ubusd.log 2>&1 &
 	fi
   done ) >/dev/null 2>&1 &
 
