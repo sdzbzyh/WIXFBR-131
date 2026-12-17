@@ -190,7 +190,10 @@ jobs:
               cat openwrt-port/ci-out/slice-report.txt
               exit 1
             }
-          tar -tzf openwrt-port/ci-out/rootfs-slice.tar.gz | head -20
+          tar -tzf openwrt-port/ci-out/rootfs-slice.tar.gz > /tmp/slice-list.txt
+          sed -n '1,20p' /tmp/slice-list.txt
+          echo "== lmo in slice =="
+          grep -c '\.lmo$' /tmp/slice-list.txt || true
 
       - name: Assemble programmer image
         run: |

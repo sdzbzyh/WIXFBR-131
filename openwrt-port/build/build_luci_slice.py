@@ -63,6 +63,8 @@ def want(rel: str, is_file: bool) -> bool:
             return True
         if ".so" in base:
             return True
+    if is_file and rel.endswith(".lmo"):
+        return True
     if is_file and rel.endswith(KEEP_SUFFIX) and rel.startswith(("usr/share/luci", "www/luci-static", "usr/share/ucode")):
         return True
     return False
