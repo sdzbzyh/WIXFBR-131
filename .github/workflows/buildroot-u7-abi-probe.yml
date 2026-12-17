@@ -89,6 +89,7 @@ jobs:
           echo "::error title=Buildroot toolchain failure::$details"
 
       - name: Compile and inspect the probe ELF without running it
+        id: compile-probe
         shell: bash
         run: |
           set -euo pipefail
@@ -123,6 +124,26 @@ jobs:
           grep -E 'Flags:|MIPS ABI FP|MIPS ABI|ISA' \
             "$PROBE_OUT/logs/readelf-header-attributes.txt" \
             > "$PROBE_OUT/logs/abi-check-lines.txt" || true
+
+      - name: Surface ELF probe failure details
+        if: failure() && steps.compile-probe.outcome == 'failure'
+        shell: bash
+        run: |
+          set -euo pipefail
+          details=""
+          if [ -f "$PROBE_OUT/logs/readelf-header-attributes.txt" ]; then
+            details="$(grep -Ei 'Class:|Data:|Type:|Machine:|Flags:|ISA:|FP ABI|MIPS ABI FP' \
+              "$PROBE_OUT/logs/readelf-header-attributes.txt" || true)"
+          elif [ -f "$PROBE_OUT/logs/compiler-target.txt" ]; then
+            details="$(tail -n 20 "$PROBE_OUT/logs/compiler-target.txt")"
+          else
+            details="$(find "$BUILDROOT_OUT/host/bin" -maxdepth 1 -type f -o -type l 2>&1 | head -n 40)"
+          fi
+          printf '%s\n' "$details"
+          details="${details//'%'/'%25'}"
+          details="${details//$'\r'/'%0D'}"
+          details="${details//$'\n'/'%0A'}"
+          echo "::error title=ELF ABI probe details::$details"
 
       - name: Upload U7 toolchain and ELF probe results
         if: always()
