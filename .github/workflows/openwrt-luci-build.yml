@@ -158,32 +158,33 @@ jobs:
         run: |
           set -eo pipefail
           mkdir -p openwrt-port/ci-out
-          ROOTFS_TGZ=$(find "$HOME/ib/bin" -name "*rootfs.tar.gz" | head -1)
+          # 25.x ImageBuilder 不再产出 *rootfs.tar.gz；根文件系统在 build_dir/root-<arch>/
+          ROOTFS_DIR=$(find "$HOME/ib/build_dir" -maxdepth 2 -type d -name 'root-*' 2>/dev/null | head -1)
           {
-            echo "== rootfs tarball =="
-            echo "$ROOTFS_TGZ"
+            echo "== rootfs dir =="
+            echo "$ROOTFS_DIR"
             echo "== ib bin files =="
-            find "$HOME/ib/bin" -type f | head -30
-            echo "== ib-build.log tail =="
-            tail -25 "$HOME/ib-build.log" 2>/dev/null || true
-            echo "== ib-info.txt (packages) =="
-            head -60 "$HOME/ib-info.txt" 2>/dev/null || true
+            find "$HOME/ib/bin" -type f | head -20
+            echo "== build_dir top =="
+            ls "$HOME/ib/build_dir" 2>/dev/null | head -10
           } > openwrt-port/ci-out/slice-report.txt 2>&1 || true
-          [ -n "$ROOTFS_TGZ" ] || { echo "no rootfs tarball" >> openwrt-port/ci-out/slice-report.txt; cat openwrt-port/ci-out/slice-report.txt; exit 1; }
-          mkdir -p "$HOME/ib/rootfs"
-          tar -xzf "$ROOTFS_TGZ" -C "$HOME/ib/rootfs"
+          [ -n "$ROOTFS_DIR" ] && [ -d "$ROOTFS_DIR/www" ] || {
+            echo "no usable rootfs dir" >> openwrt-port/ci-out/slice-report.txt
+            cat openwrt-port/ci-out/slice-report.txt
+            exit 1
+          }
           {
             echo "== rootfs top level =="
-            ls "$HOME/ib/rootfs" | sed 's/^/top: /'
+            ls "$ROOTFS_DIR" | sed 's/^/top: /'
             echo "== www/cgi-bin =="
-            ls -la "$HOME/ib/rootfs/www/cgi-bin" 2>/dev/null | sed 's/^/cgi: /' || echo "cgi: MISSING"
-            echo "== usr/sbin + sbin (uhttpd/rpcd) =="
-            ls "$HOME/ib/rootfs/usr/sbin" "$HOME/ib/rootfs/sbin" 2>/dev/null | sed 's/^/sbin: /' || true
+            ls -la "$ROOTFS_DIR/www/cgi-bin" 2>/dev/null | sed 's/^/cgi: /' || echo "cgi: MISSING"
+            echo "== usr/sbin + sbin =="
+            ls "$ROOTFS_DIR/usr/sbin" "$ROOTFS_DIR/sbin" 2>/dev/null | sed 's/^/sbin: /' || true
             echo "== lmo count =="
-            find "$HOME/ib/rootfs" -name '*.lmo' | wc -l
+            find "$ROOTFS_DIR" -name '*.lmo' | wc -l
           } >> openwrt-port/ci-out/slice-report.txt 2>&1 || true
           python3 openwrt-port/build/build_luci_slice.py \
-            --rootfs "$HOME/ib/rootfs" --out openwrt-port/ci-out/rootfs-slice.tar.gz \
+            --rootfs "$ROOTFS_DIR" --out openwrt-port/ci-out/rootfs-slice.tar.gz \
             >> openwrt-port/ci-out/slice-report.txt 2>&1 || {
               echo "SLICE FAILED — see report above" >> openwrt-port/ci-out/slice-report.txt
               cat openwrt-port/ci-out/slice-report.txt
