@@ -217,11 +217,16 @@ def install_binaries(prefix: Path, rootfs: Path) -> list[str]:
 
 
 class ExtraFile:
-    """A file added by the web layer / CI slice (content-checked, fixed metadata)."""
+    """A file added by the web layer / CI slice (content-checked, fixed metadata).
+
+    `content` is captured at registration time so validation stays valid even
+    when the source was a transient staging directory (CI slice).
+    """
 
     def __init__(self, source: Path, mode: int):
         self.source = source
         self.mode = mode
+        self.content = source.read_bytes() if source.is_file() else None
 
 
 def install_web_layer(rootfs: Path, web_dir: Path, extra: dict[str, ExtraFile]) -> list[str]:
@@ -304,29 +309,37 @@ def install_web_layer(rootfs: Path, web_dir: Path, extra: dict[str, ExtraFile]) 
     return added
 
 
-def extract_web_slice(rootfs: Path, slice_path: Path, extra: dict[str, ExtraFile]) -> list[str]:
+def extract_web_slice(rootfs: Path, slice_path: Path, extra: dict[str, ExtraFile],
+                      vendor_paths: set[str] | None = None) -> list[str]:
     """Extract the CI-built OpenWrt LuCI rootfs slice (paths relative to rootfs
     root: www/luci-static, usr/{bin,sbin,lib,share,libexec}, lib/ld-musl*, ...).
     Metadata is normalized (root:root, exec-bit-derived mode, FIXED_MTIME) and
     every file is registered for validation. /etc/init.d/{uhttpd,rpcd,ubusd},
     /etc/openwrt.rc and /etc/config/ubootkit stay ours (slice must not ship
-    conflicting ones; checked here)."""
+    conflicting ones; checked here), and no slice member may collide with a
+    vendor file (`vendor_paths`) — the web layer is additive only."""
     banned = {
         "etc/init.d/uhttpd", "etc/init.d/rpcd", "etc/init.d/ubusd",
         "etc/openwrt.rc", "etc/config/ubootkit", "bin/lighttpd",
         "www/index.html", "www/ubootkit",
     }
+    if vendor_paths is None:
+        vendor_paths = set()
     validate_archive_members(slice_path)
     with tempfile.TemporaryDirectory(prefix="wixfbr-slice-") as tmp:
         tmpdir = Path(tmp)
         extract_rootfs(slice_path, tmpdir)
         installed: list[str] = []
+        collisions: list[str] = []
         for f in sorted(tmpdir.rglob("*")):
             rel = str(f.relative_to(tmpdir))
             if f.is_dir():
                 continue
             if rel in banned:
                 raise ValueError(f"web slice must not contain {rel} (managed by the web layer)")
+            if rel in vendor_paths:
+                collisions.append(rel)
+                continue
             mode = 0o755 if f.stat().st_mode & 0o111 else 0o644
             dest = rootfs / rel
             dest.parent.mkdir(parents=True, exist_ok=True)
@@ -336,6 +349,10 @@ def extract_web_slice(rootfs: Path, slice_path: Path, extra: dict[str, ExtraFile
             os.utime(dest, (FIXED_MTIME, FIXED_MTIME))
             extra[rel] = ExtraFile(f, mode)
             installed.append(rel)
+    if collisions:
+        raise ValueError(
+            "web slice members collide with vendor files (must be relocated in "
+            "build_luci_slice.py MOVE_COLLIDE or dropped): " + ", ".join(collisions))
     return installed
 
 
@@ -426,7 +443,9 @@ def validate_rebuilt_rootfs(
                 continue
             if rel in extra:
                 expect_mode = extra[rel].mode
-                expect_bytes = extra[rel].source.read_bytes()
+                expect_bytes = extra[rel].content
+                if expect_bytes is None:
+                    expect_bytes = extra[rel].source.read_bytes()
             else:
                 expect_mode = 0o755 if (overlay_dir / rel).stat().st_mode & 0o111 else 0o644
                 expect_bytes = (overlay_dir / rel).read_bytes()
@@ -508,7 +527,12 @@ def build(args: argparse.Namespace) -> list[str]:
         web_added = install_web_layer(rootfs, args.web_dir, extra)
         slice_added: list[str] = []
         if args.web_slice:
-            slice_added = extract_web_slice(rootfs, args.web_slice, extra)
+            with tarfile.open(archive_path) as tar:
+                vendor_members = {
+                    m.name.lstrip("./") for m in tar.getmembers()
+                    if m.isfile() or m.issym()
+                }
+            slice_added = extract_web_slice(rootfs, args.web_slice, extra, vendor_paths=vendor_members)
         patch_inittab(rootfs)
         # normalize directories created by the web layer / slice (vendor dirs stay archived)
         for path in rootfs.rglob("*"):

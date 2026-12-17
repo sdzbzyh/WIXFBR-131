@@ -185,6 +185,7 @@ jobs:
           } >> openwrt-port/ci-out/slice-report.txt 2>&1 || true
           python3 openwrt-port/build/build_luci_slice.py \
             --rootfs "$ROOTFS_DIR" --out openwrt-port/ci-out/rootfs-slice.tar.gz \
+            --vendor-archive analysis/rootfs/U7-rootfs.tar.gz \
             >> openwrt-port/ci-out/slice-report.txt 2>&1 || {
               echo "SLICE FAILED — see report above" >> openwrt-port/ci-out/slice-report.txt
               cat openwrt-port/ci-out/slice-report.txt

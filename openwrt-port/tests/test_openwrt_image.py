@@ -303,6 +303,49 @@ class WebLayer(unittest.TestCase):
             self.assertIn('href="style.css"', html)
             self.assertNotIn('href="/style.css"', html)
 
+class SliceBuilder(unittest.TestCase):
+    """build_luci_slice.py：冲突库整族迁移（保持符号链接闭合）。"""
+
+    def test_vendor_collision_family_relocation(self):
+        import subprocess, sys, tarfile, tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            root = tmp / "rootfs"
+            for d in ("lib", "usr/lib", "usr/sbin", "www/cgi-bin", "usr/share/luci/menu.d"):
+                (root / d).mkdir(parents=True, exist_ok=True)
+            (root / "lib/libgcc_s.so.1").write_bytes(b"A")
+            (root / "lib/libz.so.1").symlink_to("libz.so.1.3.1")
+            (root / "lib/libz.so.1.3.1").write_bytes(b"B")
+            (root / "lib/libc.so").write_bytes(b"C")
+            (root / "lib/ld-musl-mips-sf.so.1").write_bytes(b"D")
+            (root / "usr/lib/libz.so").symlink_to("libz.so.1")
+            (root / "usr/sbin/uhttpd").write_bytes(b"E")
+            (root / "www/cgi-bin/luci").write_bytes(b"#!/usr/bin/ucode\n")
+            (root / "usr/share/luci/menu.d/x.json").write_text("{}")
+            varch = tmp / "vendor.tar.gz"
+            with tarfile.open(varch, "w:gz") as t:
+                for name, data in (("lib/libgcc_s.so.1", b"V1"), ("usr/lib/libz.so", b"V2")):
+                    p2 = tmp / name.replace("/", "_")
+                    p2.write_bytes(data)
+                    t.add(p2, arcname=name)
+            out = tmp / "slice.tar.gz"
+            r = subprocess.run(
+                [sys.executable, str(REPO_ROOT / "openwrt-port/build/build_luci_slice.py"),
+                 "--rootfs", str(root), "--out", str(out),
+                 "--vendor-archive", str(varch), "--min-files", "5"],
+                capture_output=True, text=True)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            names = set(tarfile.open(out).getnames())
+            self.assertIn("usr/lib/owrt-libs/libgcc_s.so.1", names)
+            self.assertIn("usr/lib/owrt-libs/libz.so.1", names)
+            self.assertIn("usr/lib/owrt-libs/libz.so.1.3.1", names)
+            self.assertIn("usr/lib/owrt-libs/libz.so", names)
+            self.assertNotIn("lib/libgcc_s.so.1", names)
+            self.assertNotIn("usr/lib/libz.so", names)
+            self.assertIn("lib/libc.so", names)
+            self.assertIn("lib/ld-musl-mips-sf.so.1", names)
+
+
     def test_manifest_web_layer(self):
         manifest = MANIFEST_PATH.read_text(encoding="utf-8")
         kv = dict(re.findall(r"^([a-z0-9_]+)=(.*)$", manifest, flags=re.MULTILINE))
