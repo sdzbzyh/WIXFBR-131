@@ -352,8 +352,12 @@ class SliceBuilder(unittest.TestCase):
         manifest = MANIFEST_PATH.read_text(encoding="utf-8")
         kv = dict(re.findall(r"^([a-z0-9_]+)=(.*)$", manifest, flags=re.MULTILINE))
         self.assertIn("web_layer_files", kv)
-        self.assertGreaterEqual(int(kv.get("web_layer_files", "0")), 60)
+        # 2026-12-18 起 /ubootkit/ 站点与 CGI 不再进镜像（误添加移除），
+        # web 层只剩 LuCI 集成 + 服务脚本 + lighttpd 包装器。
+        self.assertGreaterEqual(int(kv.get("web_layer_files", "0")), 10)
         self.assertIn("web_slice=", manifest)
+        # v3 清单契约：站点缺席 + env-shebang 修复入账
+        self.assertIn("ubootkit_site=not_shipped", manifest)
 
 
 if __name__ == "__main__":

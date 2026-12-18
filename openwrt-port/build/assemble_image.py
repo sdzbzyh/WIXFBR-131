@@ -229,16 +229,45 @@ class ExtraFile:
         self.content = source.read_bytes() if source.is_file() else None
 
 
+def fixup_env_shebangs(rootfs: Path, extra: dict[str, "ExtraFile"]) -> list[str]:
+    """Rewrite `#!/usr/bin/env X` shebangs to `#!/usr/bin/X` (extra 登记项)。
+
+    2026-12-18 实测根因：厂商 busybox 无 env applet（仅 envuidgid），
+    `#!/usr/bin/env ucode` 的 /www/cgi-bin/luci 一执行即死、零输出 →
+    uhttpd Bad Gateway "The process did not produce any response"。
+    只处理 web/slice 新增文件并同步 extra 内容快照，校验才能通过。
+    """
+    fixed: list[str] = []
+    for rel, ef in extra.items():
+        data = ef.content if ef.content is not None else ef.source.read_bytes()
+        if not data.startswith(b"#!/usr/bin/env "):
+            continue
+        first, _, rest = data.partition(b"\n")
+        interp = first[len(b"#!/usr/bin/env "):].split()
+        if len(interp) != 1:
+            continue
+        new = b"#!/usr/bin/" + interp[0] + b"\n" + rest
+        dest = rootfs / rel
+        dest.write_bytes(new)
+        os.chmod(dest, ef.mode)
+        os.utime(dest, (FIXED_MTIME, FIXED_MTIME))
+        ef.content = new
+        fixed.append(rel)
+    return fixed
+
+
 def install_web_layer(rootfs: Path, web_dir: Path, extra: dict[str, ExtraFile]) -> list[str]:
-    """Install the uBootKit site, CGI backends, LuCI integration files and
-    service scripts; move the vendor lighttpd binary aside and install the
-    port-8080 wrapper in its place (original bytes kept at /bin/lighttpd.real).
+    """Install the LuCI integration files and service scripts; move the vendor
+    lighttpd binary aside and install the port-8080 wrapper in its place
+    (original bytes kept at /bin/lighttpd.real).
+
+    2026-12-18 用户决定：/ubootkit/ 独立站点与其 CGI 功能端点为误添加，
+    整套不进最终镜像（bootloader 管理由 uBootKit U-Boot 侧 failsafe Web 承担）；
+    源码树 web/ubootkit/ 保留作参考。本函数不再安装站点与 CGI。
 
     Every installed path is registered in `extra` for the rebuilt-tree
     validation. Returns a human-readable summary list.
     """
-    import importlib.util
-
     added: list[str] = []
 
     def place(rel: str, src: Path, mode: int) -> None:
@@ -251,33 +280,7 @@ def install_web_layer(rootfs: Path, web_dir: Path, extra: dict[str, ExtraFile]) 
         extra[rel] = ExtraFile(src, mode)
         added.append(rel)
 
-    # 1) uBootKit site (generated from vendored UI + URL rewrites)
-    builder = web_dir / "build_ubootkit_site.py"
-    spec = importlib.util.spec_from_file_location("build_ubootkit_site", builder)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    site_out = rootfs.parent / "site-out"
-    module.build(ROOT / "openwrt-port" / "vendor" / "ubootkit-ui", site_out)
-    site_src = site_out / "ubootkit"
-    for f in sorted(site_src.rglob("*")):
-        if f.is_dir():
-            continue
-        rel = "www/ubootkit/" + str(f.relative_to(site_src))
-        mode = 0o755 if f.stat().st_mode & 0o111 else 0o644
-        place(rel, f, mode)
-
-    # 2) CGI backends → /www/cgi-bin/ubk/**, shared lib → /usr/share/ubootkit/
-    api_src = web_dir / "ubootkit" / "api"
-    for f in sorted(api_src.rglob("*")):
-        if f.is_dir():
-            continue
-        rel_in_api = f.relative_to(api_src)
-        if str(rel_in_api) == "lib/common.sh":
-            place("usr/share/ubootkit/common.sh", f, 0o644)
-            continue
-        place("www/cgi-bin/ubk/" + str(rel_in_api), f, 0o755)
-
-    # 3) LuCI integration files (menu.d / view js / uci-defaults / config)
+    # 1) LuCI integration files (menu.d / view js / uci-defaults / config)
     luci_src = web_dir / "luci" / "files"
     for f in sorted(luci_src.rglob("*")):
         if f.is_dir():
@@ -537,6 +540,8 @@ def build(args: argparse.Namespace) -> list[str]:
                 }
             slice_added = extract_web_slice(rootfs, args.web_slice, extra, vendor_paths=vendor_members)
         patch_inittab(rootfs)
+        # 厂商 busybox 无 env applet：统一改写 #!/usr/bin/env X → #!/usr/bin/X
+        shebang_fixed = fixup_env_shebangs(rootfs, extra)
         # normalize directories created by the web layer / slice (vendor dirs stay archived)
         for path in rootfs.rglob("*"):
             rel = str(path.relative_to(rootfs))
@@ -571,17 +576,21 @@ def build(args: argparse.Namespace) -> list[str]:
         output_path.write_bytes(image)
 
         manifest = [
-            "# OpenWrt hybrid image build v2 (U7 base, WIXFBR-131)",
-            "# OpenWrt userland + web layer (zh LuCI via uhttpd :80 with the uBootKit",
-            "# maintenance site at /ubootkit/ and the vendor web relocated to :8080 via",
-            "# the /bin/lighttpd wrapper). Candidate image only; no hardware writes or",
+            "# OpenWrt hybrid image build v3 (U7 base, WIXFBR-131)",
+            "# OpenWrt userland + web layer (zh LuCI via uhttpd :80; the vendor web is",
+            "# relocated to :8080 via the /bin/lighttpd wrapper). The /ubootkit/ site and",
+            "# its CGI endpoints are deliberately NOT shipped (2026-12-18 user decision:",
+            "# they were a mistaken addition; bootloader management lives on the",
+            "# uBootKit U-Boot side). Candidate image only; no hardware writes or",
             "# boot tests were performed here. Rootfs deltas vs the U7 archive:",
             "#   added openwrt-port/overlay + openwrt-port/web files, added static",
             "#   MIPS32R2 BE binaries (jshn/ubus/ubusd/uci-bin/ubkform/ubkmtd),",
             "#   /etc/inittab patched (vendor sysinit first, then /etc/openwrt.rc, then",
             "#   the ttyS0 serial ash line), /bin/lighttpd replaced by the :8080 wrapper",
             "#   (original kept at /bin/lighttpd.real), plus the CI OpenWrt LuCI slice",
-            "#   when --web-slice was given. Every other vendor file is byte-identical.",
+            "#   when --web-slice was given. #!/usr/bin/env shebangs rewritten to direct",
+            "#   interpreter paths (vendor busybox has no env applet). Every other",
+            "#   vendor file is byte-identical.",
             "",
             f"[{OUTPUT_NAME}]",
             f"source_image={source_image_path.name}",
@@ -607,6 +616,8 @@ def build(args: argparse.Namespace) -> list[str]:
             f"openwrt_overlay_files={len(added_files)}",
             f"openwrt_overlay_sha256={sha256_bytes(''.join(added_files).encode())}",
             f"web_layer_files={len(web_added)}",
+            f"shebang_env_fixes={len(shebang_fixed)}",
+            "ubootkit_site=not_shipped",
             "binaries:",
         ]
         manifest.extend(f"  {entry}" for entry in installed)

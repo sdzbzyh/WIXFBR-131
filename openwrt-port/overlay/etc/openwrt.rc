@@ -18,8 +18,8 @@ say() { # 受控的串口标记（仅关键节点）
 	echo "openwrt.rc: $*" > /dev/console 2>/dev/null
 }
 
-say "start v3"
-echo "[$(date '+%F %T' 2>/dev/null)] ==== openwrt.rc v3 boot $(cat /proc/uptime 2>/dev/null) ====" >&3
+say "start v5"
+echo "[$(date '+%F %T' 2>/dev/null)] ==== openwrt.rc v5 boot $(cat /proc/uptime 2>/dev/null) ====" >&3
 
 # ---- 1) 运行目录 ----
 mkdir -p /var/run/ubus /var/run /var/log /tmp/run /tmp/openwrt 2>/dev/null

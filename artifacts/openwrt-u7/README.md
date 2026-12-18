@@ -1,11 +1,18 @@
 # U7 OpenWrt 镜像交付物（简体中文说明）
 
 - `U7-openwrt.bin` — **16 MiB 编程器全片镜像**（0x00C00000 起与 U7.bin 逐字节一致，
-  SquashFS 覆盖 0x0–~0x8C0000，余量区全 0xFF）。仅用户自行编程器刷写。
-- `U7-openwrt-rootfs.bin` — 运行时 Web 升级用纯 SquashFS（≤12 MiB，uBootKit「固件」页上传）。
+  SquashFS 覆盖 0x0–~0xA60000，余量区全 0xFF）。仅用户自行编程器刷写。
+- `U7-openwrt-rootfs.bin` — 运行时 Web 升级用纯 SquashFS（≤12 MiB，经 uBootKit
+  U-Boot 侧 failsafe Web 或厂商升级通道上传）。
 - `image-manifest.txt` — 清单：文件长度/长度校验、SquashFS 参数、新旧根文件系统校验、
   inittab 校验、保留区校验、构建标记、内核/uBoot 位置与摘要。
 - `U7-openwrt-stage1.bin` — 阶段一历史构建产物（已被上方新镜像取代，留档比对）。
+
+v5（2026-12-18）变更：①修复 /cgi-bin/luci Bad Gateway（厂商 busybox 无 env applet，
+`#!/usr/bin/env ucode` 零输出根因，shebang 直改 `#!/usr/bin/ucode`）；②/uBootKit/
+独立维护站与其 CGI 端点为误添加，整套不进镜像（bootloader 管理由 uBootKit U-Boot 侧
+failsafe Web 承担）；③LuCI 菜单保留（设备信息 / uBootKit 说明页 / 厂商 Web 入口）。
+Web 入口：`/` → LuCI（80）；`/index.asp` 厂商 Web（8080）。
 
 镜像契约、Web 入口与安全开关见 [`openwrt-port/README.md`](../../openwrt-port/README.md)。
 

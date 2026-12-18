@@ -4,10 +4,12 @@
 <meta charset="utf-8">
 <title>WIXFBR-131 · 管理入口</title>
 <script>
-// 端口感知入口（2026-12-17）：
-//   80   （uhttpd）→ LuCI + uBootKit 的正规入口，直接进 LuCI；
+// 端口感知入口（2026-12-18 v5）：
+//   80   （uhttpd）→ LuCI 正规入口，直接进 LuCI；
 //   8080 （厂商 lighttpd）→ 厂商 Web 同源；此端口下 CGI 不执行，
-//   LuCI/uBootKit 请走 80 端口，避免浏览器把 CGI 当文件下载。
+//   LuCI 请走 80 端口，避免浏览器把 CGI 当文件下载。
+// 注：/ubootkit/ 维护站为误添加，已整套移除（bootloader 管理由
+//     uBootKit U-Boot 侧 failsafe Web 承担）。
 (function () {
   var host = location.hostname || "192.168.15.1";
   var base80 = "http://" + host + "/";
@@ -21,7 +23,6 @@
       '<ul>' +
       '<li><a href="index.asp">厂商 Web（原厂管理界面）</a></li>' +
       '<li><a href="' + base80 + 'cgi-bin/luci">OpenWrt（LuCI）管理界面</a>（80 端口）</li>' +
-      '<li><a href="' + base80 + 'ubootkit/">uBootKit 维护站</a>（80 端口）</li>' +
       '</ul>';
   });
 })();
@@ -32,12 +33,11 @@
 <div id="menu">
 <p>正在进入 OpenWrt（LuCI）管理界面… 若未自动跳转，请点击
 <a href="/cgi-bin/luci">/cgi-bin/luci</a>。</p>
-<p>维护站：<a href="/ubootkit/">uBootKit 维护站</a> ·
-厂商 Web：<a href="http://192.168.15.1:8080/index.asp">http://192.168.15.1:8080/index.asp</a></p>
+<p>厂商 Web：<a href="http://192.168.15.1:8080/index.asp">http://192.168.15.1:8080/index.asp</a></p>
 </div>
 <noscript>
-<p>（未启用 JavaScript）80 端口：<a href="/cgi-bin/luci">LuCI</a> ·
-<a href="/ubootkit/">uBootKit</a>；8080 端口：<a href="index.asp">厂商 Web</a></p>
+<p>（未启用 JavaScript）80 端口：<a href="/cgi-bin/luci">LuCI</a>；
+8080 端口：<a href="index.asp">厂商 Web</a></p>
 </noscript>
 </body>
 </html>

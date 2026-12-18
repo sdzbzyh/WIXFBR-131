@@ -146,6 +146,21 @@ def main() -> None:
                 # 2026-12-17 实机故障根因：uhttpd/rpcd/ucode/cgi 变 0644 全部无法启动）
                 os.chmod(dest, f.stat().st_mode & 0o7777)
             count += 1
+        # shebang 归一：#!/usr/bin/env X → #!/usr/bin/X
+        # （厂商 busybox 无 env applet——2026-12-18 /cgi-bin/luci 零输出根因）
+        env_fixed = 0
+        for f in sorted(stage.rglob("*")):
+            if f.is_symlink() or not f.is_file():
+                continue
+            data = f.read_bytes()
+            if not data.startswith(b"#!/usr/bin/env "):
+                continue
+            first, _, rest = data.partition(b"\n")
+            interp = first[len(b"#!/usr/bin/env "):].split()
+            if len(interp) != 1:
+                continue
+            f.write_bytes(b"#!/usr/bin/" + interp[0] + b"\n" + rest)
+            env_fixed += 1
         # 归一化：ELF 可执行与 shebang 脚本必须有执行位；目录 0755
         for f in sorted(stage.rglob("*")):
             if f.is_symlink():
@@ -193,7 +208,7 @@ def main() -> None:
             for f in sorted(stage.rglob("*")):
                 arcname = str(f.relative_to(stage))
                 tar.add(f, arcname=arcname, recursive=False)
-        print(f"slice: {count} files, {len(lmos)} lmo, {reloc} relocated -> {args.out}")
+        print(f"slice: {count} files, {len(lmos)} lmo, {reloc} relocated, {env_fixed} env-shebang fixed -> {args.out}")
 
 
 if __name__ == "__main__":

@@ -246,6 +246,13 @@ class WebLayerPermissions(unittest.TestCase):
             # wrapper 内容与端口重写约定
             wrap = (rootfs / "bin" / "lighttpd").read_text(encoding="utf-8")
             self.assertIn("server.port = 8080", wrap)
+            # 2026-12-18 用户决定：/ubootkit/ 站点与其 CGI 端点为误添加，不进镜像
+            self.assertFalse((rootfs / "www" / "cgi-bin" / "ubk").exists(),
+                             "ubootkit CGI 端点不得再安装")
+            self.assertFalse((rootfs / "www" / "ubootkit").exists(),
+                             "ubootkit 独立站点不得再安装")
+            self.assertFalse((rootfs / "usr" / "share" / "ubootkit").exists(),
+                             "ubootkit 共享库不得再安装")
         finally:
             mod.os.chown = real_chown
             shutil.rmtree(tmp, ignore_errors=True)
