@@ -45,46 +45,30 @@ char *getenv_default(const char *name) {
     return NULL;
 }
 
-static int env_run_cmd_fn(void *arg) {
-    return run_command((const char *)arg, 0);
+struct env_export_st { unsigned char *p; unsigned int n; };
+
+void ubkk_env_export_cb(const char *name, const char *val, void *ctx) {
+    struct env_export_st *st = ctx;
+    unsigned int ln = (unsigned int)strlen(name), lv = (unsigned int)strlen(val);
+    if (st->n + ln + lv + 2 < ENV_SIZE - 2) {
+        memcpy(st->p + st->n, name, ln); st->n += ln;
+        st->p[st->n++] = '=';
+        memcpy(st->p + st->n, val, lv); st->n += lv;
+        st->p[st->n++] = '\0';
+    }
 }
 
-/* ---- env_export：printenv 捕获 → "name=value\0...\0\0" blob ---- */
 int env_export(env_t *env) {
-    static char cap[16384];
-    unsigned int outlen = 0;
-    char *p, *eq, *nl;
     unsigned int n = 0;
-
     if (!env) return -1;
     memset(env->data, 0, ENV_SIZE);
-    call_func_capture(env_run_cmd_fn, (void *)"printenv",
-                      cap, sizeof(cap), &outlen);
-    cap[outlen < sizeof(cap) ? outlen : sizeof(cap) - 1] = '\0';
-
-    p = cap;
-    while (*p && n < ENV_SIZE - 2) {
-        nl = strchr(p, '\n');
-        if (nl) *nl = '\0';
-        eq = strchr(p, '=');
-        /* 有效行=name=value（name 无空白、非 [ 前缀的调试行） */
-        if (eq && eq != p && p[0] != '[' && p[0] != '#') {
-            char *q;
-            int ok = 1;
-            for (q = p; q < eq; q++)
-                if (*q <= ' ' || *q > 0x7e) { ok = 0; break; }
-            if (ok) {
-                unsigned int l = (unsigned int)strlen(p) + 1;
-                if (n + l < ENV_SIZE - 1) {
-                    memcpy(env->data + n, p, l);
-                    n += l;
-                }
-            }
-        }
-        if (!nl) break;
-        p = nl + 1;
+    {
+        extern int ubkk_env_pairs(void (*cb)(const char *, const char *, void *), void *);
+        struct env_export_st st = { env->data, 0 };
+        ubkk_env_pairs(ubkk_env_export_cb, &st);
+        n = st.n;
+        env->data[n < ENV_SIZE ? n : ENV_SIZE - 1] = '\0';
     }
-    env->data[n] = '\0';       /* 双 \0 终止 */
     env->crc = crc32(0, env->data, ENV_SIZE);
     return 0;
 }

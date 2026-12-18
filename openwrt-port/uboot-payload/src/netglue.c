@@ -212,13 +212,15 @@ int getc(void) { return -1; }   /* 载荷不读串口（telnetd 走 TCP） */
 int tstc(void) { return 0; }
 int ctrlc(void) { return 0; } /* 载荷不中断（守护循环） */
 
-void call_func_capture(ubk_cap_fn_t fn, void *arg, char *buf,
-                       unsigned int bufsz, unsigned int *outlen) {
+int call_func_capture(ubk_cap_fn_t fn, void *arg, char *buf,
+                      unsigned int bufsz, unsigned int *outlen) {
+    int r;
     g_cap_buf = buf; g_cap_sz = bufsz; g_cap_len = 0; g_cap_on = 1;
-    fn(arg);
+    r = fn(arg);
     g_cap_on = 0;
     if (bufsz) buf[g_cap_len < bufsz ? g_cap_len : bufsz - 1] = 0;
     if (outlen) *outlen = g_cap_len;
+    return r;
 }
 
 const char version_string[] = U_BOOT_VERSION;
@@ -293,6 +295,13 @@ int run_command(const char *cmd, int flag) {
     const char *s;
     (void)flag;
     if (!cmd) return -1;
+    /* 远端捕获上下文（telnetd/webterm 经 call_func_capture）→ M4 白名单解释器。
+     * 厂商输出不进捕获（陷阱④），故远端命令全部自实现；内部调用（g_cap_on=0）
+     * 仍走 find_cmd 直呼。 */
+    {
+        extern int shell_exec(const char *line);
+        if (g_cap_on) return shell_exec(cmd);
+    }
     s = cmd;
     while (*s == ' ') s++;
     strncpy(line, s, sizeof(line) - 1);
@@ -516,3 +525,9 @@ int do_reset(void *cmdtp, int flag, int argc, char *const argv[]) {
     printf("[ubkk] do_reset -> run_command(reset)\n");
     return run_command("reset", 0);
 }
+
+/* 捕获暂停：内部 run_command（如 sf read）不进捕获、不触发白名单路由 */
+int ubkk_cap_suspend(void) { int o = g_cap_on; g_cap_on = 0; return o; }
+void ubkk_cap_resume(int o) { g_cap_on = o; }
+
+int putchar(int c) { return putc(c); }

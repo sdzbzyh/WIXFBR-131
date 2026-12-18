@@ -194,3 +194,25 @@ uBootKit 前端（main.js）依赖的 API 由 Linux 侧 CGI（`/ubootkit/api/`�
 - **首启验证项（VV）**：VV-ENV-1=`env default -a` 命令存在性（set_default_env shim 走它）；
   VV-ENV-2=`saveenv` 命令存在性（env.c 三个写点经 shim 走命令表）；VV-ENV-3=env blob 布局
   （env_import/export 的 name=value\0 族约定与厂商真实格式的一致性，env 分区备份还原闭环验证）。
+
+## M4：telnetd/webterm 白名单 shell——2026-12-18 落地
+
+**介入点（vendor 零改动）**：netglue run_command 在 g_cap_on（远端捕获上下文）时路由
+`shell_exec`——telnetd（TCP:23）与 webterm（POST /webterm/exec）同走此门；
+内部调用（备份 sf read、上传 sf write 等）g_cap_on=0 不受影响。
+厂商 printf 不进捕获（陷阱④）→ 白名单命令全部自实现、输出走载荷 printf 可回传。
+
+- **白名单 v1**（6 条，写类全拒）：help/version/printenv/get/echo/status。
+- **src/shell_wl.c**：shell_exec+白名单表（cmd_tbl_t 形，ll_entry 宏直取→
+  /webterm/cmdlist 自动=白名单清单）+环境 blob 解析（sf read 0xF80000 64K→
+  name=value\0 对，crc 头宽容跳过，值经 VA_getenv 取实时）+webterm 外援
+  （repeat 旗标 nop/json_escape/set_file_info_env/print_size/fw_dec 桩/**MD5**）。
+- **捕获自锁陷阱**（已解）：printenv 的 sf read 若在 g_cap_on 下走 run_command 会被
+  白名单拦——ubkk_cap_suspend/resume 包裹内部命令，sf 喂囑不进捕获。
+- **webterm.c 逐字入树**（vendor_failsafe/modules/）：POST /webterm/exec（form cmd，
+  __DO_REPEAT__/__CANCEL_REPEAT__ 特串）、POST /webterm/upload（上传窗+md5 信息展示，
+  无 MMC 写）、GET /webterm/cmdlist（JSON）。qca_stubs/ 桩头（ipq_api/mmc/sdhci/part/
+  md5/fw_dec）+cmd_tbl_t/ll_entry 入 compat/command.h（RE 对齐 usage@16/help@20）。
+- **MD5 定谳**：G 函数=y&z 误写（应 y&~z）——与 kernel lib/crypto/md5.c 对拍揪出；
+  主机已知向量 4/4（tests/test_md5.py）。call_func_capture 改 int 返回（webterm 赋值用）。
+- **验证**：ubkk.bin=162096B SPECIAL3=0 arch=5，标记六项在 bin 实证，全测试 OK。
