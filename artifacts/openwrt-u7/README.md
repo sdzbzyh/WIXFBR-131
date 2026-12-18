@@ -14,6 +14,16 @@ v5（2026-12-18）变更：①修复 /cgi-bin/luci Bad Gateway（厂商 busybox 
 failsafe Web 承担）；③LuCI 菜单保留（设备信息 / uBootKit 说明页 / 厂商 Web 入口）。
 Web 入口：`/` → LuCI（80）；`/index.asp` 厂商 Web（8080）。
 
+v6（2026-12-18）变更：①**修复 CGI 零输出真根因**（v5 shebang 修复仅覆盖一环）：
+uhttpd 为 CGI 子进程 `clearenv()` 清空环境，`LD_LIBRARY_PATH` 不达，musl 默认
+`/lib` 优先加载**厂商 libgcc_s（无 `__sync_val_compare_and_swap_4` 导出）**，
+OpenWrt `libjson-c` 重定位失败 → ucode 启动即死 → 零输出 → Bad Gateway。
+修复 = 新增 `/etc/ld-musl-mips-sf.path` + `/etc/ld-musl-mips.path`
+（`/usr/lib/owrt-libs:/usr/lib:/lib`，loader 级搜索序，不依赖环境变量）；
+②全用户态组件改 **mips32（R1）保守档** 重编（jshn/ubus/uci/ubusd/ubkform/ubkmtd，
+`ext/ins` 等 R2 专属指令清零；`rdhwr` 为 TLS 标准用法，内核仿真兼容 R1），
+4KEc/24KEc 通吃；③厂商 `/lib/libgcc_s.so.1` 与所有厂商源文件均未改动（安全边界）。
+
 镜像契约、Web 入口与安全开关见 [`openwrt-port/README.md`](../../openwrt-port/README.md)。
 
 ---

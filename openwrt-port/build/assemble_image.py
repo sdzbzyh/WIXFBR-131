@@ -118,8 +118,8 @@ def check_elf_mips32_be_static(path: Path) -> dict[str, object]:
         raise ValueError(f"{path.name}: not MIPS")
     if (e_flags & 0x0000F000) != 0x1000:
         raise ValueError(f"{path.name}: not o32 ABI (e_flags={e_flags:#x})")
-    if ((e_flags >> 28) & 0xF) != 7:
-        raise ValueError(f"{path.name}: not EF_MIPS_ARCH_32R2 (e_flags={e_flags:#x})")
+    if ((e_flags >> 28) & 0xF) != 5:
+        raise ValueError(f"{path.name}: not EF_MIPS_ARCH_32/mips32r1 (e_flags={e_flags:#x}) — R1 保守档契约")
     e_phoff = struct.unpack_from(">I", data, 28)[0]
     e_phentsize, e_phnum = struct.unpack_from(">HH", data, 42)
     for index in range(e_phnum):
@@ -584,7 +584,7 @@ def build(args: argparse.Namespace) -> list[str]:
             "# uBootKit U-Boot side). Candidate image only; no hardware writes or",
             "# boot tests were performed here. Rootfs deltas vs the U7 archive:",
             "#   added openwrt-port/overlay + openwrt-port/web files, added static",
-            "#   MIPS32R2 BE binaries (jshn/ubus/ubusd/uci-bin/ubkform/ubkmtd),",
+            "#   MIPS32R1 BE binaries (jshn/ubus/ubusd/uci-bin/ubkform/ubkmtd; R1 保守档),",
             "#   /etc/inittab patched (vendor sysinit first, then /etc/openwrt.rc, then",
             "#   the ttyS0 serial ash line), /bin/lighttpd replaced by the :8080 wrapper",
             "#   (original kept at /bin/lighttpd.real), plus the CI OpenWrt LuCI slice",

@@ -67,7 +67,7 @@ jobs:
           set -e
           pip3 install --user --break-system-packages ziglang
           mkdir -p "$HOME/build/target/usr/bin"
-          ZIG="python3 -m ziglang cc -target mips-linux-musleabi -mcpu=mips32r2+soft_float -mabi=32 -static -Os -s -Wl,--strip-all"
+          ZIG="python3 -m ziglang cc -target mips-linux-musleabi -mcpu=mips32+soft_float -mabi=32 -static -Os -s -Wl,--strip-all"
           $ZIG -o "$HOME/build/target/usr/bin/ubkform" openwrt-port/web/ubkform.c
           $ZIG -o "$HOME/build/target/usr/bin/ubkmtd" openwrt-port/web/ubkmtd.c
           ls -la "$HOME/build/target/usr/bin/"

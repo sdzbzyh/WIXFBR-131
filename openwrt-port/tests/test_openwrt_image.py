@@ -157,7 +157,7 @@ class ManifestConsistency(unittest.TestCase):
             self.assertGreater(int(size), 1000)
             flags = int(e_flags, 16)
             self.assertEqual(flags & 0x0000F000, 0x1000, f"{rel}: not o32")
-            self.assertEqual((flags >> 28) & 0xF, 7, f"{rel}: not MIPS32R2")
+            self.assertEqual((flags >> 28) & 0xF, 5, f"{rel}: not MIPS32R1（R1 保守档契约 2026-12-18）")
 
     def test_manifest_declares_no_hw_write(self):
         self.assertIn("hardware_write_performed=no", self.manifest)
