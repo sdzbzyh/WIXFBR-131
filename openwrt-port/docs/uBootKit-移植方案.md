@@ -128,3 +128,15 @@ uBootKit 前端（main.js）依赖的 API 由 Linux 侧 CGI（`/ubootkit/api/`�
 ## 七、修订记录
 
 - 2026-12-17：初版（完成 uBootKit 全 9 分支审阅、API 契约提取、架构锁定）。
+
+## 十二、阶段 2 进展（2026-12-17）：U-Boot 侧逆向突破 + payload 脚手架
+
+一次性构建路线的关键前提（厂商 U-Boot 符号直通）已突破，详见 `openwrt-port/uboot-port/RE地图.md`：
+
+1. **全二进制为 gp 相对 PIC**——旧字符串 xref 方法失效的原因查明；`$gp = 0x9DC348CC` 钉死（408 槽位 100% 命中）。
+2. **已证实符号**：`printf=0x9DC0D470`（341 次槽位引用互证）、`vsprintf=0x9DC0D1B8`、stdio 分发 `0x9DC0D3E4`。
+3. **全量 xref 工作台**：`uboot-port/xrefs.json`（22 字符串 / 163 调用目标），续做逐符号机械化提取（清单见 RE地图 §五）。
+4. **payload 脚手架落地**：`openwrt-port/uboot-payload/`（build.sh=zig mips32 BE 裸二进制已实证通过 476B、linker.ld=0x9E000000、va_table.h=证据分级地址表、mini_libc、shim）。
+5. 架构不变：厂商 U-Boot 逐字节保留 + `sqload 0x9E000000 ubkk.bin; go` 环境变量钩子 + TFTP 盲恢复配方（见阶段 11/4 节）。
+
+**剩余**：VA 表填空（8 组符号）→ 功能层拷贝移植（vendor/ubootkit-uboot 的 failsafe+net）→ env-hook/盲恢复配方入 manifest → CI 嵌入 `/boot/ubkk.bin` → 多轮复查。

@@ -1,0 +1,22 @@
+#!/bin/sh
+# build.sh — 构建 ubkk.bin（MIPS32 BE 静态裸二进制，zig 工具链）
+# 用法: sh build.sh   （产物 build/ubkk.bin，加载地址 0x9E000000）
+set -eu
+cd "$(dirname "$0")"
+mkdir -p build
+ZIG=${ZIG:-}
+if [ -z "$ZIG" ]; then
+  if command -v zig >/dev/null 2>&1; then ZIG=zig
+  else ZIG="python3 -m ziglang"; fi
+fi
+# zig 0.17.x: mips32 BE + soft-float（与 4KEc 无 FPU 匹配；arch 名为 mips）
+$ZIG cc -target mips-linux-musleabi -msoft-float -nostdlib -static \
+    -O2 -Wall -Isrc \
+    -T linker.ld -Wl,--gc-sections -Wl,--entry=ubkk_main \
+    src/main.c src/mini_libc.c \
+    -o build/ubkk.elf
+# 剥离为纯二进制（入口在文件头 0 偏移 = 0x9E000000）
+$ZIG objcopy -O binary build/ubkk.elf build/ubkk.bin 2>/dev/null || \
+    llvm-objcopy -O binary build/ubkk.elf build/ubkk.bin
+ls -l build/ubkk.bin
+echo "OK: build/ubkk.bin（加载: sqload 0x9E000000 ubkk.bin; go）"
