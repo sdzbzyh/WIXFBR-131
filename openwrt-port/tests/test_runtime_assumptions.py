@@ -303,10 +303,20 @@ class UciStoreUnify(unittest.TestCase):
     def test_openwrt_rc_binds_store(self):
         text = OPENWRT_RC.read_text(encoding="utf-8")
         self.assertIn("/mnt/jffs2/openwrt/config", text)
-        self.assertIn("cp -n /etc/config/* /mnt/jffs2/openwrt/config/", text,
-                      "启动须先播种（cp -n 不覆盖既有用户配置）")
-        self.assertIn("mount -o bind /mnt/jffs2/openwrt/config /etc/config", text,
+        self.assertIn('grep -q " /mnt/jffs2 " /proc/mounts', text,
+                      "须先验 /mnt/jffs2 真实挂载（防 mkdir 落入 initramfs 影子目录）")
+        self.assertIn("[ ! -e \"$store/$b\" ] && cp", text,
+                      "播种须逐文件守卫（BusyBox 1.14.3 cp 无 -n，禁用 cp -n）")
+        self.assertIn("[ ! -f \"$store/luci\" ]", text,
+                      "store 内 luci 未就位不得 bind（空库=毁种子视图）")
+        self.assertIn('mount -o bind "$store" /etc/config', text,
                       "启动须 bind-mount 存储覆盖 /etc/config 统一读写侧")
+
+    def test_no_cp_n_option(self):
+        """回归：cp -n 在 BusyBox 1.14.3 报 invalid option 并空操作——v7.2 实机根因。"""
+        text = OPENWRT_RC.read_text(encoding="utf-8")
+        self.assertNotIn("cp -n", text,
+                         "BusyBox 1.14.3 cp 不支持 -n（v7.2 themes/null 实机根因）")
 
 
 if __name__ == "__main__":

@@ -113,3 +113,7 @@
 
 - 2026-12-18 v7.2：/upload 多分区写（uboot/fs0/jffs2/env，PIN+校验+回读验证）——
   用户确认解除"仅写 uboot 分区"；框架上传窗 0xBE600000 12MiB；tests 52/52。
+
+- 2026-12-18 v7.3：实机 v7.2 themes/null 复现定谳=cp -n 在 BusyBox 1.14.3 不受支持→
+  空 store bind 盖种子（构建侧经归档清单自证清白）；openwrt.rc 三重防线修复；
+  U-Boot 入口=bootdelay 0 无窗口→走 fw_setenv（/dev/mtd6 标准 crc32 环境）设 bootdelay=3。

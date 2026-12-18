@@ -1,5 +1,5 @@
 #!/bin/sh
-# WIXFBR-131 OpenWrt 层启动脚本 v3（在厂商 setup_np.msh 之后由 inittab sysinit 执行）
+# WIXFBR-131 OpenWrt 层启动脚本 v7.3（在厂商 setup_np.msh 之后由 inittab sysinit 执行）
 # 顺序：目录 → uci 持久存储 → uci-defaults → 网络持久配置 → 防火墙放行 → 服务（ubusd/rpcd/uhttpd/telnetd）
 # v3 变更（2026-12-17 实机故障修复）：
 #   * 控制台只输出少量可读标记（其余全部落日志，消除串口噪音源）
@@ -7,6 +7,14 @@
 #   * webwatch 每轮幂等重放防火墙放行（厂商 cms 会整表重载 iptables）
 #   * 诊断 telnetd（网内维护入口；uci ubootkit.diag.telnet=0 可关）
 #   * 服务缺位时打明确标记，便于串口判断故障点
+# v7.3 变更（2026-12-18 实机故障修复——themes/null 复现根因）：
+#   v7.2 播种所用 cp 的 no-clobber（-n）选项在 BusyBox 1.14.3 不受支持（invalid option，
+#   被 2>/dev/null 吞掉）→ store 播种为空 → bind 空库盖住镜像种子 → /etc/config/luci
+#   蒸发 → LuCI themes/null。三重防线：
+#   ①先验 /mnt/jffs2 真实挂载（防 mkdir 落入 initramfs 影子目录）；
+#   ②逐文件 [ -e ] 守卫播种（纯 POSIX，任何 BusyBox 可用；不覆盖既有用户配置）；
+#   ③store 内 luci 就位才允许 bind（空库=毁种子视图）；任一失败→只读种子模式
+#   （mediaurlbase 随镜像种子可渲染主题，故障即降级不升级）。全程 say 标记可诊断。
 # 安全边界：不写 MTD/U-Boot 环境；写入类功能全部走 uBootKit 门禁。
 
 PATH=/usr/sbin:/usr/bin:/sbin:/bin
@@ -18,20 +26,19 @@ say() { # 受控的串口标记（仅关键节点）
 	echo "openwrt.rc: $*" > /dev/console 2>/dev/null
 }
 
-say "start v5"
-echo "[$(date '+%F %T' 2>/dev/null)] ==== openwrt.rc v5 boot $(cat /proc/uptime 2>/dev/null) ====" >&3
+say "start v7.3"
+echo "[$(date '+%F %T' 2>/dev/null)] ==== openwrt.rc v7.3 boot $(cat /proc/uptime 2>/dev/null) ====" >&3
 
 # ---- 1) 运行目录 ----
 mkdir -p /var/run/ubus /var/run /var/log /tmp/run /tmp/openwrt 2>/dev/null
 # 诊断/运行时数据一律进 /tmp（tmpfs）或 /mnt/jffs2/openwrt（持久），绝不写 rootfs
 
-# ---- 2) uci 持久存储（/mnt/jffs2/openwrt/config）----
+# ---- 2) uci 持久存储合一（/mnt/jffs2/openwrt/config ←→ /etc/config）----
 # /usr/bin/uci 是包装器：uci-bin -c /mnt/jffs2/openwrt/config（见 overlay）
-# v6 实测修复（LuCI "themes/null / Unable to load Lua runtime" 根因）：LuCI 的
-# ucode uci 模块经 libuci 直读 /etc/config，与包装器的 jffs2 存储分裂，mediaurlbase
-# 始终读不到→主题名成 null。此处播种（cp -n 不覆盖既有）后 bind-mount 存储覆盖
-# /etc/config，读写侧合一；bind 失败（如内核无 bind）退回只读种子模式，
-# mediaurlbase 已随镜像种子可渲染主题，只是持久写不可见——可诊断可降级。
+# v6 定谳：LuCI "themes/null / Unable to load Lua runtime" 根因=uci 配置存储分裂
+# （LuCI 经 libuci 直读 /etc/config，包装器写 jffs2 库，mediaurlbase 恒 null）。
+# v7.2 修复（镜像种子+bind 合一）实机败于 cp 的 -n 选项不受支持（见文首 v7.3 注）；
+# v7.3 三重防线：挂载验证 → 逐文件守卫播种 → luci 就位才 bind。
 uci_ok=0
 if [ -x /usr/bin/uci-bin ]; then
 	uci_ok=1
@@ -39,9 +46,25 @@ if [ -x /usr/bin/uci-bin ]; then
 else
 	say "FAIL uci-bin missing"
 fi
-if mkdir -p /mnt/jffs2/openwrt/config 2>/dev/null; then
-	cp -n /etc/config/* /mnt/jffs2/openwrt/config/ 2>/dev/null
-	if mount -o bind /mnt/jffs2/openwrt/config /etc/config 2>/dev/null; then
+store=/mnt/jffs2/openwrt/config
+if ! grep -q " /mnt/jffs2 " /proc/mounts 2>/dev/null; then
+	say "WARN no jffs2 mount (seed mode)"
+	echo "[$(date '+%F %T' 2>/dev/null)] uci store: /mnt/jffs2 not a mountpoint" >&3
+elif mkdir -p "$store" 2>/dev/null; then
+	seeded=0
+	for f in /etc/config/*; do
+		[ -f "$f" ] || continue
+		b=${f##*/}
+		if [ ! -e "$store/$b" ] && cp "$f" "$store/$b" 2>/dev/null; then
+			seeded=$((seeded + 1))
+		fi
+	done
+	echo "[$(date '+%F %T' 2>/dev/null)] uci store seeded +$seeded" >&3
+	if [ ! -f "$store/luci" ]; then
+		say "WARN store seed incomplete (seed mode)"
+		echo "[$(date '+%F %T' 2>/dev/null)] uci store: luci missing after seed" >&3
+	elif mount -o bind "$store" /etc/config 2>/dev/null; then
+		say "config unified (bind ok)"
 		echo "[$(date '+%F %T' 2>/dev/null)] uci store bind ok" >&3
 	else
 		echo "[$(date '+%F %T' 2>/dev/null)] uci store bind FAIL (read-only seed mode)" >&3
@@ -187,5 +210,5 @@ say "web up (uhttpd:80 lighttpd:8080)"
 	start_telnetd
   done ) >/dev/null 2>&1 &
 
-echo "[$(date '+%F %T' 2>/dev/null)] openwrt.rc v3 done" >&3
+echo "[$(date '+%F %T' 2>/dev/null)] openwrt.rc v7.3 done" >&3
 say "ready"

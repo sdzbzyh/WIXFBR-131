@@ -8,6 +8,12 @@
   inittab 校验、保留区校验、构建标记、内核/uBoot 位置与摘要。
 - `U7-openwrt-stage1.bin` — 阶段一历史构建产物（已被上方新镜像取代，留档比对）。
 
+v7.3（2026-12-18）变更：**实机 themes/null 复现根因修复**——v7.2 的
+`cp no-clobber 选项`在 BusyBox 1.14.3 不受支持（invalid option 被吞）→ jffs2 store
+播种为空 → bind 空库盖住镜像种子 → /etc/config/luci 蒸发。三重防线：①验 /mnt/jffs2
+真实挂载；②逐文件 [ -e ] 守卫播种（不覆盖既有用户配置）；③store 内 luci 就位才
+bind，否则只读种子模式（主题仍可渲染）。串口标记升 v7.3 可自证。
+
 v7.2（2026-12-18）变更：载荷升级——failsafe Web /upload 支持
 **多分区刷写**（uboot/fs0/jffs2/env，PIN 门+格式校验+写后回读校验；2026-12-18 用户
 决策解除"仅写 uboot 分区"边界）。框架上传窗 0xBE600000 起 12MiB（厂商 tftp_fs0
