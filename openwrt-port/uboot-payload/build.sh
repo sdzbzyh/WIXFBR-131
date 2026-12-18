@@ -11,9 +11,10 @@ if [ -z "$ZIG" ]; then
 fi
 # zig 0.17.x: mips32 BE + soft-float + -march=mips32（R1 保守档：4KEc/24KEc 通吃；r2 专属指令零发射）
 $ZIG cc -target mips-linux-musleabi -msoft-float -march=mips32 -nostdlib -static \
-    -O2 -Wall -Isrc \
+    -std=gnu11 -O2 -Wall -Isrc -Isrc/compat -I../vendor/ubootkit-uboot/include \
     -T linker.ld -Wl,--gc-sections -Wl,--entry=ubkk_main \
-    src/main.c src/mini_libc.c \
+    src/main.c src/netglue.c src/netglue_hook.c \
+    src/vendor_net/tcp.c src/vendor_net/arp.c src/vendor_net/httpd.c src/vendor_net/telnetd.c src/vendor_net/dhcpd.c \
     -o build/ubkk.elf
 # 剥离为纯二进制（入口在文件头 0 偏移 = 0x9E000000）
 $ZIG objcopy -O binary build/ubkk.elf build/ubkk.bin 2>/dev/null || \

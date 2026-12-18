@@ -140,3 +140,11 @@ uBootKit 前端（main.js）依赖的 API 由 Linux 侧 CGI（`/ubootkit/api/`�
 5. 架构不变：厂商 U-Boot 逐字节保留 + `sqload 0x9E000000 ubkk.bin; go` 环境变量钩子 + TFTP 盲恢复配方（见阶段 11/4 节）。
 
 **剩余**：VA 表填空（8 组符号）→ 功能层拷贝移植（vendor/ubootkit-uboot 的 failsafe+net）→ env-hook/盲恢复配方入 manifest → CI 嵌入 `/boot/ubkk.bin` → 多轮复查。
+
+## 2026-12-18 M1：网络栈整栈编译入载荷（本轮进展）
+
+- **逐字移植**：`u-boot-2016/net/{tcp,httpd,telnetd,dhcpd,arp}.c` + `net/{tcp,arp}.h`（内部头为导出树缺失件，已从 u-boot-2016 原件补齐）→ `uboot-payload/src/vendor_net/`，零修改；来源见该目录 README。
+- **shim 边界实测钉死**（compat/ + netglue.c）：mini libc（含 bcmp/strlcpy/strcasecmp/simple_strtoul）、mini printf（vsnprintf + capture 模式供 telnetd 捕获）、CP0 计时（160tick/µs）、bump 堆（0x9E200000+3MiB，free 不回收）、run_command→find_cmd(name) 单参+行+12 处理器直呼、net 核心（net_set_ether/net_set_ip_header_tcp/net_set_udp_header/udp 分发/ARP=真 arp.c）、编译器运行时（__udivdi3/__umoddi3）、gd/DECLARE_GLOBAL_DATA_PTR 桩、上传窗 0x9E500000–0x9E700000（避开载荷+堆）。
+- **M1 集成**（main.c 照 uBootKit failsafe.c 接线）：env(IP/MAC)→net_init→eth_halt/init→tcp_start→httpd(:80，GET / 状态页)→dhcpd→telnetd(:23)→泵环 eth_rx()+tcp_periodic_check()。
+- **验收**：ubkk.bin=49276B；e_flags arch=5（R1）；.text SPECIAL3=0；39/39 回归 OK。
+- **已知缺口（M2）**：厂商 U-Boot（1.3.4 系）NetReceive 不识 TCP——收包需 **gp-slot 旋绕钩**（netglue_hook.c 已留槽位）；下一步 RE：eth 驱动 recv 内 NetReceive 调用现场的 gp 槽址 → 填 `VA_NETRECEIVE_SLOT` → 线上通。之后 M3=备份/还原/升级 UI（failsafe/modules 移植）。

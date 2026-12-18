@@ -1,0 +1,511 @@
+/* netglue.c — uBootKit 载荷兼容层实现（自建，非厂商文件）
+ * 供 vendor_net/{tcp,httpd,telnetd,dhcpd}.c（逐字拷贝）链接：
+ *  - mini libc / mini printf（capture 模式供 telnetd 捕获）
+ *  - CP0 计时（udelay 160tick/µs 已实证）+ 自建堆（0x9E200000 载荷窗）
+ *  - run_command → find_cmd+handler 直呼（§十六 0x9DC0CE3C）
+ *  - net 核心：eth 头/IP 头/UDP 头构建、UDP 分发、ARP、收包分发
+ * 以太网收发经 §十五 eth_send（dev 由 0x9DC33FB0 全局取）。 */
+#include <common.h>
+#include <net.h>
+#include <errno.h>
+#include <capture.h>
+#include <version.h>
+#include "va_table.h"
+#include "vacall.h"
+
+/* ================= mini libc ================= */
+void *memcpy(void *d, const void *s, size_t n) {
+    u8 *dd = d; const u8 *ss = s;
+    while (n--) *dd++ = *ss++;
+    return d;
+}
+void *memmove(void *d, const void *s, size_t n) {
+    u8 *dd = d; const u8 *ss = s;
+    if (dd < ss) { while (n--) *dd++ = *ss++; }
+    else { dd += n; ss += n; while (n--) *--dd = *--ss; }
+    return d;
+}
+void *memset(void *d, int c, size_t n) {
+    u8 *dd = d;
+    while (n--) *dd++ = (u8)c;
+    return d;
+}
+int memcmp(const void *a, const void *b, size_t n) {
+    const u8 *x = a, *y = b;
+    while (n--) { if (*x != *y) return *x - *y; x++; y++; }
+    return 0;
+}
+size_t strlen(const char *s) { const char *p = s; while (*p) p++; return (size_t)(p - s); }
+char *strcpy(char *d, const char *s) { char *o = d; while ((*d++ = *s++)) ; return o; }
+char *strncpy(char *d, const char *s, size_t n) {
+    char *o = d;
+    while (n && *s) { *d++ = *s++; n--; }
+    while (n--) *d++ = 0;
+    return o;
+}
+int strcmp(const char *a, const char *b) {
+    while (*a && *a == *b) { a++; b++; }
+    return (int)(u8)*a - (int)(u8)*b;
+}
+int strncmp(const char *a, const char *b, size_t n) {
+    while (n && *a && *a == *b) { a++; b++; n--; }
+    return n ? (int)(u8)*a - (int)(u8)*b : 0;
+}
+char *strchr(const char *s, int c) {
+    for (;; s++) { if (*s == (char)c) return (char *)s; if (!*s) return 0; }
+}
+char *strrchr(const char *s, int c) {
+    const char *r = 0;
+    for (;; s++) { if (*s == (char)c) r = s; if (!*s) return (char *)r; }
+}
+char *strstr(const char *h, const char *n) {
+    size_t nl = strlen(n);
+    if (!nl) return (char *)h;
+    for (; *h; h++) if (*h == *n && !strncmp(h, n, nl)) return (char *)h;
+    return 0;
+}
+unsigned long simple_strtoul(const char *cp, char **endp, unsigned int base) {
+    unsigned long v = 0;
+    if (!base) base = (cp[0] == '0' && (cp[1] == 'x' || cp[1] == 'X')) ? 16 : 10;
+    if (base == 16 && cp[0] == '0' && (cp[1] == 'x' || cp[1] == 'X')) cp += 2;
+    for (;;) {
+        int d;
+        char c = *cp;
+        if (c >= '0' && c <= '9') d = c - '0';
+        else if (c >= 'a' && c <= 'z') d = c - 'a' + 10;
+        else if (c >= 'A' && c <= 'Z') d = c - 'A' + 10;
+        else break;
+        if ((unsigned)d >= base) break;
+        v = v * base + (unsigned)d;
+        cp++;
+    }
+    if (endp) *endp = (char *)cp;
+    return v;
+}
+
+/* ================= mini printf（含 capture） ================= */
+static char *g_cap_buf;
+static unsigned int g_cap_sz, g_cap_len;
+static int g_cap_on;
+
+static void outc(char **p, char *end, char c) {
+    if (g_cap_on) {
+        if (g_cap_len + 1 < g_cap_sz) g_cap_buf[g_cap_len++] = c;
+        return;
+    }
+    if (end && *p < end) *(*p)++ = c;
+}
+static void outs(char **p, char *end, const char *s, int width, int zero) {
+    int n = 0;
+    const char *q = s;
+    while (*q++) n++;
+    while (!zero && width > n) { outc(p, end, ' '); width--; }
+    while (*s) outc(p, end, *s++);
+    while (zero && width > n) { outc(p, end, '0'); width--; }
+}
+static void outn(char **p, char *end, unsigned long v, int base, int sign,
+                 int width, int zero, int upper, int neg) {
+    char tmp[24];
+    int i = 0;
+    const char *dig = upper ? "0123456789ABCDEF" : "0123456789abcdef";
+    if (v == 0) tmp[i++] = '0';
+    while (v) { tmp[i++] = dig[v % (unsigned)base]; v /= (unsigned)base; }
+    if (neg) tmp[i++] = '-';
+    while (!zero && width > i) { outc(p, end, ' '); width--; }
+    if (neg && zero) outc(p, end, '-');
+    while (i) outc(p, end, tmp[--i]);
+    while (zero && width > i) { outc(p, end, '0'); width--; }
+}
+int vsnprintf(char *buf, size_t size, const char *fmt, __builtin_va_list ap) {
+    char *p = buf, *end = size ? buf + size - 1 : 0;
+    for (; *fmt; fmt++) {
+        int width = 0, zero = 0, lng = 0, neg = 0;
+        unsigned long v;
+        if (*fmt != '%') { outc(&p, end, *fmt); continue; }
+        fmt++;
+        if (*fmt == '0') { zero = 1; fmt++; }
+        while (*fmt >= '0' && *fmt <= '9') { width = width * 10 + (*fmt - '0'); fmt++; }
+        while (*fmt == 'l' || *fmt == 'z' || *fmt == 'h') { lng = (*fmt == 'l') ? 1 : lng; fmt++; }
+        switch (*fmt) {
+        case 'c': { char c = (char)__builtin_va_arg(ap, int); outc(&p, end, c); break; }
+        case 's': { char *s = __builtin_va_arg(ap, char *); outs(&p, end, s ? s : "(null)", width, zero); break; }
+        case 'd': case 'i': {
+            long sv = lng ? __builtin_va_arg(ap, long) : __builtin_va_arg(ap, int);
+            if (sv < 0) { neg = 1; v = (unsigned long)(-sv); } else v = (unsigned long)sv;
+            outn(&p, end, v, 10, 1, width, zero, 0, neg);
+            break;
+        }
+        case 'u':
+            v = lng ? __builtin_va_arg(ap, unsigned long) : __builtin_va_arg(ap, unsigned int);
+            outn(&p, end, v, 10, 0, width, zero, 0, 0);
+            break;
+        case 'x':
+            v = lng ? __builtin_va_arg(ap, unsigned long) : __builtin_va_arg(ap, unsigned int);
+            outn(&p, end, v, 16, 0, width, zero, 0, 0);
+            break;
+        case 'X':
+            v = lng ? __builtin_va_arg(ap, unsigned long) : __builtin_va_arg(ap, unsigned int);
+            outn(&p, end, v, 16, 0, width, zero, 1, 0);
+            break;
+        case 'p': {
+            void *pv = __builtin_va_arg(ap, void *);
+            outc(&p, end, '0'); outc(&p, end, 'x');
+            outn(&p, end, (unsigned long)pv, 16, 0, 8, 1, 0, 0);
+            break;
+        }
+        case '%': outc(&p, end, '%'); break;
+        default: outc(&p, end, '%'); if (*fmt) outc(&p, end, *fmt); break;
+        }
+    }
+    if (size) *p = 0;
+    return (int)(p - buf);
+}
+int snprintf(char *buf, size_t size, const char *fmt, ...) {
+    __builtin_va_list ap;
+    int r;
+    __builtin_va_start(ap, fmt);
+    r = vsnprintf(buf, size, fmt, ap);
+    __builtin_va_end(ap);
+    return r;
+}
+int sprintf(char *buf, const char *fmt, ...) {
+    __builtin_va_list ap;
+    int r;
+    __builtin_va_start(ap, fmt);
+    r = vsnprintf(buf, 0x7fffffff, fmt, ap);
+    __builtin_va_end(ap);
+    return r;
+}
+/* printf：capture 模式本地格式化入缓冲；否则 fmt+最多5参转发真机 printf */
+int printf(const char *fmt, ...) {
+    __builtin_va_list ap;
+    int r;
+    __builtin_va_start(ap, fmt);
+    if (g_cap_on) {
+        char lbuf[1024];
+        r = vsnprintf(lbuf, sizeof(lbuf), fmt, ap);
+        __builtin_va_end(ap);
+        { const char *q = lbuf; while (*q) outc(0, 0, *q++); }
+        return r;
+    }
+    {
+        int a1 = __builtin_va_arg(ap, int), a2 = __builtin_va_arg(ap, int),
+            a3 = __builtin_va_arg(ap, int), a4 = __builtin_va_arg(ap, int),
+            a5 = __builtin_va_arg(ap, int);
+        __builtin_va_end(ap);
+        return vacall6((const void *)VA_printf, (int)fmt, a1, a2, a3, a4, a5);
+    }
+}
+int puts(const char *s) {
+    if (g_cap_on) {
+        while (*s) outc(0, 0, *s++);
+        return 0;
+    }
+    return vacall1((const void *)VA_puts, (int)s);
+}
+int putc(int c) {
+    char b[2];
+    b[0] = (char)c; b[1] = 0;
+    return puts(b);
+}
+int getc(void) { return -1; }   /* 载荷不读串口（telnetd 走 TCP） */
+int tstc(void) { return 0; }
+int ctrlc(void) { return 0; } /* 载荷不中断（守护循环） */
+
+void call_func_capture(ubk_cap_fn_t fn, void *arg, char *buf,
+                       unsigned int bufsz, unsigned int *outlen) {
+    g_cap_buf = buf; g_cap_sz = bufsz; g_cap_len = 0; g_cap_on = 1;
+    fn(arg);
+    g_cap_on = 0;
+    if (bufsz) buf[g_cap_len < bufsz ? g_cap_len : bufsz - 1] = 0;
+    if (outlen) *outlen = g_cap_len;
+}
+
+const char version_string[] = U_BOOT_VERSION;
+
+/* ================= CP0 计时（160 tick/µs 实证） ================= */
+static u32 g_ticks_base;
+u32 ubkk_ticks_now(void) { return cp0_count(); }
+void reset_timer(void) { g_ticks_base = cp0_count(); }
+unsigned long get_timer(unsigned long base) {
+    return (unsigned long)((cp0_count() - g_ticks_base) / 160U) - base;
+}
+void udelay(unsigned long us) {
+    u32 t0 = cp0_count();
+    while ((u32)(cp0_count() - t0) < (u32)us * 160U)
+        ;
+}
+
+/* ================= env（真机 getenv/setenv） ================= */
+char *getenv(const char *name) {
+    return (char *)vacall1((const void *)VA_getenv, (int)name);
+}
+int setenv(const char *name, const char *value) {
+    return vacall2((const void *)VA_setenv, (int)name, (int)value);
+}
+
+/* ================= 堆（0x9E200000，载荷窗内 3MiB，bump 分配） ================= */
+#define HEAP_BASE 0x9E200000u
+#define HEAP_SIZE 0x00300000u
+static u32 g_heap_ptr = HEAP_BASE;
+static u32 g_heap_end = HEAP_BASE + HEAP_SIZE;
+void *malloc(size_t n) {
+    u32 p;
+    n = (n + 15u) & ~15u;
+    if (!n) n = 16;
+    if (g_heap_ptr + n > g_heap_end) return 0;
+    p = g_heap_ptr;
+    g_heap_ptr += n;
+    return (void *)p;
+}
+void free(void *p) { (void)p; }          /* bump 堆不回收（救援载荷生命周期短） */
+void *calloc(size_t n, size_t s) {
+    void *p = malloc(n * s);
+    if (p) memset(p, 0, n * s);
+    return p;
+}
+void *realloc(void *p, size_t n) {
+    void *q = malloc(n);
+    if (q && p) memcpy(q, p, n); /* 保守拷贝 n 字节（原块大小未知，调用方按需） */
+    return q;
+}
+
+/* ================= run_command → find_cmd+handler（§十六） ================= */
+typedef int (*cmd_handler_t)(const void *row, int flag, int argc, char **argv);
+
+#define CMD_BUF_MAX 192
+
+static int rc_split(char *buf, char **argv, int max) {
+    int argc = 0;
+    char *p = buf;
+    while (*p && argc < max) {
+        while (*p == ' ' || *p == '\t') *p++ = 0;
+        if (!*p) break;
+        argv[argc++] = p;
+        while (*p && *p != ' ' && *p != '\t') p++;
+    }
+    return argc;
+}
+int run_command(const char *cmd, int flag) {
+    char line[CMD_BUF_MAX];
+    char *argv[12];
+    int argc;
+    const char *s;
+    (void)flag;
+    if (!cmd) return -1;
+    s = cmd;
+    while (*s == ' ') s++;
+    strncpy(line, s, sizeof(line) - 1);
+    line[sizeof(line) - 1] = 0;
+    argc = rc_split(line, argv, 12);
+    if (!argc) return 0;
+    {
+        const void *row = (const void *)vacall1((const void *)VA_find_cmd, (int)argv[0]);
+        if (!row) {
+            printf("Unknown command '%s' - try 'help'\n", argv[0]);
+            return 1;
+        }
+        return ((cmd_handler_t)(*(volatile int *)((const char *)row + CMDTBL_CMD_OFF)))(
+            row, 0, argc, argv);
+    }
+}
+
+/* ================= net 核心（签名对齐 u-boot-2016/net/net.c） ================= */
+struct in_addr net_ip, net_netmask, net_gateway, net_server_ip, net_dns_server;
+u8 net_ethaddr[6], net_null_ethaddr[6] = {0, 0, 0, 0, 0, 0};
+u8 net_bcast_ethaddr[6] = {0xff, 0xff, 0xff, 0xff, 0xff, 0xff};
+static u8 g_tx_buf[1600];
+u8 *net_tx_packet = g_tx_buf;
+u16 net_our_vlan = 0xffff; /* VLAN_NONE */
+
+static rxhand_f *g_udp_handler;
+static rxhand_f *g_arp_handler;
+static void dummy_handler(u8 *pkt, unsigned dport, struct in_addr sip,
+                          unsigned sport, unsigned len) { (void)pkt;(void)dport;(void)sip;(void)sport;(void)len; }
+rxhand_f *net_get_udp_handler(void) { return g_udp_handler; }
+void net_set_udp_handler(rxhand_f *f) { g_udp_handler = f ? f : dummy_handler; }
+rxhand_f *net_get_arp_handler(void) { return g_arp_handler; }
+void net_set_arp_handler(rxhand_f *f) { g_arp_handler = f; }
+void net_clear_handlers(void) { net_set_udp_handler(0); g_arp_handler = 0; }
+void net_set_state(enum net_loop_state s) { (void)s; }
+int net_update_ether(struct ethernet_hdr *et, u8 *addr, u32 prot) {
+    memcpy(et->et_dest, addr, 6);
+    et->et_protlen = htons(prot);
+    return ETHER_HDR_SIZE;
+}
+void net_init(void) { net_clear_handlers(); }
+
+void net_copy_ip(void *to, struct in_addr *from) { memcpy(to, from, sizeof(*from)); }
+
+u16 compute_ip_checksum(void *p, int len) {
+    const u16 *w = p;
+    u32 ssum = 0;
+    while (len > 1) { ssum += *w++; len -= 2; }
+    if (len) ssum += *(const u8 *)w;
+    while (ssum >> 16) ssum = (ssum & 0xffff) + (ssum >> 16);
+    return (u16)~ssum;
+}
+
+static u16 g_ip_id;
+void net_set_ip_header(u8 *pkt, struct in_addr dest, struct in_addr source) {
+    struct ip_hdr *ip = (struct ip_hdr *)pkt;
+    ip->ip_hl_v = 0x45;
+    ip->ip_tos = 0;
+    ip->ip_len = 0;
+    ip->ip_id = htons(g_ip_id++);
+    ip->ip_off = htons(IP_FLAGS_DFRAG);
+    ip->ip_ttl = 255;
+    ip->ip_p = 0;
+    ip->ip_sum = 0;
+    net_copy_ip(&ip->ip_src, &source);
+    net_copy_ip(&ip->ip_dst, &dest);
+}
+
+int net_set_ether(u8 *xet, const u8 *dest_ethaddr, u32 prot) {
+    struct ethernet_hdr *et = (struct ethernet_hdr *)xet;
+    memcpy(et->et_dest, dest_ethaddr, 6);
+    memcpy(et->et_src, net_ethaddr, 6);
+    et->et_protlen = htons(prot);
+    return ETHER_HDR_SIZE;
+}
+
+void net_set_ip_header_tcp(u8 *pkt, struct in_addr dest, struct in_addr source,
+                           u16 pkt_len, u8 proto) {
+    struct ip_udp_hdr *ip = (struct ip_udp_hdr *)pkt;
+    ip->ip_hl_v = 0x45;
+    ip->ip_tos = 0;
+    ip->ip_len = htons(pkt_len);
+    ip->ip_p = proto;
+    ip->ip_id = htons(g_ip_id++);
+    ip->ip_off = htons(IP_FLAGS_DFRAG);
+    ip->ip_ttl = 255;
+    ip->ip_sum = 0;
+    net_copy_ip(&ip->ip_src, &source);
+    net_copy_ip(&ip->ip_dst, &dest);
+    ip->ip_sum = compute_ip_checksum(ip, IP_HDR_SIZE);
+}
+
+void net_set_udp_header(u8 *pkt, struct in_addr dest, int dport, int sport, int len) {
+    struct ip_udp_hdr *ip = (struct ip_udp_hdr *)pkt;
+    if (len & 1)
+        pkt[IP_UDP_HDR_SIZE + len] = 0;
+    net_set_ip_header(pkt, dest, net_ip);
+    ip->ip_len = htons(IP_UDP_HDR_SIZE + len);
+    ip->ip_p = IPPROTO_UDP;
+    ip->ip_sum = compute_ip_checksum(ip, IP_HDR_SIZE);
+    ip->udp_src = htons(sport);
+    ip->udp_dst = htons(dport);
+    ip->udp_len = htons(UDP_HDR_SIZE + len);
+    ip->udp_xsum = 0;
+}
+
+int eth_send(u8 *pkt, int len) {
+    return vacall2((const void *)VA_eth_send, (int)pkt, len);
+}
+int net_send_packet(u8 *pkt, int len) {
+    return eth_send(pkt, len);
+}
+
+struct in_addr string_to_ip(const char *s) {
+    struct in_addr a;
+    u32 v = 0;
+    int i;
+    for (i = 0; i < 4; i++) {
+        unsigned long part = simple_strtoul(s, (char **)&s, 10);
+        v = (v << 8) | (part & 0xff);
+        if (*s == '.') s++;
+    }
+    a.s_addr = v;
+    return a;
+}
+void ip_to_string(struct in_addr x, char *s) {
+    u32 v = x.s_addr;
+    sprintf(s, "%u.%u.%u.%u", (v >> 24) & 0xff, (v >> 16) & 0xff,
+            (v >> 8) & 0xff, v & 0xff);
+}
+
+/* ================= 收包分发（eth 帧入栈） ================= */
+void net_rx_input(u8 *pkt, int len) {
+    struct ethernet_hdr *et = (struct ethernet_hdr *)pkt;
+    u16 prot = ntohs(et->et_protlen);
+    if (prot == PROT_ARP) {
+        /* 真 arp.c 的入口 */
+        extern void arp_receive(struct ethernet_hdr *et, struct ip_udp_hdr *ip, int len);
+        arp_receive(et, (struct ip_udp_hdr *)(pkt + ETHER_HDR_SIZE), len);
+        return;
+    }
+    if (prot == PROT_IP) {
+        struct ip_hdr *ip = (struct ip_hdr *)(pkt + ETHER_HDR_SIZE);
+        int ihl = (ip->ip_hl_v & 0xf) * 4;
+        if (ip->ip_p == IPPROTO_TCP) {
+            extern bool receive_tcp(struct ip_hdr *ip, int len, struct ethernet_hdr *et);
+            receive_tcp(ip, len - ETHER_HDR_SIZE, et);
+            return;
+        }
+        if (ip->ip_p == IPPROTO_UDP) {
+            rxhand_f *h = g_udp_handler ? g_udp_handler : dummy_handler;
+            struct udp_hdr *udp = (struct udp_hdr *)((u8 *)ip + ihl);
+            unsigned int dport = ntohs(udp->udp_dst);
+            unsigned int sport = ntohs(udp->udp_src);
+            unsigned int ulen = ntohs(udp->udp_len);
+            h((u8 *)udp + UDP_HDR_SIZE, dport, ip->ip_src, sport,
+              ulen > UDP_HDR_SIZE ? ulen - UDP_HDR_SIZE : 0);
+            return;
+        }
+    }
+}
+
+/* ================= 杂项（tcp.c 依赖） ================= */
+unsigned long long lldiv(unsigned long long num, unsigned long long den) {
+    return num / den; /* 仅商；tcp.c 只用商 */
+}
+u32 g_ticks_ref;
+unsigned long get_ticks(void) { return (unsigned long)ubkk_ticks_now(); }
+static u32 g_rand_state = 0x1234567u;
+void srand(u32 seed) { g_rand_state = seed ? seed : 1u; }
+int rand(void) {
+    g_rand_state = g_rand_state * 1103515245u + 12345u;
+    return (int)((g_rand_state >> 16) & 0x7fffu);
+}
+
+/* ================= httpd 依赖 shim ================= */
+static struct ubk_gd g_gd = { 128u * 1024u * 1024u };
+struct ubk_gd *gd = &g_gd;
+void handle_start_led_state(void) {}
+unsigned long strlcpy(char *d, const char *s, unsigned long n) {
+    unsigned long i = 0;
+    if (!n) return strlen(s);
+    while (i + 1 < n && s[i]) { d[i] = s[i]; i++; }
+    d[i] = 0;
+    return strlen(s);
+}
+int strcasecmp(const char *a, const char *b) {
+    for (;; a++, b++) {
+        int ca = *a, cb = *b;
+        if (ca >= 'A' && ca <= 'Z') ca += 32;
+        if (cb >= 'A' && cb <= 'Z') cb += 32;
+        if (ca != cb || !ca) return ca - cb;
+    }
+}
+/* 上传缓冲窗：0x9E500000–0x9E700000（避开载荷 0x9E000000 与堆 0x9E200000） */
+int is_memory_region_available(unsigned long addr, unsigned long size) {
+    return (addr >= 0x9E500000ul) && (addr + size <= 0x9E700000ul);
+}
+
+/* ================= 编译器运行时 ================= */
+int bcmp(const void *a, const void *b, size_t n) { return memcmp(a, b, n); }
+unsigned long long __udivdi3(unsigned long long num, unsigned long long den) {
+    unsigned long long q = 0;
+    int i;
+    if (!den) return 0;
+    for (i = 63; i >= 0; i--) {
+        if ((num >> (unsigned)i) >= den) {
+            num -= den << (unsigned)i;
+            q |= 1ULL << (unsigned)i;
+        }
+    }
+    return q;
+}
+unsigned long long __umoddi3(unsigned long long num, unsigned long long den) {
+    return num - __udivdi3(num, den) * den;
+}
