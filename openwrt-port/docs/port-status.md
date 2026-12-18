@@ -117,3 +117,26 @@
 - 2026-12-18 v7.3：实机 v7.2 themes/null 复现定谳=cp -n 在 BusyBox 1.14.3 不受支持→
   空 store bind 盖种子（构建侧经归档清单自证清白）；openwrt.rc 三重防线修复；
   U-Boot 入口=bootdelay 0 无窗口→走 fw_setenv（/dev/mtd6 标准 crc32 环境）设 bootdelay=3。
+
+## 2026-12-18 载荷自测链 v3 —— find_cmd 死点定谳与修复（283e371）
+
+**根因（capstone 反汇编 U7.bin 离线锤定）**：`VA_find_cmd=0x9DC0CE3C` 为真入口+4：
+真入口 `0x9DC0CE38` 起 `lui $gp,3; addiu $gp,$gp,-0x3170; addu $gp,$gp,$t9`（cpload
+三式），旧值缺 `lui` → gp 乱值 → 表槽取数垃圾 → 数据中止 → 暖复位。前函数 epilogue
+（`jr $ra` @0x9DC0CE30）边界互证；0x9DC2CCF8 表区"叠影 soup"逐字复现=映射为真。
+
+**P0 黄金态**：厂商代码入呼须携 go 时刻厂商 gp（P0 首呼印出并返回=P0 黄金态；
+P1 起编译器挪用 $gp 作暂存器即死）。vacall 桩 v2：0x80 帧+s0-s7/fp/ra 全保存+
+$28 入 clobber+gp 寄存器+双槽置厂商 gp；入口捕 gp 改纯汇编（"=m" 形式被编译器
+址基址准备毁值，反汇编定谳）。
+
+**形态审计定谳**：VA_puts/getenv/setenv/do_printenv/eth_* 簇全为中段错位——清零
+禁用（bin 常量扫描零残留）：puts→printf；env→本地双槽解析+命令表 setenv 同步；
+eth→vtable 直呼（dev/fn 指针三重校验，init@0x20/recv@0x24/send@0x28/halt@0x2c）。
+
+**printf 悖论存档（实证>理论）**：0x9DC0D470 处反汇编=`lw $a0,-0x7fe0($gp)` 疑毁
+fmt，实机两次正确印出我方串——机理未明，但 P0 条件可复刻即安全；自测链 gp/字现场
+全打印，若再现异常一跑定位。
+
+**载荷 v3**：ubkk.bin 172520B sha256=478d27719a7c957262a9dbc6fcfe899e265bf26f7ee7b218c137b9d79b04d977；
+v7.4 镜像随片（build_tag=v7.4-local-20261218）；53/53 tests；提取核验全过。
