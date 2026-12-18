@@ -1,6 +1,46 @@
 == imagebuilder ==
-IB_URL=
+IB_URL=https://downloads.openwrt.org/releases/25.12.6/targets/ath79/generic/openwrt-imagebuilder-25.12.6-ath79-generic.Linux-x86_64.tar.zst
 == build log tail ==
+Creating 4.0 filesystem on /home/runner/ib/build_dir/target-mips_24kc_musl/linux-ath79_generic/root.squashfs, block size 262144.
+[|                                                               ]   0/847   0%[===============================================================|] 891/891 100%
+
+Exportable Squashfs 4.0 filesystem, xz compressed, data block size 262144
+	compressed data, compressed metadata, compressed fragments,
+	no xattrs, compressed ids
+	duplicates are removed
+Filesystem size 4209.10 Kbytes (4.11 Mbytes)
+	33.89% of uncompressed filesystem size (12419.54 Kbytes)
+Inode table size 8522 bytes (8.32 Kbytes)
+	21.63% of uncompressed inode table size (39408 bytes)
+Directory table size 11942 bytes (11.66 Kbytes)
+	48.97% of uncompressed directory table size (24386 bytes)
+Number of duplicate files found 13
+Number of inodes 1185
+Number of files 843
+Number of fragments 34
+Number of symbolic links 217
+Number of device nodes 1
+Number of fifo nodes 0
+Number of socket nodes 0
+Number of directories 124
+Number of hard-links 0
+Number of ids (unique uids + gids) 1
+Number of uids 1
+	unknown (0)
+Number of gids 1
+	unknown (0)
+5372+1 records in
+5372+1 records out
+2750570 bytes (2.8 MB, 2.6 MiB) copied, 0.0144897 s, 196 MB/s
+41+1 records in
+42+0 records out
+2752512 bytes (2.8 MB, 2.6 MiB) copied, 0.00138898 s, 2.8 GB/s
+8418+1 records in
+8418+1 records out
+4310120 bytes (4.3 MB, 4.1 MiB) copied, 0.0224888 s, 196 MB/s
+padding image to 006c0000
+
+Calculating checksums...
 == slice inventory ==
 303
 == image manifest ==
@@ -28,7 +68,7 @@ source_rootfs_sha256=0c44a0efea617551c99b7d831715c26f578cacacc14dfdded43a05ae896
 output_image=U7-openwrt.bin
 output_sha256=6f44e1a61f9e8f4af725e142b92a42a73720f2dfd598679d3cf41cd8956918e1
 image_bytes=16777216
-build_tag=v6-local-20261218
+build_tag=ci-9601fc2
 web_slice=rootfs-slice.tar.gz
 web_slice_files=248
 mksquashfs=mksquashfs version 4.7.5 (2026/03/01)
@@ -58,11 +98,11 @@ component_pins:
   libubox=859f7dc923ed3bc9c4f33f8acbd4487fcf1d0bf7
   ubus=faa929a7e720815e972768ce1bb04c4e572a1332
   uci=74f6277aabffc943d026f406df57c22595134c42
-  toolchain=zig-cc mips-linux-musleabi mips32r2+soft_float static-musl
+  toolchain=zig-cc mips-linux-musleabi mips32(R1)+soft_float static-musl（R1 保守档）
 validation=valid SquashFS 4:0, LZMA, block size 131072, no fragments;
   rebuilt tree == U7 archive + overlay + web layer + binaries with only
   /etc/inittab and /bin/lighttpd changed among vendor files; added files
-  content-checked; added binaries verified ELF32 BE MIPS o32 mips32r2
+  content-checked; added binaries verified ELF32 BE MIPS o32 mips32r1
   static; 0x89d000-0xc00000 verified 0xFF in source; tail from
   0x00c00000 to EOF identical to source
 hardware_write_performed=no
