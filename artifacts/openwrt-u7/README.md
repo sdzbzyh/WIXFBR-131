@@ -8,6 +8,14 @@
   inittab 校验、保留区校验、构建标记、内核/uBoot 位置与摘要。
 - `U7-openwrt-stage1.bin` — 阶段一历史构建产物（已被上方新镜像取代，留档比对）。
 
+v7.1（2026-12-18）变更：**uBootKit 载荷随片**——ubkk.bin（162096B，
+sha256=a7498571…）打入 fs0 根目录 `/ubkk.bin`，一次性刷写后即可从 U-Boot 加载：
+`sqload 0x0 ubkk.bin 0x9E000000; go`（sqload 三参 [flash][path][mem]）。
+载荷=failsafe Web（备份/恢复/自更新+PIN 门）+telnetd/webterm 白名单 shell+环境编辑。
+**厂商 uboot 分区（0xC00000–0xC40000）保持原版逐字节不变**——uBootKit 架构=运行时
+挂载 RAM 载荷扩展在位 U-Boot，不替换 bootloader 本体。manifest 新增
+uboot_payload_bytes/sha256/load_hint 三键与载荷工件互锁（测试固化）。
+
 v7（2026-12-18）变更：修复 LuCI 主题报错（"Unable to render any theme header
 template … themes/null/header … Unable to load Lua runtime"）。根因=uci 配置存储
 分裂：`/usr/bin/uci` 包装器读写 jffs2 存储（/mnt/jffs2/openwrt/config），而 LuCI 的

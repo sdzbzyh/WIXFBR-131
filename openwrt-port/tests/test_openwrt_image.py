@@ -143,6 +143,17 @@ class ManifestConsistency(unittest.TestCase):
         self.assertEqual(int(self.kv.get("rebuilt_squashfs_bytes_used", "0")), self.fields["bytes_used"])
         self.assertGreaterEqual(int(self.kv.get("rebuilt_squashfs_inode_count", "0")), 700)
 
+    def test_manifest_uboot_payload(self):
+        """uBootKit 载荷必须随片（fs0 根 /ubkk.bin），且与载荷工程构建产物逐字节一致。"""
+        self.assertEqual(self.kv.get("uboot_payload"), "ubkk.bin",
+                         "16MiB 全片必须携带 ubkk.bin（一次性刷写交付）")
+        payload_path = REPO_ROOT / "openwrt-port" / "uboot-payload" / "build" / "ubkk.bin"
+        self.assertTrue(payload_path.is_file(), "载荷构建产物缺失")
+        payload = payload_path.read_bytes()
+        self.assertEqual(self.kv.get("uboot_payload_sha256"), sha256(payload),
+                         "镜像内载荷与 uboot-payload/build/ubkk.bin 不一致")
+        self.assertEqual(int(self.kv.get("uboot_payload_bytes", "0")), len(payload))
+
     def test_manifest_binaries(self):
         entries = re.findall(r"^  (\S+) sha256=([0-9a-f]{64}) bytes=(\d+) e_flags=(0x[0-9a-f]+)$", self.manifest, re.MULTILINE)
         self.assertEqual(len(entries), 6, "expected jshn/ubus/uci/ubusd/ubkform/ubkmtd entries")

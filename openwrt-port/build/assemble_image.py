@@ -530,6 +530,17 @@ def build(args: argparse.Namespace) -> list[str]:
         vendor_dirs = snapshot_dirs(rootfs)
         added_files = copy_overlay(overlay_dir, rootfs)
         installed = install_binaries(binary_prefix, rootfs)
+        # uBootKit U-Boot 载荷落 fs0 根（sqload 载入；--uboot-payload 空/缺省路径不带则跳过）
+        payload_rel = "ubkk.bin"
+        payload_file: Path | None = args.uboot_payload if args.uboot_payload and args.uboot_payload.is_file() else None
+        if payload_file is not None:
+            payload = ExtraFile(payload_file, 0o644)
+            extra[payload_rel] = payload
+            dest = rootfs / payload_rel
+            dest.write_bytes(payload.content)
+            os.chown(dest, 0, 0)
+            os.chmod(dest, 0o644)
+            os.utime(dest, (FIXED_MTIME, FIXED_MTIME))
         web_added = install_web_layer(rootfs, args.web_dir, extra)
         slice_added: list[str] = []
         if args.web_slice:
@@ -618,6 +629,10 @@ def build(args: argparse.Namespace) -> list[str]:
             f"web_layer_files={len(web_added)}",
             f"shebang_env_fixes={len(shebang_fixed)}",
             "ubootkit_site=not_shipped",
+            f"uboot_payload={payload_rel if payload_file is not None else 'none'}",
+            f"uboot_payload_bytes={len(extra[payload_rel].content) if payload_file is not None else 0}",
+            f"uboot_payload_sha256={sha256_bytes(extra[payload_rel].content) if payload_file is not None else 'none'}",
+            "uboot_payload_load_hint=sqload 0x0 ubkk.bin 0x9E000000; go  (sqload 三参 [flash][path][mem]; 厂商 uboot 分区保持原版)",
             "binaries:",
         ]
         manifest.extend(f"  {entry}" for entry in installed)
@@ -662,6 +677,10 @@ def main() -> None:
     parser.add_argument("--web-dir", type=Path, default=ROOT / "openwrt-port/web")
     parser.add_argument("--web-slice", type=Path, default=None,
                         help="CI-built OpenWrt LuCI rootfs slice tar.gz (optional)")
+    parser.add_argument("--uboot-payload", type=Path,
+                        default=ROOT / "openwrt-port/uboot-payload/build/ubkk.bin",
+                        help="uBootKit U-Boot payload (ubkk.bin) to ship at fs0 root "
+                             "(sqload 载荷; 可传空路径禁用)")
     parser.add_argument("--build-tag", default="local")
     parser.add_argument("--output-dir", type=Path, default=OUTPUT_DIR)
     args = parser.parse_args()
