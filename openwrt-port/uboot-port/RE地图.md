@@ -198,3 +198,43 @@ eth_device {
 - 自实现（免 RE）：net_read_ip/net_read_u32/net_set_ether/ip/udp/tcp 头构造、string_to_ip、malloc（自带堆）；
 - timer：直读 0xAFF00000 定时器块（除数待从 timer 簇提取）；
 - 待解：NetReceive 包递交路径（驱动 recv 内部回调）→ 下轮从 DHCP/TFTP 流程顺藤。
+
+## 十六、命令表/命令分发/定时器/厂商更新管线（2026-02-18 会话三，全解）
+
+### 1. 命令表（cmd_tbl）最终结构 —— 推翻旧解
+- **行 = 24B，行网格 = file ≡ 0 (mod 24)（0x32388 网格），字段：`{name@0, maxargs@4, cmd_rep@8, cmd@12, help@16, usage@20}`**（vanilla+usage）。
+- 表区 file 0x32330–0x327C8（VA 0x9dc2cf34–0x9dc2d3cc），~43 行。cmd 字段=处理器地址（入口/中部）。
+- **name 指针常指入打包串块中部**（如 'tage2'=进 '…run stage2'；'= /init_wp'=进 bootargs 串）——以首词前缀匹配照样能查到（find_cmd 用 strncmp）。
+- 已钉行：printenv **0x9DC0C870**、setenv **0x9DC0CFE0**、saveenv **0x9DC0CC78**、run/extract **0x9DC0CD70**（run 与 extract 双名共享）、bootm **0x9DC09250**、tftpboot **0x9DC0C5F4**、bootp **0x9DC0C524**、ping **0x9DC0BD98**、md 0x9DC0A6C0、mm 0x9DC0A858、mw 0x9DC0B540、loadb 0x9DC0B3E0 等；尾部三行 0x9DC11504/0x9DC11458/0x9DC11554（SROM/MAC 族）、**stage2/tftp_fs0 类 0x9DC12A70**、**self-update 类 0x9DC160F8**（'FATAL ERROR aborting…' 串在其行）。
+- 旧表解（24B {cmd@0, name@4,…} 于 0x323A0 网格）**作废**；旧 'sqload=0x9DC1326C/self-update=0x9DC12E38' 无数据词佐证，标 **[未验证]**，弃用。
+
+### 2. find_cmd（find_cmd_tbl）= **0x9DC0CE3C** ★★★
+- 体：`strchr(name,'.')`（0x2e）→ 无点则 `strlen(name)`；表基 `*0x9DC2CCF8` → 表尾 `*0x9DC2D118`（24B 步进）；`strncmp(name, row->name, len)==0` 再 `strlen(row->name)==len` 直配，唯一前缀也返回（xori/movz 计数技巧）；**返回行指针（cmd_tbl*）**。
+- **载荷命令执行通路（无需 run_command）**：`row=find_cmd("sf"); handler=*(row+12); handler(row, flag, argc, argv);` ✓✓✓
+- run_command 仍未钉（'Unknown command' 串 0x9DC260F8/0x9DC28444 无任何代码物化=指针表/合并串，三轮搜索无果，**放弃钉死**——上述直呼通路已覆盖其全部价值）。
+
+### 3. 定时器族 = **CP0 簇 0x9DC0113C–0x9DC01254**（mfc0 Count($9)/mtc0 Compare($11)，纠正 §十二"无 mfc0"为 desync 误判）
+| 函数 | VA | 语义 |
+|---|---|---|
+| reset_timer | 0x9DC0113C | 窗计数清 0；Compare=Count+0x27100(160000 tick/窗) |
+| reset_timer_twin | 0x9DC0116C | 同上（另一入口） |
+| **get_timer(base)** | **0x9DC01198** | Count−Compare 展开多窗+全局窗计数（**0x9DC2D130**，锚2 −0x2ED0）；返回 计数−base |
+| set_timer(v) | 0x9DC011F8 | 窗计数=v；重臂 Compare |
+| **udelay(µs)** | **0x9DC01224** | 忙等 Count+µs×**160**（160 tick/µs，代码自洽，勿换算物理频率） |
+- 载荷可直呼（$t9 置入口）或自实现同款 CP0 逻辑（**推荐后者=零依赖**）。
+
+### 4. 厂商更新管线（串块 0x9dc294e4–0x9dc29b20 全解）—— uBootKit 的合法通道
+- **mtdparts**（ENV 串）：`BeceemFlash.0:12288k@0(fs0),256k@12582912(uboot),1280k@12845056(jffs2),1536k@14155776(reserved0),64k@15728640(dsd),64k@15794176(dsd1),256k@16252928(env),64k@16711680(cs);BeceemFlash.1:12288k@0(fs1),4096k@12582912(reserved1)`（与 §七 完全一致）。
+- **tftp_uboot（bootloader 更新配方，厂商钦定）**：`tftp 0xBE600000 FlashBootLoader_UBOOT.bin;sf probe 0 0 0;sf erase 0x00C00000 0x00040000;sf write 0xBE600000 0x00C00000 0x00040000;` —— **0xBE600000 = 0x9E600000 的 uncached 别名（在载荷 7MiB 窗内）**。
+- tftp_dsd_env_cs：`tftp 0xBE600000 dsd_env_cs.bin;sf probe 0 0 0;sf erase 0x00F00000 0x00100000;sf write 0xBE600000 0x00F00000 0x00100000;`（dsd+env+cs 1MB 合刷——含 env，**恢复配方须整块**）。
+- 网络出厂默认：ipaddr=**192.168.15.2**、serverip=**192.168.15.254**、gateway=192.168.15.1、netmask=255.255.255.0。
+- **sqload 三参**：`sqload [flash_address] [file_path] [memory_address]`（读 squash-lzma 文件到内存）；旧"两参"记载作废。
+- stage 机：bootcmd=`led_all on;bootmngr;run stage1;led_all off;run stage2`；'sqload fail: reset…' / 'stage 2;reset' 为 fallback；rescue_cmd 存在。
+- sf 命令族：probe/read/write/erase + 'Please run `sf probe`' 守卫（用前必须先 probe）。
+- FLASHID env 存在（芯片探测 0x9dc22a9c 填充）。
+
+### 5. 载荷网络/更新策略 v2（定稿）
+1. **命令直呼**：find_cmd+行+12 → sf/sqload/tftp_uboot 全部可达（flash 备份/还原/更新=拼 argv 调 sf 命令；或后续钉 spi_flash_*）。
+2. **TFTP 盲救配方**（串口版）：`tftp 0x9E000000 ubkk.bin; go`（vendor tftp 命令+go 命令 = 0 依赖入载荷）。
+3. 网络栈自实现（IP/UDP/TCP 头+ARP+自 DHCP）；链路层经 §十五 eth_*；计时用 CP0 自实现；日志 printf/puts。
+4. bootloader 备份= sf read 全 256K@0x00C00000→tftp 送回；还原= tftp 收→sf erase+write（**必须经 token 门+只写 uboot 分区**）。
