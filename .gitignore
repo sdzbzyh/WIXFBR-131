@@ -1,2 +1,5 @@
 __pycache__/
 *.pyc
+
+# rootfs 解包核验暂存（115MB；蒸馏记录见 artifacts/openwrt-u7/rootfs-verify-archive.txt）
+.luci-debug/
