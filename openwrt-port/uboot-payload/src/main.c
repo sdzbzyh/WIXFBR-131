@@ -131,8 +131,21 @@ int __attribute__((section(".text.ubkk_main"))) ubkk_main(void) {
     {
         struct httpd_instance *inst = httpd_create_instance(80);
         P1("[uBootKit] httpd instance = %#x\n", (int)inst);
-        if (inst)
-            httpd_register_uri_handler(inst, "/", home_cb, 0);
+        if (inst) {
+            /* failsafe Web 模块注册（modules.h 真名；其余模块待移植） */
+            extern void index_register_uri_handlers(struct httpd_instance *i);
+            extern void html_register_uri_handlers(struct httpd_instance *i);
+            extern void misc_register_uri_handlers(struct httpd_instance *i);
+            extern void backup_register_uri_handlers(struct httpd_instance *i);
+            extern void sysinfo_register_uri_handlers(struct httpd_instance *i);
+            extern void upgrade_register_uri_handlers(struct httpd_instance *i);
+            index_register_uri_handlers(inst);
+            html_register_uri_handlers(inst);
+            backup_register_uri_handlers(inst);
+            sysinfo_register_uri_handlers(inst);
+            misc_register_uri_handlers(inst);
+            upgrade_register_uri_handlers(inst);
+        }
     }
     {
         int r = dhcpd_start();

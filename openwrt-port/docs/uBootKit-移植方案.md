@@ -156,3 +156,29 @@ uBootKit 前端（main.js）依赖的 API 由 Linux 侧 CGI（`/ubootkit/api/`�
 - **验收**：ubkk.bin=51524B；SPECIAL3=0；e_flags arch=5；39/39。
 - **下一里程碑（M3）**：failsafe/modules 移植（backup/upgrade UI）；实机首启三读数=自测链 find_cmd 行/处理器、hook armed/命中槽、服务环就绪。
 - **过程记录**：沙箱回收一次（git 重置分支基点、工作区文件存活）；恢复=fetch+reset --mixed+还删件+审差，全程零损失。
+
+## M3：failsafe Web（备份/恢复/自更新）——2026-12-18 落地
+
+**范围（用户 2026-12-18 确认）**：bootloader 变更/备份/还原 = U-Boot 侧 failsafe Web 职责；
+最终成品无 /ubootkit/ 站点（LuCI 菜单保留）。
+
+**落地清单**（ubkk.bin=141344B，R1 两清）：
+- `src/vendor_failsafe/`：fs.c/fs.h/modules.h（真源逐字）+modules/misc.c（真源；25 URI 注册）
+  + makefsdata + fsdata/（12 页 UI：index/backup/env/mac/mibib/network/sysinfo/syslog/uboot/webterm/reboot/settings）
+  + **httpd-fsdata.c**（makefsdata 生成：400768B→80958B gzip；`is_gzip=1` 时浏览器 Accept-Encoding 直传压缩，
+  非 gzip 客户端回落 gunzip（CONFIG_GZIP 未定义→暂 500，浏览器场景不受影响））。
+- `src/failsafe_beceem.c`（自研，契约与 fsdata/main.js 逐行核对）：
+  - **GET/POST /sysinfo**：`{devices:{spi:{present,size}},partitions:{smem:{present,parts:[{name,start,size}]}}}`
+    → UI 目标下拉数据源；白名单六分区 fs0/uboot/jffs2/reserved0/env/reserved1（fs1=第二闪存待硬件确认）。
+  - **POST /backup**（form: mode=full|range,target=smem:<name>,start,size）：HTTP_RESP_CUSTOM 流式
+    （NEW 自拼头带 Content-Length/Content-Disposition→RESPONDING 逐 256KiB `sf read`→CLOSED 收尾）。
+  - **POST /upload**（form: uboot=<file>,auto_reboot）：**PIN 门**（boot 串口印 4 位 PIN；
+    `GET /unlock?pin=NNNN` 解锁后方可写）→校验（32K..256K+首指令 MIPS 复位桩形态）→
+    `sf probe 0 0 0;sf erase 0xC00000 0x40000;sf write <buf> 0xC00000 <len>`（tftp_uboot 管线同径，**只写 uboot 分区**）→JSON。
+  - **POST /result**：JSON `{status:success,info:{reboot:false}}`（重启走 /reboot 页显式触发）。
+- main.c 泵区接线六注册（index/html/backup/sysinfo/misc/upgrade）——**接线保活是关键**
+  （未接线时 --gc-sections 裁掉整个 fsdata：首版仅 +296B，接线后 141344B）。
+- shim 新增：do_reset→run_command("reset")（/reboot 用户显式路径）。
+
+**待移植（M3 后续）**：env.c（saveenv 走命令表）、upgrade.c 真源、mac/mibib/network/syslog/webterm 模块
+（页面已可用、接口 404 直至移植）、gunzip 实装（tinf 级 inflate）。

@@ -509,3 +509,10 @@ unsigned long long __udivdi3(unsigned long long num, unsigned long long den) {
 unsigned long long __umoddi3(unsigned long long num, unsigned long long den) {
     return num - __udivdi3(num, den) * den;
 }
+
+/* do_reset：misc.c /reboot 处理器调用（用户经 /reboot 页显式触发）。走命令表 reset。 */
+int do_reset(void *cmdtp, int flag, int argc, char *const argv[]) {
+    (void)cmdtp; (void)flag; (void)argc; (void)argv;
+    printf("[ubkk] do_reset -> run_command(reset)\n");
+    return run_command("reset", 0);
+}
