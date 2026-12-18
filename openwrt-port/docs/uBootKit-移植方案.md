@@ -236,3 +236,25 @@ dispatcher `require('lua')` 失败（ucode-mod-lua 本就不该用到）←主�
    /etc/config——读写侧合一；bind 失败退只读种子模式（可诊断可降级）；
 3. 回归防护 tests UciStoreUnify×2（46/46 OK）。镜像核验：/etc/config/luci 在、
    bind 行在、uci-defaults 三件 755、cgi-bin/luci 755。
+
+
+## 载荷写端多分区扩展（v7.2，2026-12-18）
+
+**用户决策**：解除 M3 期"写端仅限 uboot 分区"边界，failsafe Web 刷写范围 =
+uboot + fs0 + jffs2 + env（四分区）。防护不变加码：
+
+| 键（formDataKey/别名） | 分区 | 偏移/大小 | 校验 |
+|---|---|---|---|
+| uboot / bootloader | uboot | 0xC00000/256K | 32K..256K + 首指令 MIPS 复位桩形态 |
+| firmware / fs0 / rootfs | fs0 | 0x0/12MiB | 64K..12MiB + squashfs 魔数 hsqs/sqsh |
+| jffs2 / config | jffs2 | 0xC40000/1280K | 4K..1280K + 0x1985 魔数或全 FF |
+| env / u-boot-env | env | 0xF80000/256K | 128B..256K + VV-ENV- 头或全 FF |
+
+流程：**PIN 门 → 尺寸/格式校验 → sf probe → erase 整分区 → write → 256K 分块回读校验**；
+回读不符返回 verify mismatch 不算成功。仍仅用户点击触发，do_reset 仅经 /reboot。
+
+内存分工（netglue 桩调整）：框架上传缓冲=**0xBE600000 起 12MiB**（厂商 tftp_fs0
+载入区同址；旧 0x9E500000 2MiB 窗挡 12MiB 文件）；0x9E500000 窗改作回读 scratch。
+R1 判定教训：逐字扫 opcode 0x1F 分不干净数据字面池（JSON 串/gzip fsdata 皆中招，
+'\x7d\x7d\x00{'（'}}\0{'）恰合 RDHWR 编码）——R1 控制点=编译器标志
+（-march=mips32）+asm 块无 R2 助记符（tests/test_uboot_payload.py 固化）。

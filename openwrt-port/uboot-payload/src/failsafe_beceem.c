@@ -161,19 +161,65 @@ bad:
     resp->info.content_length = (int)resp->size;
 }
 
-/* ---------- /upload（key=uboot）+ /unlock + /result ---------- */
+/* ---------- /upload（多分区写：uboot/fs0/jffs2/env）+ /unlock + /result ----------
+ * 2026-12-18 用户确认解除"仅写 uboot 分区"边界：范围=uboot+fs0+jffs2+env。
+ * 防护=PIN 门+尺寸/格式校验+erase/write+分块回读校验；仅用户点击触发。
+ * 框架上传缓冲=httpd_get_upload_buffer_ptr→0xBE600000（≤12MiB）；回读 scratch=0x9E500000。 */
+struct up_target {
+    const char *key;      /* 主键（formDataKey） */
+    const char *name;
+    u32 flash_off, flash_size;
+    u32 min_sz, max_sz;
+    u8 kind;              /* 0=uboot 首指令检 1=squashfs 2=jffs2 3=env */
+};
+
+static const struct up_target UP_TABLE[] = {
+    { "uboot",    "uboot",   0x00C00000, 0x00040000, 0x8000, 0x00040000, 0 },
+    { "firmware", "fs0",     0x00000000, 0x00C00000, 0x10000, 0x00C00000, 1 },
+    { "jffs2",    "jffs2",   0x00C40000, 0x00140000, 0x1000, 0x00140000, 2 },
+    { "env",      "env",     0x00F80000, 0x00040000, 0x0080, 0x00040000, 3 },
+};
+
+/* 别名：main.js 表单键之外的等价名 */
+static const char *const UP_ALIAS[] = {
+    "uboot", "bootloader", "firmware", "fs0", "rootfs",
+    "jffs2", "config", "env", "u-boot-env", 0
+};
+static const u8 UP_ALIAS_TGT[] = { 0, 0, 1, 1, 1, 2, 2, 3, 3 };
+
+static int up_all_ff(const char *p, u32 n) {
+    u32 i;
+    for (i = 0; i < n; i++) if ((u8)p[i] != 0xFF) return 0;
+    return 1;
+}
+static int up_has_vv(const char *p, u32 n) {
+    u32 i;
+    if (n < 8) return 0;
+    for (i = 0; i + 7 < n && i < 64; i++)
+        if (p[i]=='V' && p[i+1]=='V' && p[i+2]=='-' && p[i+3]=='E' &&
+            p[i+4]=='N' && p[i+5]=='V' && p[i+6]=='-') return 1;
+    return 0;
+}
+
 static void upload_handler(enum httpd_uri_handler_status status,
                            struct httpd_request *req,
                            struct httpd_response *resp) {
     if (status != HTTP_CB_RESPONDING) return;
 
     {
-        struct httpd_form_value *f = httpd_request_find_value(req, "uboot");
-        u32 sz, w0;
+        struct httpd_form_value *f = 0;
+        const struct up_target *t = 0;
+        u32 sz, w0, done, ok;
+        int i;
         static char msg[192];
 
-        if (!f || !f->data || !f->size) {
-            reply_json(resp, 400, "{\"status\":\"fail\",\"info\":{\"message\":\"missing uboot file\"}}");
+        for (i = 0; i < (int)(sizeof(UP_ALIAS_TGT)/sizeof(UP_ALIAS_TGT[0])); i++) {
+            f = httpd_request_find_value(req, UP_ALIAS[i]);
+            if (f && f->data && f->size) { t = &UP_TABLE[UP_ALIAS_TGT[i]]; break; }
+            f = 0;
+        }
+        if (!f || !t) {
+            reply_json(resp, 400, "{\"status\":\"fail\",\"info\":{\"message\":\"missing upload file (key=uboot|firmware|jffs2|env)\"}}");
             return;
         }
         if (!g_write_unlocked) {
@@ -181,31 +227,77 @@ static void upload_handler(enum httpd_uri_handler_status status,
             return;
         }
         sz = (u32)f->size;
+        if (sz < t->min_sz || sz > t->max_sz) {
+            snprintf(msg, sizeof(msg),
+                "{\"status\":\"fail\",\"info\":{\"message\":\"size not in %u..%u for %s\"}}",
+                (int)t->min_sz, (int)t->max_sz, t->name);
+            reply_json(resp, 400, msg);
+            return;
+        }
         w0 = *(const u32 *)f->data;
-        if (sz < 0x8000 || sz > 0x40000) {
-            reply_json(resp, 400, "{\"status\":\"fail\",\"info\":{\"message\":\"size not in 32K..256K\"}}");
-            return;
+        if (t->kind == 0) {
+            /* uboot：首指令须为 MIPS 复位桩形态（lui/j/jal/addiu） */
+            if (((w0 >> 26) & 0x3F) != 0x0F && ((w0 >> 26) & 0x3F) != 0x03 &&
+                ((w0 >> 26) & 0x3F) != 0x02 && ((w0 >> 26) & 0x3F) != 0x08) {
+                reply_json(resp, 400, "{\"status\":\"fail\",\"info\":{\"message\":\"bad image head\"}}");
+                return;
+            }
+        } else if (t->kind == 1) {
+            /* fs0：squashfs 魔数（hsqs/sqsh） */
+            if (w0 != 0x73717368u && w0 != 0x68737173u) {
+                reply_json(resp, 400, "{\"status\":\"fail\",\"info\":{\"message\":\"not a squashfs image (hsqs)\"}}");
+                return;
+            }
+        } else if (t->kind == 2) {
+            /* jffs2：0x1985 魔数或全 FF（清空） */
+            if (!((u8)f->data[0] == 0x85 && (u8)f->data[1] == 0x19) && !up_all_ff(f->data, sz)) {
+                reply_json(resp, 400, "{\"status\":\"fail\",\"info\":{\"message\":\"not a jffs2 image\"}}");
+                return;
+            }
+        } else if (t->kind == 3) {
+            /* env：VV-ENV- 头或全 FF（清空） */
+            if (!up_has_vv(f->data, sz) && !up_all_ff(f->data, sz)) {
+                reply_json(resp, 400, "{\"status\":\"fail\",\"info\":{\"message\":\"not a U-Boot env blob\"}}");
+                return;
+            }
         }
-        /* 首指令须为 MIPS 复位桩形态（lui/j/jal/addiu） */
-        if (((w0 >> 26) & 0x3F) != 0x0F && ((w0 >> 26) & 0x3F) != 0x03 &&
-            ((w0 >> 26) & 0x3F) != 0x02 && ((w0 >> 26) & 0x3F) != 0x08) {
-            reply_json(resp, 400, "{\"status\":\"fail\",\"info\":{\"message\":\"bad image head\"}}");
-            return;
-        }
-        /* 只写 uboot 分区：probe→erase 0xC00000 0x40000→write（tftp_uboot 管线同径） */
+        /* probe→erase 整分区→write→分块回读校验 */
         run_command("sf probe 0 0 0", 0);
-        if (run_command("sf erase 0xC00000 0x40000", 0)) {
-            reply_json(resp, 500, "{\"status\":\"fail\",\"info\":{\"message\":\"sf erase failed\"}}");
+        snprintf(msg, sizeof(msg), "sf erase %#x %#x", (int)t->flash_off, (int)t->flash_size);
+        if (run_command(msg, 0)) {
+            snprintf(msg, sizeof(msg), "{\"status\":\"fail\",\"info\":{\"message\":\"sf erase %s failed\"}}", t->name);
+            reply_json(resp, 500, msg);
             return;
         }
-        snprintf(msg, sizeof(msg), "sf write %#x 0xC00000 %#x", (int)(u32)f->data, (int)sz);
+        snprintf(msg, sizeof(msg), "sf write %#x %#x %#x", (int)(u32)f->data, (int)t->flash_off, (int)sz);
         if (run_command(msg, 0)) {
-            reply_json(resp, 500, "{\"status\":\"fail\",\"info\":{\"message\":\"sf write failed\"}}");
+            snprintf(msg, sizeof(msg), "{\"status\":\"fail\",\"info\":{\"message\":\"sf write %s failed\"}}", t->name);
+            reply_json(resp, 500, msg);
+            return;
+        }
+        done = 0; ok = 1;
+        while (done < sz) {
+            u32 chunk = sz - done;
+            if (chunk > 0x40000u) chunk = 0x40000u;   /* 256K/块 → scratch 0x9E500000 */
+            snprintf(msg, sizeof(msg), "sf read %#x %#x %#x",
+                     (int)0x9E500000, (int)(t->flash_off + done), (int)chunk);
+            if (run_command(msg, 0) ||
+                memcmp((const void *)0x9E500000ul, f->data + done, (size_t)chunk)) {
+                ok = 0;
+                break;
+            }
+            done += chunk;
+        }
+        if (!ok) {
+            snprintf(msg, sizeof(msg),
+                "{\"status\":\"fail\",\"info\":{\"message\":\"%s verify mismatch\",\"target\":\"%s\",\"written\":%u}}",
+                t->name, t->name, (int)sz);
+            reply_json(resp, 500, msg);
             return;
         }
         snprintf(msg, sizeof(msg),
-            "{\"status\":\"success\",\"info\":{\"reboot\":false,\"target\":\"uboot\",\"written\":%u}}",
-            (int)sz);
+            "{\"status\":\"success\",\"info\":{\"reboot\":false,\"target\":\"%s\",\"written\":%u,\"verified\":true}}",
+            t->name, (int)sz);
         reply_json(resp, 200, msg);
     }
 }

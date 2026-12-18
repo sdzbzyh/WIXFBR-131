@@ -8,6 +8,11 @@
   inittab 校验、保留区校验、构建标记、内核/uBoot 位置与摘要。
 - `U7-openwrt-stage1.bin` — 阶段一历史构建产物（已被上方新镜像取代，留档比对）。
 
+v7.2（2026-12-18）变更：载荷升级——failsafe Web /upload 支持
+**多分区刷写**（uboot/fs0/jffs2/env，PIN 门+格式校验+写后回读校验；2026-12-18 用户
+决策解除"仅写 uboot 分区"边界）。框架上传窗 0xBE600000 起 12MiB（厂商 tftp_fs0
+同址）。载荷 163948B sha=796301da…。
+
 v7.1（2026-12-18）变更：**uBootKit 载荷随片**——ubkk.bin（162096B，
 sha256=a7498571…）打入 fs0 根目录 `/ubkk.bin`，一次性刷写后即可从 U-Boot 加载：
 `sqload 0x0 ubkk.bin 0x9E000000; go`（sqload 三参 [flash][path][mem]）。

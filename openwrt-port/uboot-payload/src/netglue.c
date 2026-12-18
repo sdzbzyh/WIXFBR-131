@@ -496,8 +496,10 @@ int strcasecmp(const char *a, const char *b) {
         if (ca != cb || !ca) return ca - cb;
     }
 }
-/* 上传缓冲窗：0x9E500000–0x9E700000（避开载荷 0x9E000000 与堆 0x9E200000） */
+/* 上传/暂存安全窗：0xBE600000–0xBF200000（厂商 tftp 载入区,12MiB=fs0 整分区)；
+ * 另留 0x9E500000–0x9E700000 小窗（回读校验 scratch,避开载荷 0x9E000000 与堆 0x9E200000–0x9E500000）。 */
 int is_memory_region_available(unsigned long addr, unsigned long size) {
+    if (addr >= 0xBE600000ul && addr + size <= 0xBF200000ul) return 1;
     return (addr >= 0x9E500000ul) && (addr + size <= 0x9E700000ul);
 }
 

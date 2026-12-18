@@ -116,7 +116,9 @@ extern void handle_start_led_state(void);
 struct ubk_gd { unsigned long ram_size; };
 extern struct ubk_gd *gd;
 #define DECLARE_GLOBAL_DATA_PTR extern struct ubk_gd *gd
-#define IPQ_TFTP_MIN_ADDR 0x9E500000u
+/* 框架上传缓冲区=厂商 tftp 载入区（tftp_uboot/tftp_fs0 管线同址,fs0 级 12MiB 可用）。
+ * 旧值 0x9E500000 仅 2MiB,挡 fs0 大文件;0x9E500000 窗改作回读校验 scratch。 */
+#define IPQ_TFTP_MIN_ADDR 0xBE600000u
 #define CMD_RET_SUCCESS 0
 #define CMD_RET_FAILURE 1
 #define CMD_RET_USAGE -1
