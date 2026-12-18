@@ -150,3 +150,51 @@ payload 只读接线调用；`fw_setenv/saveenv/flash write` 类出口在 va_tab
 2. **芯片 ID 实证**：`*(u32*)0xAF000000 & ~0xF == 0xBECE3520`（Beceem BCM3520），`*(u32*)0xAF000030 |= 0x200`（时钟/复位使能）。fn 0x9dc1f434 区 = 硬件初始化/芯片探测。
 3. memset ×6（锚定调用）与 printf/getenv 等窄窗口结论**不受影响**（均有独立双证）。
 4. eth 四函数仍按 §十三方案：SROM 簇 0x9dc00b00–0x9dc08a00 窄窗口逐步解。
+
+---
+
+# §十五 net/eth.c 层全解剖（2026-12-18 第六轮）
+
+## 1. eth_device 结构图（实证）
+
+```
+eth_device {
+    char name[16];   @0x00
+    ...              @0x10/0x14/0x18 (iobase/state2/priv 区)
+    int  state;      @0x1c   (0=未初始化, 1=halted, 2=ACTIVE)
+    init(dev,bd)     @0x20   ← lw $t9,0x20($a0) 双参分发实证
+    recv(dev)        @0x24   ← 尾调用单参实证
+    send(dev,pkt,len)@0x28   ← 三参尾调用实证
+    halt(dev)        @0x2c   ← 单参调用实证
+    next             @0x30   ← 链表遍历 lw/sw 0x30 实证
+}
+全局: eth_devices 链头 = 0x9DC2D2E4;  eth_current = 0x9DC2D2E8;  0x9DC2D2E0 = 备份槽
+```
+
+## 2. net/eth.c 包装层地址（A 级，函数体逐条实证）
+
+| 函数 | VA | 行为摘要 |
+|---|---|---|
+| eth_halt | 0x9DC04700 | dev=eth_current; dev->halt(dev); state=1 |
+| eth_send | 0x9DC04758 | 尾调 dev->send(dev,pkt,len)，无 dev 返 -1 |
+| eth_rx | 0x9DC0478C | 尾调 dev->recv(dev)，无 dev 返 -1 |
+| eth_getdev 区 | 0x9DC047B8 | 返回 eth_current（否则静态兜底） |
+| eth_get_dev_by_name | 0x9DC047E4 | 遍历链表 strcmp(name)（strcmp=0x9DC1AD68） |
+| ethprime 选择器 | 0x9DC04868 | getenv 后按名匹配选 dev |
+| eth_write_hwaddr 区 | 0x9DC04924 | getenv+strcmp 匹配写址 |
+| **eth_register** | 0x9DC04A20 | 空链→head=current=dev；否则尾插；state=0；next 串链 |
+| **eth_init** | 0x9DC04AEC | 遍历链表逐个试 dev->init(dev,bd)@0x20；成功 state=2；失败试下一个 |
+
+## 3. 方法论修正
+- 本二进制 **无任何 jal/bal 直达**（9 个 jal 全为数据假阳性）——纯 PIC jalr。
+- eth.c 包装层的调用方在流扫描中不可见（分支阴影/未跟踪尾调用遮蔽）——**不影响载荷**：
+  载荷直接调用包装层（自身设 $t9=入口再 jalr，遵守 gp-disp 序言的 t9 约定），
+  且 board_init_r 已完成 eth_register（启动日志 "Net: Beceem ethernet" 证实），
+  payload 运行时 eth_current/链表均已就绪。
+- strcmp=0x9DC1AD68（69 现场）；getenv 双候选 0x9DC01F84/0x9DC0BDEC（后者×112 疑 thunk）。
+
+## 4. 载荷网络策略（定稿）
+- 直调：eth_init(0x9DC04AEC)/eth_rx(0x9DC0478C)/eth_send(0x9DC04758)/eth_halt(0x9DC04700)；
+- 自实现（免 RE）：net_read_ip/net_read_u32/net_set_ether/ip/udp/tcp 头构造、string_to_ip、malloc（自带堆）；
+- timer：直读 0xAFF00000 定时器块（除数待从 timer 簇提取）；
+- 待解：NetReceive 包递交路径（驱动 recv 内部回调）→ 下轮从 DHCP/TFTP 流程顺藤。
