@@ -17,7 +17,7 @@
 
 typedef int (*cmd_handler_t)(const void *row, int flag, int argc, char **argv);
 
-#define P0(fmt)            ((int (*)(const char*, ...))VA_printf)(fmt)
+#define P0(fmt)            vacall1((const void*)VA_printf, (int)(fmt))
 #define P1(fmt, a)         vacall2((const void*)VA_printf, (int)(fmt), (int)(a))
 #define P2(fmt, a, b)      vacall3((const void*)VA_printf, (int)(fmt), (int)(a), (int)(b))
 #define P3(fmt, a, b, c)   vacall4((const void*)VA_printf, (int)(fmt), (int)(a), (int)(b), (int)(c))
@@ -25,6 +25,8 @@ typedef int (*cmd_handler_t)(const void *row, int flag, int argc, char **argv);
 #define P5(fmt, a, b, c, d, e) vacall6((const void*)VA_printf, (int)(fmt), (int)(a), (int)(b), (int)(c), (int)(d), (int)(e))
 
 extern void net_hook_try_install(void);
+extern int run_command(const char *cmd, int flag);
+extern int eth_getdev(void), eth_halt(void), eth_init(void), eth_rx(void);
 
 static const char g_home_html[] =
     "<!DOCTYPE html><html><head><meta charset=\"utf-8\">"
@@ -103,18 +105,28 @@ static void probe_rows(u32 lo, u32 hi, int maxrows) {
 }
 
 int __attribute__((section(".text.ubkk_main"))) ubkk_main(void) {
+    /* 首句捕获厂商 gp（= go 进入载荷时刻 $28 = P0 黄金态核心）。全汇编+$at 暂存：
+     * 编译器会拿 $gp 当普通暂存器（本工程非 PIC），"=m" 形式的址基址准备会先毁掉
+     * $gp 再存——2026-12-18 反汇编定谳，故地址装载/存储都锁在汇编内。 */
+    __asm__ volatile ("lui $1, %%hi(g_ubkk_vendor_gp)\n\t"
+                      "sw $gp, %%lo(g_ubkk_vendor_gp)($1)"
+                      : : : "$1", "memory");
     P0("\n[uBootKit] ubkk.bin @0x9E000000 — ABI self-test\n");
-    P1("[uBootKit] printf passthrough OK (VA %#x)\n", VA_printf);
+    P2("[uBootKit] printf passthrough OK (VA %#x, gp=%#x)\n", VA_printf, (int)g_ubkk_vendor_gp);
 
-    /* 1a) find_cmd 表界/行形/码字只读自证（表界矛盾+find_cmd 真身首启定谳） */
+    /* 1a) find_cmd 表界/行形/码字只读自证（表界矛盾+入口双址对照定谳） */
     {
-        u32 b0 = *(volatile u32 *)0x9DC2CF68u;   /* gp-0x7964 = 表起点槽 */
-        u32 b1 = *(volatile u32 *)0x9DC2CAE4u;   /* gp-0x7ce8 = 表终点槽 */
+        u32 b0 = *(volatile u32 *)0x9DC2CF68u;   /* 表起点槽（RE §十六.2） */
+        u32 b1 = *(volatile u32 *)0x9DC2CAE4u;   /* 表终点槽 */
         P2("[uBootKit] tbl slots: lo=%#x hi=%#x\n", (int)b0, (int)b1);
         probe_rows(b0, b1, 8);
         P5("[uBootKit] find_cmd@%#x words: %#x %#x %#x %#x\n", VA_find_cmd,
            (int)*(volatile u32 *)VA_find_cmd, (int)*(volatile u32 *)(VA_find_cmd + 4),
            (int)*(volatile u32 *)(VA_find_cmd + 8), (int)*(volatile u32 *)(VA_find_cmd + 12));
+        P5("[uBootKit] old@%#x words: %#x %#x %#x %#x\n", VA_find_cmd + 4,
+           (int)*(volatile u32 *)(VA_find_cmd + 4), (int)*(volatile u32 *)(VA_find_cmd + 8),
+           (int)*(volatile u32 *)(VA_find_cmd + 12), (int)*(volatile u32 *)(VA_find_cmd + 16));
+        /* 真入口首字应=0x3C1C0003（lui $gp,3）——日志自证入口修正 */
     }
 
     /* 1b) find_cmd 直呼（RE地图 §十六.2）——呼前留痕，死亡点串口直接定谳 */
@@ -131,25 +143,30 @@ int __attribute__((section(".text.ubkk_main"))) ubkk_main(void) {
         const void *row_pe = (const void *)vacall1((const void *)VA_find_cmd, (int)name_pe);
         P1("[uBootKit] find_cmd(\"printenv\") = %#x\n", (int)row_pe);
 
-        /* 2) 行+12 = handler → 直呼 do_printenv（只读安全） */
+        /* 2) 全链定谳：run_command("printenv") = find_cmd→handler→do_printenv
+         * （复刻 /reboot→reset 同款派发链；输出厂商 env 列表自证） */
         if (row_pe && va_ok((u32)row_pe)) {
             int h = *(volatile int *)((const char *)row_pe + CMDTBL_CMD_OFF);
+            int rc;
             P1("[uBootKit] printenv handler = %#x\n", h);
-            if (va_ok((u32)h)) {
-                static char *av[2];
-                int rc;
-                av[0] = (char *)name_pe;
-                av[1] = 0;
-                P0("[uBootKit] call do_printenv ...\n");
-                rc = ((cmd_handler_t)h)(row_pe, 0, 1, av);
-                P1("[uBootKit] do_printenv rc=%d\n", rc);
-            }
+            P0("[uBootKit] call run_command(\"printenv\") ...\n");
+            rc = run_command("printenv", 0);
+            P1("[uBootKit] run_command(printenv) rc=%d\n", rc);
         }
     }
 
-    /* 3) eth 探测 */
-    int dev = vacall0((const void *)VA_eth_getdev);
-    P1("[uBootKit] eth_getdev = %#x\n", dev);
+    /* 3) eth 探测（只读+分层：先印指针现场，再 idempotent eth_halt） */
+    {
+        int dev = eth_getdev();
+        P1("[uBootKit] eth dev* = %#x\n", dev);
+        if (dev) {
+            P4("[uBootKit] vtable init/recv/send/halt: %#x %#x %#x %#x\n",
+               (int)*(volatile u32 *)(dev + 0x20), (int)*(volatile u32 *)(dev + 0x24),
+               (int)*(volatile u32 *)(dev + 0x28), (int)*(volatile u32 *)(dev + 0x2c));
+        }
+        P0("[uBootKit] call eth_halt ...\n");
+        P1("[uBootKit] eth_halt rc=%d\n", eth_halt());
+    }
 
     /* 4) CP0 计时 */
     u32 t0 = ubkk_ticks();
@@ -171,9 +188,9 @@ int __attribute__((section(".text.ubkk_main"))) ubkk_main(void) {
     }
 
     net_init();
-    vacall0((const void *)VA_eth_halt);
+    eth_halt();
     {
-        int r = vacall0((const void *)VA_eth_init);
+        int r = eth_init();
         P1("[uBootKit] eth_init rc=%d\n", r);
     }
     net_hook_try_install(); /* NetReceive gp-slot 旋绕（待 RE 钩挂则提示） */
@@ -214,12 +231,12 @@ int __attribute__((section(".text.ubkk_main"))) ubkk_main(void) {
 
     P0("[uBootKit] service loop (eth_rx + tcp_periodic_check)\n");
     for (;;) {
-        vacall0((const void *)VA_eth_rx);
+        eth_rx();
         if (tcp_periodic_check())
             break;
     }
 
     P0("[uBootKit] tcp_done — cleanup and return to bootcmd\n");
-    vacall0((const void *)VA_eth_halt);
+    eth_halt();
     return 0;
 }

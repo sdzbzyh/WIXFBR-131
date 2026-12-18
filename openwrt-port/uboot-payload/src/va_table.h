@@ -15,23 +15,23 @@
 #define VA_vsprintf        0x9DC0D1B8u   /* vsprintf(buf,fmt,ap) */
 #define VA_stdio_dispatch  0x9DC0D3E4u   /* stdio_devices[a0<3]->putc@+0x28 */
 #define VA_memset          0x9DC1BCE8u   /* memset(dst,c,n) 填充环 + (buf,0,len) 形态 */
-#define VA_getenv          0x9DC01F84u   /* getenv(name) 单串参数多现场 */
+#define VA_getenv          0x9DC01F84u   /* getenv(name) 单串参数多现场 —— 2026-12-18 形态审计=中段错位，禁用（走本地 env 解析） */
 #define VA_debug_stub      0x9DC1B350u   /* debug() 空桩（jr $ra），可直调吞参 */
-#define VA_do_printenv     0x9DC0C8A0u   /* do_printenv(cmdtp,flag,argc,argv) 真身 */
+#define VA_do_printenv     0x9DC0C8A0u   /* do_printenv —— 2026-12-18 双值均非序言（0x9DC0C870=nop 延迟槽），禁用（走行 cmd 字运行时指针） */
 #define VA_strcmp          0x9DC1AD68u   /* strcmp(a,b) 69 现场（RE地图 §十五） */
 /* net/eth.c 包装层（§十五 函数体实证；调用约定：$t9=入口后 jalr，gp-disp 序言） */
-#define VA_eth_halt        0x9DC04700u   /* eth_halt() → dev->halt@0x2c */
-#define VA_eth_send        0x9DC04758u   /* eth_send(pkt,len) → dev->send@0x28 */
-#define VA_eth_rx          0x9DC0478Cu   /* eth_rx() → dev->recv@0x24 */
+#define VA_eth_halt        0x9DC04700u   /* eth_halt() —— 2026-12-18 定谳错位（0x9DC04700=寄存器写中段），禁用；eth 走 vtable 直呼 */
+#define VA_eth_send        0x9DC04758u   /* eth_send —— 同上错位禁用（0x9DC04758=nop 尾延迟槽） */
+#define VA_eth_rx          0x9DC0478Cu   /* eth_rx —— 同上错位禁用 */
 #define VA_eth_register    0x9DC04A20u   /* eth_register(dev) */
-#define VA_eth_init        0x9DC04AECu   /* eth_init(bd) → dev->init@0x20(dev,bd) */
+#define VA_eth_init        0x9DC04AECu   /* eth_init —— 同上错位禁用 */
 #define VA_eth_devices     0x9DC2D2E4u   /* eth_device* 链头 */
 #define VA_eth_current     0x9DC2D2E8u   /* eth_device* 当前 */
 /* eth_device 布局：name@0x00 state@0x1c init@0x20 recv@0x24 send@0x28 halt@0x2c next@0x30 */
 
 /* ---- 证据 B：调用形态候选（复核后转 A） ---- */
-#define VA_puts            0x9DC1B0FCu   /* ×118 单串 */
-#define VA_setenv          0x9DC0C58Cu   /* ×72 拷贝环+'='写入 */
+#define VA_puts            0x9DC1B0FCu   /* ×118 单串 —— 2026-12-18 形态审计=函数尾声错位，禁用（走 printf） */
+#define VA_setenv          0x9DC0C58Cu   /* ×72 拷贝环+'='写入 —— 2026-12-18 形态审计=jalr 中段错位，禁用（走 run_command setenv） */
 #define VA_timer_cluster0  0x9DC01008u   /* mfc0 Count×5+Compare×1 */
 #define VA_timer_cluster1  0x9DC08298u   /* mfc0 Count×6 */
 #define VA_timer_cluster2  0x9DC07E28u   /* mfc0 Count×2 */
@@ -72,7 +72,9 @@
 #endif
 
 /* ===== 会话三新增（RE地图 §十六，均窄窗实证） ===== */
-#define VA_find_cmd        0x9DC0CE3Cu  /* find_cmd_tbl: strchr('.');24B 表遍历 strncmp;返回行指针 ★★★ */
+#define VA_find_cmd        0x9DC0CE38u  /* find_cmd_tbl 真入口=lui $gp,3 起完整 cpload 三式 ★★★
+                                         * 2026-12-18 定谳：旧值 0x9DC0CE3C=入口+4（缺 lui→gp 乱值→数据中止→暖复位）
+                                         * = 首启死点根因。入口 cpload 算得自 gp=0x9DC33CC8（逐 .o 不同，勿用 0x9DC348CC 推槽）。 */
 #define VA_get_timer       0x9DC01198u  /* get_timer(base): CP0 Count/Compare 多窗展开+全局 0x9DC2D130 */
 #define VA_udelay          0x9DC01224u  /* udelay(us): Count 忙等 us*160 tick */
 #define VA_set_timer       0x9DC011F8u  /* set_timer(v): 窗计数=v+重臂 Compare */
@@ -80,7 +82,7 @@
 #define VA_cmd_table_base  0x9DC2CCF8u  /* &cmd_table[0] 指针（find_cmd 起点） */
 #define VA_cmd_table_end   0x9DC2D118u  /* &cmd_table_end 指针（find_cmd 终点） */
 #define VA_timer_window    0x9DC2D130u  /* u32 窗计数全局（get_timer 用） */
-#define VA_eth_getdev      0x9DC047B8u  /* eth_getdev() → eth_device* */
+#define VA_eth_getdev      0x9DC047B8u  /* eth_getdev —— 同上错位禁用 */
 #define VA_eth_by_name     0x9DC047E4u  /* eth_by_name(name) */
 #define VA_ethprime_sel    0x9DC04868u  /* ethprime 选择 */
 /* cmd_tbl 行 = 24B: name@0,max@4,rep@8,cmd@12,help@16,usage@20；行+12=handler 调用指针 */

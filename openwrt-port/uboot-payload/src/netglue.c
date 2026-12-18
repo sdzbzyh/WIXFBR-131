@@ -2,9 +2,11 @@
  * 供 vendor_net/{tcp,httpd,telnetd,dhcpd}.c（逐字拷贝）链接：
  *  - mini libc / mini printf（capture 模式供 telnetd 捕获）
  *  - CP0 计时（udelay 160tick/µs 已实证）+ 自建堆（0x9E200000 载荷窗）
- *  - run_command → find_cmd+handler 直呼（§十六 0x9DC0CE3C）
+ *  - run_command → find_cmd+handler 直呼（§十六；VA_find_cmd=0x9DC0CE38 真入口）
  *  - net 核心：eth 头/IP 头/UDP 头构建、UDP 分发、ARP、收包分发
- * 以太网收发经 §十五 eth_send（dev 由 0x9DC33FB0 全局取）。 */
+ * 以太网收发经 eth_device vtable 直呼（dev 由 0x9DC33FB0 全局取；指针三重校验）。
+ * 2026-12-18 形态审计定谳：VA_puts/getenv/setenv/eth_* 簇均中段错位（见 va_table.h），
+ * 一律禁用——puts 走 printf；getenv/setenv 走本地 env 解析/命令表；eth 走 vtable。 */
 #include <common.h>
 #include <net.h>
 #include <errno.h>
@@ -12,6 +14,16 @@
 #include <version.h>
 #include "va_table.h"
 #include "vacall.h"
+
+/* 入口捕获的厂商 gp（P0 黄金态核心；main.c 在 ubkk_main 首句写入） */
+u32 g_ubkk_vendor_gp = 0;
+
+/* 前置声明（env/eth 区先于定义使用） */
+int run_command(const char *cmd, int flag);
+int ubkk_cap_suspend(void);
+void ubkk_cap_resume(int o);
+void *malloc(size_t n);
+void free(void *p);
 
 /* ================= mini libc ================= */
 void *memcpy(void *d, const void *s, size_t n) {
@@ -201,12 +213,14 @@ int puts(const char *s) {
         while (*s) outc(0, 0, *s++);
         return 0;
     }
-    return vacall1((const void *)VA_puts, (int)s);
+    /* VA_puts=中段错位禁用（2026-12-18）；走已实证的 printf 通路（U-Boot puts 语义=补换行） */
+    printf("%s\n", s);
+    return 0;
 }
 int putc(int c) {
-    char b[2];
-    b[0] = (char)c; b[1] = 0;
-    return puts(b);
+    if (g_cap_on) { outc(0, 0, (char)c); return c; }
+    printf("%c", c);
+    return c;
 }
 int getc(void) { return -1; }   /* 载荷不读串口（telnetd 走 TCP） */
 int tstc(void) { return 0; }
@@ -238,12 +252,92 @@ void udelay(unsigned long us) {
         ;
 }
 
-/* ================= env（真机 getenv/setenv） ================= */
-char *getenv(const char *name) {
-    return (char *)vacall1((const void *)VA_getenv, (int)name);
+/* ================= env（本地双槽解析；VA_getenv/setenv 错位禁用 2026-12-18） =================
+ * env 分区双槽：0xFA0000=B（实机活化槽）/0xF80000=A，各 64KiB。
+ * 布局宽容：前 4 字节非可打印则视为 crc 头跳过；其后 "name=value\0" 串至 \0\0。
+ * 取值走本地缓存；写值除更新缓存外再经命令表 setenv 同步厂商 RAM env
+ * （供其后厂商命令（sf/tftp 等）读 fileaddr/filesize 等变量）。 */
+static char g_env_names[64][28] = {{0}};
+static char g_env_vals[64][80] = {{0}};
+static int g_env_n = -1; /* -1=未载入；>=0=已载入条数（0=空/失败） */
+
+static void env_parse_into(unsigned char *buf, unsigned int len) {
+    unsigned int i = 0;
+    if (len > 4 && (buf[0] < 32 || buf[0] > 126)) i = 4; /* crc 头跳过 */
+    while (i < len && g_env_n < 64) {
+        unsigned int s = i;
+        unsigned int eq = 0;
+        while (i < len && buf[i]) { if (buf[i] == '=' && !eq) eq = i; i++; }
+        if (i == s) break; /* 空串=结尾 */
+        if (eq && eq - s < 28 && i - eq - 1 < 80) {
+            unsigned int k;
+            for (k = 0; k < eq - s; k++) g_env_names[g_env_n][k] = (char)buf[s + k];
+            g_env_names[g_env_n][eq - s] = 0;
+            for (k = 0; k < i - eq - 1; k++) g_env_vals[g_env_n][k] = (char)buf[eq + 1 + k];
+            g_env_vals[g_env_n][i - eq - 1] = 0;
+            g_env_n++;
+        }
+        i++;
+    }
 }
+
+static void env_load(void) {
+    unsigned char *blob;
+    int cap;
+    if (g_env_n >= 0) return;
+    g_env_n = 0; /* 先置 0：解析期 shell_wl 的 live getenv 不得递归重入 */
+    blob = (unsigned char *)malloc(65536);
+    if (!blob) return;
+    cap = ubkk_cap_suspend();
+    {
+        char cmd[80];
+        sprintf(cmd, "sf read %#x 0xFA0000 0x10000", (int)(u32)blob);
+        run_command(cmd, 0);
+    }
+    env_parse_into(blob, 65536);
+    if (g_env_n == 0) {
+        char cmd[80];
+        sprintf(cmd, "sf read %#x 0xF80000 0x10000", (int)(u32)blob);
+        run_command(cmd, 0);
+        env_parse_into(blob, 65536);
+    }
+    ubkk_cap_resume(cap);
+    free(blob);
+}
+
+char *getenv(const char *name) {
+    int i;
+    if (!name) return 0;
+    env_load();
+    for (i = 0; i < g_env_n; i++)
+        if (!strcmp(g_env_names[i], name)) return g_env_vals[i];
+    return 0;
+}
+
 int setenv(const char *name, const char *value) {
-    return vacall2((const void *)VA_setenv, (int)name, (int)value);
+    int i;
+    char cmd[128];
+    if (!name || !value) return 1;
+    env_load();
+    for (i = 0; i < g_env_n; i++) {
+        if (!strcmp(g_env_names[i], name)) break;
+    }
+    if (i == g_env_n) {
+        if (g_env_n >= 64) return 1; /* 表满：拒绝（64 项对救援场景充裕） */
+        strncpy(g_env_names[i], name, sizeof(g_env_names[0]) - 1);
+        g_env_names[i][sizeof(g_env_names[0]) - 1] = 0;
+        g_env_n++;
+    }
+    strncpy(g_env_vals[i], value, sizeof(g_env_vals[0]) - 1);
+    g_env_vals[i][sizeof(g_env_vals[0]) - 1] = 0;
+    /* 同步厂商 RAM env（命令表真入口；写 FLASH 仍归 saveenv，载荷永不触发） */
+    {
+        int cap = ubkk_cap_suspend();
+        sprintf(cmd, "setenv %s %s", name, value);
+        run_command(cmd, 0);
+        ubkk_cap_resume(cap);
+    }
+    return 0;
 }
 
 /* ================= 堆（0x9E200000，载荷窗内 3MiB，bump 分配） ================= */
@@ -408,9 +502,29 @@ void net_set_udp_header(u8 *pkt, struct in_addr dest, int dport, int sport, int 
     ip->udp_xsum = 0;
 }
 
-int eth_send(u8 *pkt, int len) {
-    return vacall2((const void *)VA_eth_send, (int)pkt, len);
+/* ================= eth：vtable 直呼（VA_eth_* 簇错位禁用 2026-12-18） =================
+ * dev = [0x9DC33FB0]（eth_device* 当前全局，运行时填充）。
+ * vtable 布局（§十三 分发现场逆推）：init@0x20(recv... 实为 init) —— 定谳注：
+ *   init@0x20(dev,bd)｜recv@0x24()｜send@0x28(pkt,len)｜halt@0x2c()。
+ * 呼前指针三重校验：dev 与 fn 均须 4 对齐且落码窗 0x9DC00000..0x9DE00000，
+ * 否则拒绝呼调并回负值（自证只读、零盲呼）。 */
+static u32 eth_dev_ptr(void) {
+    u32 p = *(volatile u32 *)VA_eth_bss_dev;
+    return (p >= 0x9DC00000u && p < 0x9DE00000u && (p & 3u) == 0) ? p : 0;
 }
+static int eth_slot_call(int off, int a0, int a1) {
+    u32 dev = eth_dev_ptr();
+    u32 fn;
+    if (!dev) return -1;
+    fn = *(volatile u32 *)(dev + off);
+    if (!(fn >= 0x9DC00000u && fn < 0x9DE00000u && (fn & 3u) == 0)) return -2;
+    return vacall2((const void *)fn, a0, a1);
+}
+int eth_getdev(void) { return (int)eth_dev_ptr(); }
+int eth_halt(void)    { return eth_slot_call(0x2c, 0, 0); }
+int eth_init(void)    { return eth_slot_call(0x20, (int)eth_dev_ptr(), 0); }
+int eth_rx(void)      { return eth_slot_call(0x24, 0, 0); }
+int eth_send(u8 *pkt, int len) { return eth_slot_call(0x28, (int)pkt, len); }
 int net_send_packet(u8 *pkt, int len) {
     return eth_send(pkt, len);
 }
