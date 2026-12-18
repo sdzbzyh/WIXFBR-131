@@ -360,5 +360,22 @@ class SliceBuilder(unittest.TestCase):
         self.assertIn("ubootkit_site=not_shipped", manifest)
 
 
+    def test_musl_loader_path_file(self):
+        """v6 契约：/etc/ld-musl-*.path 必须存在且 owrt-libs 优先。
+        根因（2026-12-18 实机）：uhttpd 为 CGI clearenv()，LD_LIBRARY_PATH 不达，
+        musl 默认 /lib 优先 → 厂商 libgcc_s（无 __sync_val_compare_and_swap_4）
+        抢占 OpenWrt 件 → libjson-c 重定位失败 → ucode 启动即死 → CGI 零输出
+        （Bad Gateway）。loader 级 .path 文件不依赖环境变量，clearenv 免疫。"""
+        for name in ("etc/ld-musl-mips-sf.path", "etc/ld-musl-mips.path"):
+            f = OVERLAY_DIR / name
+            self.assertTrue(f.is_file(), f"{name} 缺失")
+            content = f.read_text(encoding="utf-8").strip()
+            self.assertTrue(content.startswith("/usr/lib/owrt-libs"),
+                            f"{name} 必须 owrt-libs 优先: {content!r}")
+            self.assertIn("/lib", content)
+        # 反向断言：厂商 /lib/libgcc_s.so.1 不可被覆盖（安全边界）
+        self.assertFalse((OVERLAY_DIR / "lib/libgcc_s.so.1").exists())
+
+
 if __name__ == "__main__":
     unittest.main()
