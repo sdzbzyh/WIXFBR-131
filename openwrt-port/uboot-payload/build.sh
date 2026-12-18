@@ -9,8 +9,8 @@ if [ -z "$ZIG" ]; then
   if command -v zig >/dev/null 2>&1; then ZIG=zig
   else ZIG="python3 -m ziglang"; fi
 fi
-# zig 0.17.x: mips32 BE + soft-float（与 4KEc 无 FPU 匹配；arch 名为 mips）
-$ZIG cc -target mips-linux-musleabi -msoft-float -nostdlib -static \
+# zig 0.17.x: mips32 BE + soft-float + -march=mips32（R1 保守档：4KEc/24KEc 通吃；r2 专属指令零发射）
+$ZIG cc -target mips-linux-musleabi -msoft-float -march=mips32 -nostdlib -static \
     -O2 -Wall -Isrc \
     -T linker.ld -Wl,--gc-sections -Wl,--entry=ubkk_main \
     src/main.c src/mini_libc.c \

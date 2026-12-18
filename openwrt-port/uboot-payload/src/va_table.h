@@ -70,3 +70,23 @@
 #define VA_string_to_ip    0x00000000u   /* 自实现（trivial） */
 
 #endif
+
+/* ===== 会话三新增（RE地图 §十六，均窄窗实证） ===== */
+#define VA_find_cmd        0x9DC0CE3Cu  /* find_cmd_tbl: strchr('.');24B 表遍历 strncmp;返回行指针 ★★★ */
+#define VA_get_timer       0x9DC01198u  /* get_timer(base): CP0 Count/Compare 多窗展开+全局 0x9DC2D130 */
+#define VA_udelay          0x9DC01224u  /* udelay(us): Count 忙等 us*160 tick */
+#define VA_set_timer       0x9DC011F8u  /* set_timer(v): 窗计数=v+重臂 Compare */
+#define VA_reset_timer     0x9DC0113Cu  /* reset_timer: 清窗计数+Compare=Count+0x27100 */
+#define VA_cmd_table_base  0x9DC2CCF8u  /* &cmd_table[0] 指针（find_cmd 起点） */
+#define VA_cmd_table_end   0x9DC2D118u  /* &cmd_table_end 指针（find_cmd 终点） */
+#define VA_timer_window    0x9DC2D130u  /* u32 窗计数全局（get_timer 用） */
+#define VA_eth_getdev      0x9DC047B8u  /* eth_getdev() → eth_device* */
+#define VA_eth_by_name     0x9DC047E4u  /* eth_by_name(name) */
+#define VA_ethprime_sel    0x9DC04868u  /* ethprime 选择 */
+/* cmd_tbl 行 = 24B: name@0,max@4,rep@8,cmd@12,help@16,usage@20；行+12=handler 调用指针 */
+#define CMDTBL_CMD_OFF     12
+
+/* 厂商更新管线（§十六.4）: tftp_uboot 配方 = tftp 0xBE600000 FlashBootLoader_UBOOT.bin;
+ * sf probe 0 0 0; sf erase 0xC00000 0x40000; sf write 0xBE600000 0xC00000 0x40000;
+ * （0xBE600000=0x9E600000 uncached 别名）sqload 三参 [flash_addr][path][mem_addr];
+ * 出厂默认 ip=192.168.15.2 server=192.168.15.254 gw=192.168.15.1 mask=255.255.255.0 */
