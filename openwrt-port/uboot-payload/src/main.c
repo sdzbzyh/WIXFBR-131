@@ -1,5 +1,5 @@
 /* main.c — ubkk.bin 入口（M1：net 服务集成版）
- * 加载: `sqload 0x0 ubkk.bin 0x9E000000; go`（sqload 三参 [flash][path][mem]；go 返回 → bootcmd 续跑 = failsafe）
+ * 加载: `sqload 0x0 ubkk.bin 0x9E000000; go 0x9E000000`（sqload 三参 [flash][path][mem]；go 须显式地址=实机勘误；go 返回 → bootcmd 续跑 = failsafe）
  * 自测链：printf → find_cmd → 处理器直呼 → eth 探测 → CP0 计时（ABI 冒烟）。
  * 服务：net_init → eth_halt/init → tcp_start → httpd(:80)/telnetd(:23)/dhcpd →
  *       泵环 eth_rx()+tcp_periodic_check()（接线模型照 uBootKit failsafe.c）。

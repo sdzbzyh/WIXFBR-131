@@ -632,7 +632,7 @@ def build(args: argparse.Namespace) -> list[str]:
             f"uboot_payload={payload_rel if payload_file is not None else 'none'}",
             f"uboot_payload_bytes={len(extra[payload_rel].content) if payload_file is not None else 0}",
             f"uboot_payload_sha256={sha256_bytes(extra[payload_rel].content) if payload_file is not None else 'none'}",
-            "uboot_payload_load_hint=sqload 0x0 ubkk.bin 0x9E000000; go  (sqload 三参 [flash][path][mem]; 厂商 uboot 分区保持原版)",
+            "uboot_payload_load_hint=sqload 0x0 ubkk.bin 0x9E000000; go 0x9E000000  (sqload 三参 [flash][path][mem]; go 须显式地址=实机勘误 2026-12-18; 厂商 uboot 分区保持原版)",
             "binaries:",
         ]
         manifest.extend(f"  {entry}" for entry in installed)

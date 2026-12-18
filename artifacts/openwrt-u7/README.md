@@ -21,7 +21,7 @@ v7.2（2026-12-18）变更：载荷升级——failsafe Web /upload 支持
 
 v7.1（2026-12-18）变更：**uBootKit 载荷随片**——ubkk.bin（162096B，
 sha256=a7498571…）打入 fs0 根目录 `/ubkk.bin`，一次性刷写后即可从 U-Boot 加载：
-`sqload 0x0 ubkk.bin 0x9E000000; go`（sqload 三参 [flash][path][mem]）。
+`sqload 0x0 ubkk.bin 0x9E000000; go 0x9E000000`（sqload 三参 [flash][path][mem]）。
 载荷=failsafe Web（备份/恢复/自更新+PIN 门）+telnetd/webterm 白名单 shell+环境编辑。
 **厂商 uboot 分区（0xC00000–0xC40000）保持原版逐字节不变**——uBootKit 架构=运行时
 挂载 RAM 载荷扩展在位 U-Boot，不替换 bootloader 本体。manifest 新增

@@ -21,4 +21,4 @@ $ZIG cc -target mips-linux-musleabi -msoft-float -march=mips32 -nostdlib -static
 $ZIG objcopy -O binary build/ubkk.elf build/ubkk.bin 2>/dev/null || \
     llvm-objcopy -O binary build/ubkk.elf build/ubkk.bin
 ls -l build/ubkk.bin
-echo "OK: build/ubkk.bin（加载: sqload 0x0 ubkk.bin 0x9E000000; go — sqload 三参 [flash][path][mem]）"
+echo "OK: build/ubkk.bin（加载: sqload 0x0 ubkk.bin 0x9E000000; go 0x9E000000 — sqload 三参 [flash][path][mem]; go 须显式地址(实机勘误 2026-12-18)）"
