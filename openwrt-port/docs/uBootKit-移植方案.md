@@ -148,3 +148,11 @@ uBootKit 前端（main.js）依赖的 API 由 Linux 侧 CGI（`/ubootkit/api/`�
 - **M1 集成**（main.c 照 uBootKit failsafe.c 接线）：env(IP/MAC)→net_init→eth_halt/init→tcp_start→httpd(:80，GET / 状态页)→dhcpd→telnetd(:23)→泵环 eth_rx()+tcp_periodic_check()。
 - **验收**：ubkk.bin=49276B；e_flags arch=5（R1）；.text SPECIAL3=0；39/39 回归 OK。
 - **已知缺口（M2）**：厂商 U-Boot（1.3.4 系）NetReceive 不识 TCP——收包需 **gp-slot 旋绕钩**（netglue_hook.c 已留槽位）；下一步 RE：eth 驱动 recv 内 NetReceive 调用现场的 gp 槽址 → 填 `VA_NETRECEIVE_SLOT` → 线上通。之后 M3=备份/还原/升级 UI（failsafe/modules 移植）。
+
+## 2026-12-18 M2：收包钩=运行时自寻（本轮进展）
+
+- **RE 勘误三条**（详见 RE地图 §十七）：0x9DC0135C=eth_hdr_size（非 DHCP handler）；0x9DC01A20/0x9DC02F78=死代码（旧顺藤计划作废）；find_cmd 表界来自槽值且文件区为 GOT 叠影（run_command 派发留首启实证）。
+- **netglue_hook.c v2**：静态链断→运行时自寻。扫 recv 码的 gp 呼调对→非 libc 槽换 8 具转发适配器（手写汇编桥：保存 a0–a3/ra→hook_log_c 帧形判定→喂 net_rx_input→$t9=原入口 jr 转发）；首包命中印槽址自锁。VA_NETRECEIVE_SLOT 静态捷径保留（RE 钉到即免自寻）。
+- **验收**：ubkk.bin=51524B；SPECIAL3=0；e_flags arch=5；39/39。
+- **下一里程碑（M3）**：failsafe/modules 移植（backup/upgrade UI）；实机首启三读数=自测链 find_cmd 行/处理器、hook armed/命中槽、服务环就绪。
+- **过程记录**：沙箱回收一次（git 重置分支基点、工作区文件存活）；恢复=fetch+reset --mixed+还删件+审差，全程零损失。

@@ -1,22 +1,182 @@
-/* netglue_hook.c — NetReceive gp-slot 旋绕钩（M1：占位；M2 RE 后填槽址） */
+/* netglue_hook.c — 收包钩（M2：运行时自寻 + 安全转发）
+ *
+ * 厂商 U-Boot（1.3.4 系）NetReceive 为"死代码不可达"或经运行时指针派发（2026-12-18
+ * RE：0x9DC01A20/0x9DC02F78 全静态呼法零引用；GOT/表区文件内容与槽值互证存疑）。
+ * 因此钩子不硬编码槽址，改为运行时自寻：
+ *   1) dev = *(eth_device**)0x9DC33FB0，recv = dev->recv@+0x24；
+ *   2) 逐字扫 recv 码：lw $t9,imm($gp)=0x8F99xxxx + jalr $t9=0x0320F809 → 候选槽；
+ *   3) 排除已知 libc 槽（va_table 已钉值）→ 其余槽全换转发适配器；
+ *   4) 适配器先记参、帧形判定（proto@+12 ∈ {0x0800,0x0806} 且 len∈[14,1522]）
+ *      → 命中即喂 net_rx_input（双向尝试 (pkt,len)/(len,pkt)），再转发原函数
+ *      （厂商链保持可用；$t9=原入口后 jr，满足 gp-PIC 约定）。
+ * 首次命中即自锁定（打印槽址），此后同槽只喂不再刷屏。 */
 #include <common.h>
 #include <net.h>
 
-/* 待 RE：厂商 NetReceive 在 eth 驱动 recv 内的 gp-slot 字址（lw $t9,off($gp); jalr）。
- * 槽址=0 时仅提示。填入后：写槽=net_rx_input 包装（保存旧值，退出恢复）。 */
-#define VA_NETRECEIVE_SLOT 0x00000000u
+#define GP_BASE        0x9DC348CCu
+#define VA_ETH_BSS_DEV 0x9DC33FB0u
+#define ETH_RECV_OFF   0x24u
+#define MAX_SLOTS      8
+#define SCAN_BYTES     0x400
 
-void net_rx_input(u8 *pkt, int len);
+static struct {
+    u32 slot;   /* GOT 槽址（写入处） */
+    u32 orig;   /* 原函数入口 */
+    u32 imm;    /* gp 偏移（诊断） */
+} g_slots[MAX_SLOTS];
+static int g_nslots;
+static int g_armed;
+static u32 g_winner_slot;
 
-static void hook_dispatch(u8 *pkt, int len) {
-    net_rx_input(pkt, len);
+static int is_known_libc(u32 v) {
+    static const u32 known[] = {
+        0x9DC0D470u, /* printf   */
+        0x9DC1B0FCu, /* puts     */
+        0x9DC0D3E4u, /* stdio putc dispatch */
+        0x9DC1BCE8u, /* memset   */
+        0x9DC1AD68u, /* strcmp   */
+        0x9DC1AE10u, /* strlen   */
+        0x9DC1B350u, /* debug 空桩 */
+        0x9DC0C58Cu, /* setenv   */
+        0x9DC01F84u, /* getenv   */
+        0x9DC01224u, /* udelay   */
+        0x9DC0135Cu, /* eth_hdr_size */
+        0x9DC0CE3Cu, /* find_cmd */
+        0x9DC0D1B8u, /* vsprintf */
+    };
+    int i;
+    for (i = 0; i < (int)(sizeof(known) / sizeof(known[0])); i++)
+        if (known[i] == v) return 1;
+    return 0;
 }
 
+static int frame_like(u32 a, u32 n) {
+    if (n < 14u || n > 1522u) return 0;
+    if (a < 0x9C000000u || a > 0x9EF00000u) return 0;
+    {
+        u32 proto = ((u32)*(u8 *)(a + 12) << 8) | *(u8 *)(a + 13);
+        return proto == 0x0800u || proto == 0x0806u;
+    }
+}
+
+/* 适配器共同体（naked 语义：手写汇编，见下） */
+void hook_log_c(u32 idx, u32 a0, u32 a1, u32 a2, u32 a3) {
+    u32 pkt = 0, len = 0;
+    (void)a2; (void)a3;
+    if (frame_like(a0, a1)) { pkt = a0; len = a1; }
+    else if (frame_like(a1, a0)) { pkt = a1; len = a0; }
+    if (!pkt) return;
+    if (!g_winner_slot) {
+        g_winner_slot = g_slots[idx].slot;
+        printf("[uBootKit] RX hook hit: slot=%#x (gp%+d) pkt=%#x len=%d\n",
+               (int)g_slots[idx].slot, (int)(short)g_slots[idx].imm, (int)pkt, (int)len);
+    }
+    net_rx_input((u8 *)pkt, (int)len);
+}
+
+/* 8 个入口桩：li $t0,idx → 共同体；共同体保存 a0-a3/ra/t0、呼 hook_log_c、
+ * 恢复后 $t9=g_slots[idx].orig 且 jr $t9（gp-PIC 互通：$t9=入口）。 */
+__asm__(
+".text\n"
+".set push\n.set noreorder\n"
+".global hook_stub0\nhook_stub0: li $t0, 0; b hook_common; nop\n"
+".global hook_stub1\nhook_stub1: li $t0, 1; b hook_common; nop\n"
+".global hook_stub2\nhook_stub2: li $t0, 2; b hook_common; nop\n"
+".global hook_stub3\nhook_stub3: li $t0, 3; b hook_common; nop\n"
+".global hook_stub4\nhook_stub4: li $t0, 4; b hook_common; nop\n"
+".global hook_stub5\nhook_stub5: li $t0, 5; b hook_common; nop\n"
+".global hook_stub6\nhook_stub6: li $t0, 6; b hook_common; nop\n"
+".global hook_stub7\nhook_stub7: li $t0, 7; b hook_common; nop\n"
+".global hook_common\nhook_common:\n"
+"  addiu $sp, $sp, -48\n"
+"  sw $ra, 44($sp)\n"
+"  sw $a0, 40($sp)\n"
+"  sw $a1, 36($sp)\n"
+"  sw $a2, 32($sp)\n"
+"  sw $a3, 28($sp)\n"
+"  sw $t0, 24($sp)\n"
+"  move $a0, $t0\n"
+"  lw $a1, 40($sp)\n"
+"  lw $a2, 36($sp)\n"
+"  lw $a3, 32($sp)\n"
+"  lw $t1, 28($sp)\n"
+"  sw $t1, 16($sp)\n"          /* 第5参=原 a3 */
+"  jal hook_log_c\n  nop\n"
+"  lw $t0, 24($sp)\n"
+"  lw $a0, 40($sp)\n"
+"  lw $a1, 36($sp)\n"
+"  lw $a2, 32($sp)\n"
+"  lw $a3, 28($sp)\n"
+"  lw $ra, 44($sp)\n"
+"  addiu $sp, $sp, 48\n"
+"  lui $t1, %hi(g_slots)\n"
+"  addiu $t1, $t1, %lo(g_slots)\n"
+"  sll $t2, $t0, 2\n"          /* sizeof(g_slots[0])=12 */
+"  sll $t3, $t2, 1\n"
+"  addu $t2, $t2, $t3\n"
+"  addu $t1, $t1, $t2\n"
+"  lw $t9, 4($t1)\n"           /* .orig */
+"  jr $t9\n  nop\n"
+".set pop\n"
+);
+
+extern void hook_stub0(void); extern void hook_stub1(void);
+extern void hook_stub2(void); extern void hook_stub3(void);
+extern void hook_stub4(void); extern void hook_stub5(void);
+extern void hook_stub6(void); extern void hook_stub7(void);
+static void (*const g_stubs[MAX_SLOTS])(void) = {
+    hook_stub0, hook_stub1, hook_stub2, hook_stub3,
+    hook_stub4, hook_stub5, hook_stub6, hook_stub7,
+};
+
+/* 静态捷径（RE 钉到 NetReceive gp 槽后填此值则免自寻） */
+#define VA_NETRECEIVE_SLOT 0x00000000u
+
 void net_hook_try_install(void) {
-    if (!VA_NETRECEIVE_SLOT) {
-        printf("[uBootKit] rx hook pending RE (NetReceive gp-slot) — services wired, wire input pending\n");
+    u32 dev, recv, pc, end;
+    if (VA_NETRECEIVE_SLOT) {
+        *(volatile u32 *)VA_NETRECEIVE_SLOT = (u32)hook_stub0;
+        printf("[uBootKit] rx hook: static slot %#x -> stub0\n", (int)VA_NETRECEIVE_SLOT);
         return;
     }
-    *(volatile u32 *)VA_NETRECEIVE_SLOT = (u32)hook_dispatch;
-    printf("[uBootKit] rx hook installed @ %#x\n", VA_NETRECEIVE_SLOT);
+    dev = *(volatile u32 *)VA_ETH_BSS_DEV;
+    if (!dev) { printf("[uBootKit] rx hook: no eth_device yet\n"); return; }
+    recv = *(volatile u32 *)(dev + ETH_RECV_OFF);
+    if (!recv || recv < 0x9DC00000u || recv > 0x9DC2CC00u) {
+        printf("[uBootKit] rx hook: recv=%#x out of range\n", (int)recv);
+        return;
+    }
+    printf("[uBootKit] rx hook: scanning recv@%#x\n", (int)recv);
+    end = recv + SCAN_BYTES;
+    for (pc = recv; pc < end && g_nslots < MAX_SLOTS; pc += 4) {
+        u32 w = *(volatile u32 *)pc;
+        if ((w & 0xFFFF0000u) == 0x8F990000u) {   /* lw $t9, imm($gp) */
+            u32 imm = w & 0xFFFFu;
+            u32 slot = (GP_BASE + imm) & 0xFFFFFFFFu;
+            u32 k, w2;
+            for (k = 4; k <= 32 && pc + k < end; k += 4) {
+                w2 = *(volatile u32 *)(pc + k);
+                if (w2 == 0x0320F809u || w2 == 0x03200009u) {  /* jalr $t9 */
+                    u32 orig = *(volatile u32 *)slot;
+                    if (orig && !is_known_libc(orig)) {
+                        g_slots[g_nslots].slot = slot;
+                        g_slots[g_nslots].orig = orig;
+                        g_slots[g_nslots].imm = imm;
+                        *(volatile u32 *)slot = (u32)g_stubs[g_nslots];
+                        g_nslots++;
+                    }
+                    break;
+                }
+                /* 中途改写 $t9（lui/addiu/lw/ori rt==25）则放弃该对 */
+                {
+                    u32 w3 = *(volatile u32 *)(pc + k);
+                    u32 op = (w3 >> 26) & 0x3F, rt = (w3 >> 16) & 0x1F;
+                    if (rt == 25 && (op == 0x0F || op == 0x23 || op == 0x09 || op == 0x0D))
+                        break;
+                }
+            }
+        }
+    }
+    g_armed = 1;
+    printf("[uBootKit] rx hook armed: %d slot(s) swizzled (forward+feed)\n", g_nslots);
 }

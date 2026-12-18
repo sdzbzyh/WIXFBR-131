@@ -238,3 +238,24 @@ eth_device {
 2. **TFTP 盲救配方**（串口版）：`tftp 0x9E000000 ubkk.bin; go`（vendor tftp 命令+go 命令 = 0 依赖入载荷）。
 3. 网络栈自实现（IP/UDP/TCP 头+ARP+自 DHCP）；链路层经 §十五 eth_*；计时用 CP0 自实现；日志 printf/puts。
 4. bootloader 备份= sf read 全 256K@0x00C00000→tftp 送回；还原= tftp 收→sf erase+write（**必须经 token 门+只写 uboot 分区**）。
+
+# §十七 gp 分发调用图 + 前案勘误（2026-12-18 第七轮）
+
+## 全图扫描定案
+- **gp 呼调图**：lw $t9,imm($gp)+jalr $t9 全码扫 = **1778 呼点 / 243 callee**。校准：printf(0x9DC0D470)×316、puts(0x9DC1B0FC)×112、setenv(0x9DC0C58C)×69、strcmp(0x9DC1AD68)×68、debug 桩(0x9DC1B350)×63。产物：/tmp/gpcalls.json（易失，可复算）。
+- **jal/j/bal/b + 条件分支直达面**：922/80 目标，均不含 net 簇未知函数。
+- **lui+addiu 直构址面**：900 对，无一构 0x9DC0xxxx 码址（跨单元呼调全走 GOT）。
+
+## 前案勘误（重要）
+1. **0x9DC0135C ≠ "DHCP handler"** —— 真身 = **eth_hdr_size()**：读全局半字做 VLAN 判定，返 14/18。8 个呼点均为"算头长"语义（呼点邻 printf/malloc）。
+2. **0x9DC01A20 / 0x9DC02F78 = 死代码**（0x806/eth_hdr_size 使用者）：jal/j/条件分支/gp-slot/lui-addiu/全文件字面量（含非对齐）**六法皆零引用**。旧"NetReceive 顺藤 0x9DC0135C"计划两头皆错（错标+死码）。
+3. **find_cmd(0x9DC0CE3C) 真机构**：表界**不在码内即时数**，来自槽——gp-0x7964(0x9DC2CF68)=表起点指针、gp-0x7ce8(0x9DC2CAE4)=表终点指针；stride=0x18(24B) 实证（`addiu $s0,$s0,0x18`）；行内 name@0 strncmp 前缀 + strlen 精确匹配双判，唯一性经 `xori $s1,1` 折叠。**但槽值所指区域（0x9DC2CCF8–0x9DC2D118）在文件中为 GOT 叠影 soup**（行 cmd 字位恰落 printf/stdio 等 GOT 槽）——文件内容≠运行时表内容，成因未解（运行时重建/映射异位）。**结论：run_command→find_cmd 派发未经实机验证，载荷自测链首启即印 row+handler 实证裁决。**
+4. **do_printenv 真入口 = 0x9DC0C870**（va_table 旧值 0x9DC0C8A0 为函数中段 +0x30）。"printenv" 名指针字现于 0x9DC2D2BC（行 cmd 字 0x9DC0C870）。
+5. 行格式定案：{name@0, maxargs@4, repeatable@8, cmd@12, usage@16, help@20} = 24B（find_cmd 代码 + printenv 行双向实证）。
+
+## eth 硬件簇
+- 驱动域 0x9DC17800–0x9DC1B000 外呼面：printf×45、puts×13、0x9DC1B0AC×11、0x9DC0BDEC×8、setenv×7（SROM 写 env）、0x9DC00F78×5、strlen×3、SROM 读写对（0x9DC19158 起）等；**收包推送未现于 gp 面**（经运行时指针/表驱，或 recv 拉式）。
+- eth_hdr_size 槽 gp-0x7b60=0x9DC2CD6C；全局基槽 gp-0x7fe4→0x9DC30000；串基槽 gp-0x7fe0→0x9DC20000（格式串=0x9DC20000+imm）。
+
+## M2 收包钩（载荷侧，netglue_hook.c v2）
+静态链断→**运行时自寻**：dev=*(0x9DC33FB0)，recv=dev->recv@0x24，逐字扫 lw $t9(0x8F99xxxx)+jalr $t9(0x0320F809) 对→非 libc 槽全换转发适配器（$t9=原入口 jr，o32 参帧原样）；帧形判定（proto@+12∈{0x0800,0x0806}、len∈[14,1522]）命中即喂 net_rx_input 并印槽址自锁。首启自识别，不硬编码。
