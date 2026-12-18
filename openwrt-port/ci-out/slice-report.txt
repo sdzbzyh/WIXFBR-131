@@ -1,11 +1,11 @@
 == rootfs dir ==
 /home/runner/ib/build_dir/target-mips_24kc_musl/root-ath79
 == ib bin files ==
+/home/runner/ib/bin/targets/ath79/generic/openwrt-25.12.6-ath79-generic-8dev_carambola2.bom.cdx.json
 /home/runner/ib/bin/targets/ath79/generic/openwrt-25.12.6-ath79-generic-8dev_carambola2-squashfs-sysupgrade.bin
+/home/runner/ib/bin/targets/ath79/generic/profiles.json
 /home/runner/ib/bin/targets/ath79/generic/sha256sums
 /home/runner/ib/bin/targets/ath79/generic/openwrt-25.12.6-ath79-generic-8dev_carambola2.manifest
-/home/runner/ib/bin/targets/ath79/generic/profiles.json
-/home/runner/ib/bin/targets/ath79/generic/openwrt-25.12.6-ath79-generic-8dev_carambola2.bom.cdx.json
 == build_dir top ==
 target-mips_24kc_musl
 == rootfs top level ==
@@ -118,4 +118,4 @@ sbin: wpa_supplicant
 sbin: wpad
 == lmo count ==
 1
-slice: 252 files, 1 lmo, 6 relocated -> openwrt-port/ci-out/rootfs-slice.tar.gz
+slice: 252 files, 1 lmo, 6 relocated, 2 env-shebang fixed -> openwrt-port/ci-out/rootfs-slice.tar.gz
