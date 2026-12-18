@@ -20,6 +20,9 @@ typedef int (*cmd_handler_t)(const void *row, int flag, int argc, char **argv);
 #define P0(fmt)            ((int (*)(const char*, ...))VA_printf)(fmt)
 #define P1(fmt, a)         vacall2((const void*)VA_printf, (int)(fmt), (int)(a))
 #define P2(fmt, a, b)      vacall3((const void*)VA_printf, (int)(fmt), (int)(a), (int)(b))
+#define P3(fmt, a, b, c)   vacall4((const void*)VA_printf, (int)(fmt), (int)(a), (int)(b), (int)(c))
+#define P4(fmt, a, b, c, d) vacall6((const void*)VA_printf, (int)(fmt), (int)(a), (int)(b), (int)(c), (int)(d), 0)
+#define P5(fmt, a, b, c, d, e) vacall6((const void*)VA_printf, (int)(fmt), (int)(a), (int)(b), (int)(c), (int)(d), (int)(e))
 
 extern void net_hook_try_install(void);
 
@@ -71,28 +74,77 @@ static void net_config_from_env(void) {
     }
 }
 
+/* ---- 自测只读探针（RE §十六表界矛盾首启定谳；全程只读不触雷） ---- */
+static int va_ok(u32 a) { return a >= 0x9C000000u && a < 0x9F000000u && (a & 3u) == 0; }
+static int va_str_ok(u32 a) { return a >= 0x9C000000u && a < 0x9F000000u; }
+
+static void probe_rows(u32 lo, u32 hi, int maxrows) {
+    u32 r;
+    int n = 0;
+    if (!va_ok(lo) || !va_ok(hi) || hi <= lo || hi - lo > 0x20000u) {
+        P2("[uBootKit] tbl bounds rejected: %#x..%#x\n", (int)lo, (int)hi);
+        return;
+    }
+    for (r = lo; r + 24 <= hi && n < maxrows; r += 24) {
+        u32 name = *(volatile u32 *)r;
+        u32 cmd = *(volatile u32 *)(r + 12);
+        char nm[12];
+        int i;
+        for (i = 0; i < 11; i++) {
+            char c = va_str_ok(name) ? *(volatile char *)(name + i) : '?';
+            nm[i] = (c >= 32 && c < 127) ? c : '.';
+        }
+        nm[11] = 0;
+        P5("[uBootKit] row%d @%#x name=%#x cmd=%#x %s\n",
+           n, (int)r, (int)name, (int)cmd, (int)nm);
+        n++;
+    }
+    P1("[uBootKit] rows probed=%d\n", n);
+}
+
 int __attribute__((section(".text.ubkk_main"))) ubkk_main(void) {
     P0("\n[uBootKit] ubkk.bin @0x9E000000 — ABI self-test\n");
     P1("[uBootKit] printf passthrough OK (VA %#x)\n", VA_printf);
 
-    /* 1) find_cmd 直呼（RE地图 §十六.2） */
-    const char *name_help = "help";
-    const void *row_help = (const void *)vacall1((const void *)VA_find_cmd, (int)name_help);
-    P1("[uBootKit] find_cmd(\"help\") = %#x\n", (int)row_help);
+    /* 1a) find_cmd 表界/行形/码字只读自证（表界矛盾+find_cmd 真身首启定谳） */
+    {
+        u32 b0 = *(volatile u32 *)0x9DC2CF68u;   /* gp-0x7964 = 表起点槽 */
+        u32 b1 = *(volatile u32 *)0x9DC2CAE4u;   /* gp-0x7ce8 = 表终点槽 */
+        P2("[uBootKit] tbl slots: lo=%#x hi=%#x\n", (int)b0, (int)b1);
+        probe_rows(b0, b1, 8);
+        P5("[uBootKit] find_cmd@%#x words: %#x %#x %#x %#x\n", VA_find_cmd,
+           (int)*(volatile u32 *)VA_find_cmd, (int)*(volatile u32 *)(VA_find_cmd + 4),
+           (int)*(volatile u32 *)(VA_find_cmd + 8), (int)*(volatile u32 *)(VA_find_cmd + 12));
+    }
 
-    const char *name_pe = "printenv";
-    const void *row_pe = (const void *)vacall1((const void *)VA_find_cmd, (int)name_pe);
-    P1("[uBootKit] find_cmd(\"printenv\") = %#x\n", (int)row_pe);
+    /* 1b) find_cmd 直呼（RE地图 §十六.2）——呼前留痕，死亡点串口直接定谳 */
+    P0("[uBootKit] call find_cmd(\"help\") ...\n");
+    {
+        const char *name_help = "help";
+        const void *row_help = (const void *)vacall1((const void *)VA_find_cmd, (int)name_help);
+        P1("[uBootKit] find_cmd(\"help\") = %#x\n", (int)row_help);
+    }
 
-    /* 2) 行+12 = handler → 直呼 do_printenv（只读安全） */
-    if (row_pe) {
-        int h = *(volatile int *)((const char *)row_pe + CMDTBL_CMD_OFF);
-        P1("[uBootKit] printenv handler = %#x\n", h);
-        static char *av[2];
-        av[0] = (char *)name_pe;
-        av[1] = 0;
-        int rc = ((cmd_handler_t)h)(row_pe, 0, 1, av);
-        P1("[uBootKit] do_printenv rc=%d\n", rc);
+    P0("[uBootKit] call find_cmd(\"printenv\") ...\n");
+    {
+        const char *name_pe = "printenv";
+        const void *row_pe = (const void *)vacall1((const void *)VA_find_cmd, (int)name_pe);
+        P1("[uBootKit] find_cmd(\"printenv\") = %#x\n", (int)row_pe);
+
+        /* 2) 行+12 = handler → 直呼 do_printenv（只读安全） */
+        if (row_pe && va_ok((u32)row_pe)) {
+            int h = *(volatile int *)((const char *)row_pe + CMDTBL_CMD_OFF);
+            P1("[uBootKit] printenv handler = %#x\n", h);
+            if (va_ok((u32)h)) {
+                static char *av[2];
+                int rc;
+                av[0] = (char *)name_pe;
+                av[1] = 0;
+                P0("[uBootKit] call do_printenv ...\n");
+                rc = ((cmd_handler_t)h)(row_pe, 0, 1, av);
+                P1("[uBootKit] do_printenv rc=%d\n", rc);
+            }
+        }
     }
 
     /* 3) eth 探测 */

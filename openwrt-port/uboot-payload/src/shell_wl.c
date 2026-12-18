@@ -27,32 +27,14 @@ extern u32 ubkk_ticks_now(void);
 int ubkk_cap_suspend(void);
 void ubkk_cap_resume(int o);
 
-/* ---- 环境 blob 解析（sf read env 分区 0xF80000 → name=value\0…\0\0）。
+/* ---- 环境 blob 解析（env 分区双槽：0xF80000=A，0xFA0000=B）。
+ * 2026-12-18 实机：fw_setenv 写后厂商报 "USE ENV0(flash address=0x00fa0000)"
+ * ——活化槽动态化。策略：B（后写）非空优先，A 兜底；输出行注所用槽可诊断。
  * 布局宽容：前 4 字节非可打印则视为 crc 头跳过。值再经 VA_getenv 取实时。 */
-int ubkk_env_pairs(void (*cb)(const char *name, const char *val, void *ctx), void *ctx) {
-    static unsigned char *blob;
-    static unsigned int blob_len;
-    unsigned char *p, *end;
+static int env_parse_buf(unsigned char *buf, unsigned int len,
+                         void (*cb)(const char *, const char *, void *), void *ctx) {
+    unsigned char *p = buf, *end = buf + len;
     int n = 0;
-
-    if (!blob) {
-        int cap_old;
-        blob_len = 65536;
-        blob = malloc(blob_len);
-        if (!blob) return 0;
-        cap_old = ubkk_cap_suspend();   /* sf 输出不进捕获，防白名单自锁 */
-        if (run_command("sf probe 0 0 0", 0)) { ubkk_cap_resume(cap_old); return 0; }
-        {
-            char cmd[64];
-            snprintf(cmd, sizeof(cmd), "sf read %#x 0xF80000 %#x",
-                     (int)(u32)blob, (int)blob_len);
-            if (run_command(cmd, 0)) { ubkk_cap_resume(cap_old); return 0; }
-        }
-        ubkk_cap_resume(cap_old);
-    }
-    p = blob;
-    end = blob + blob_len;
-    /* crc 头宽容：前 4 字节任一不可打印 → 跳过 */
     if (p + 4 < end && (p[0] < 0x20 || p[0] > 0x7e)) p += 4;
     while (p < end && *p) {
         unsigned char *eq = p, *v;
@@ -76,6 +58,35 @@ int ubkk_env_pairs(void (*cb)(const char *name, const char *val, void *ctx), voi
     return n;
 }
 
+int ubkk_env_pairs(void (*cb)(const char *name, const char *val, void *ctx), void *ctx) {
+    static unsigned char *blob;
+    static int slot;   /* 0=A 1=B 2=none */
+    unsigned int n = 0;
+
+    if (!blob) {
+        int cap_old;
+        blob = malloc(131072);
+        if (!blob) return 0;
+        cap_old = ubkk_cap_suspend();   /* sf 输出不进捕获，防白名单自锁 */
+        if (run_command("sf probe 0 0 0", 0)) { ubkk_cap_resume(cap_old); return 0; }
+        {
+            char cmd[64];
+            snprintf(cmd, sizeof(cmd), "sf read %#x 0xF80000 0x10000", (int)(u32)blob);
+            if (run_command(cmd, 0)) { ubkk_cap_resume(cap_old); return 0; }
+            snprintf(cmd, sizeof(cmd), "sf read %#x 0xFA0000 0x10000", (int)(u32)(blob + 65536));
+            if (run_command(cmd, 0)) { ubkk_cap_resume(cap_old); return 0; }
+        }
+        ubkk_cap_resume(cap_old);
+    }
+    /* B（后写活化槽）优先；空则 A 兜底 */
+    n = (unsigned int)env_parse_buf(blob + 65536, 65536, cb, ctx);
+    if (n) { slot = 1; return (int)n; }
+    n = (unsigned int)env_parse_buf(blob, 65536, cb, ctx);
+    if (n) { slot = 0; return (int)n; }
+    slot = 2;
+    return 0;
+}
+
 /* ---- 命令实现（输出走 printf→可捕获） ---- */
 static void wl_env_cb(const char *name, const char *val, void *ctx) {
     (void)ctx;
@@ -93,14 +104,14 @@ static int wl_help(void) {
 static int wl_version(void) {
     printf("uBootKit payload ubkk.bin (WIXFBR-131 port)\n");
     printf("chip: Beceem/Sequans SP260-class (probe %#x)\n", 0xBECE3520);
-    printf("load: sqload 0x9E000000 ubkk.bin; go\n");
+    printf("load: sqload 0x0 ubkk.bin 0x9E000000; go 0x9E000000\n");
     printf("ticks=%u\n", (int)ubkk_ticks_now());
     return 0;
 }
 
 static int wl_printenv(void) {
     int n = ubkk_env_pairs(wl_env_cb, 0);
-    printf("(%d vars from env blob @0xF80000; live values via get)\n", n);
+    printf("(%d vars from env blob dual-slot 0xFA0000/0xF80000; live values via get)\n", n);
     return 0;
 }
 

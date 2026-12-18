@@ -1,7 +1,11 @@
 /* vacall.h — 厂商 U-Boot 函数直呼桩（RE地图 §十五/§十六 ABI）
  * 规则：互通函数用 $t9 计算 gp（lui/addiu/addu gp,gp,t9）→ 调用前必须置 $t9=入口！
  * o32：a0-a3=$4-$7，栈参 16($sp)+，调用方须让出 16B 参数暂存区（变参函数会存 a0-a3）。
- * 所有桩：t9=fn → 建 16B 暂存区 → 装参 → jalr → 复原 → 取 $2。 */
+ * 所有桩：t9=fn → 建帧 → 保存我方 $gp（厂商函数 prologue 会重置 $gp，epilogue 还原
+ *   与否不可假设——2026-12-18 实机：首呼 find_cmd 后复位，$gp 保护列为保险项）
+ *   → 装参 → jalr → 还原 $gp/$sp → 取 $2。
+ * 帧布局（32B）：0..15=变参参数暂存区（o32 约定，callee 可写），16..23=我方 $gp
+ *   （vacall6 的 a4/a5 占 16/20，故其 gp 存 24($sp)），24..31 保留。 */
 #ifndef VACALL_H
 #define VACALL_H
 
@@ -14,11 +18,13 @@ typedef int s32;
 static inline int vacall0(const void *fn) {
     int ret;
     asm volatile(
+        "addiu $sp, $sp, -32\n\t"
+        "sw $28, 16($sp)\n\t"
         "move $25, %[fn]\n\t"
-        "addiu $sp, $sp, -16\n\t"
         "jalr $25\n\t"
         "nop\n\t"
-        "addiu $sp, $sp, 16\n\t"
+        "lw $28, 16($sp)\n\t"
+        "addiu $sp, $sp, 32\n\t"
         "move %[ret], $2"
         : [ret]"=r"(ret) : [fn]"r"(fn) : VACALL_CLOBBERS);
     return ret;
@@ -27,12 +33,14 @@ static inline int vacall0(const void *fn) {
 static inline int vacall1(const void *fn, int a0) {
     int ret;
     asm volatile(
+        "addiu $sp, $sp, -32\n\t"
+        "sw $28, 16($sp)\n\t"
         "move $25, %[fn]\n\t"
         "move $4, %[a0]\n\t"
-        "addiu $sp, $sp, -16\n\t"
         "jalr $25\n\t"
         "nop\n\t"
-        "addiu $sp, $sp, 16\n\t"
+        "lw $28, 16($sp)\n\t"
+        "addiu $sp, $sp, 32\n\t"
         "move %[ret], $2"
         : [ret]"=r"(ret) : [fn]"r"(fn), [a0]"r"(a0) : VACALL_CLOBBERS);
     return ret;
@@ -41,29 +49,34 @@ static inline int vacall1(const void *fn, int a0) {
 static inline int vacall2(const void *fn, int a0, int a1) {
     int ret;
     asm volatile(
+        "addiu $sp, $sp, -32\n\t"
+        "sw $28, 16($sp)\n\t"
         "move $25, %[fn]\n\t"
         "move $4, %[a0]\n\t"
         "move $5, %[a1]\n\t"
-        "addiu $sp, $sp, -16\n\t"
         "jalr $25\n\t"
         "nop\n\t"
-        "addiu $sp, $sp, 16\n\t"
+        "lw $28, 16($sp)\n\t"
+        "addiu $sp, $sp, 32\n\t"
         "move %[ret], $2"
-        : [ret]"=r"(ret) : [fn]"r"(fn), [a0]"r"(a0), [a1]"r"(a1) : VACALL_CLOBBERS);
+        : [ret]"=r"(ret)
+        : [fn]"r"(fn), [a0]"r"(a0), [a1]"r"(a1) : VACALL_CLOBBERS);
     return ret;
 }
 
 static inline int vacall3(const void *fn, int a0, int a1, int a2) {
     int ret;
     asm volatile(
+        "addiu $sp, $sp, -32\n\t"
+        "sw $28, 16($sp)\n\t"
         "move $25, %[fn]\n\t"
         "move $4, %[a0]\n\t"
         "move $5, %[a1]\n\t"
         "move $6, %[a2]\n\t"
-        "addiu $sp, $sp, -16\n\t"
         "jalr $25\n\t"
         "nop\n\t"
-        "addiu $sp, $sp, 16\n\t"
+        "lw $28, 16($sp)\n\t"
+        "addiu $sp, $sp, 32\n\t"
         "move %[ret], $2"
         : [ret]"=r"(ret)
         : [fn]"r"(fn), [a0]"r"(a0), [a1]"r"(a1), [a2]"r"(a2) : VACALL_CLOBBERS);
@@ -73,15 +86,17 @@ static inline int vacall3(const void *fn, int a0, int a1, int a2) {
 static inline int vacall4(const void *fn, int a0, int a1, int a2, int a3) {
     int ret;
     asm volatile(
+        "addiu $sp, $sp, -32\n\t"
+        "sw $28, 16($sp)\n\t"
         "move $25, %[fn]\n\t"
         "move $4, %[a0]\n\t"
         "move $5, %[a1]\n\t"
         "move $6, %[a2]\n\t"
         "move $7, %[a3]\n\t"
-        "addiu $sp, $sp, -16\n\t"
         "jalr $25\n\t"
         "nop\n\t"
-        "addiu $sp, $sp, 16\n\t"
+        "lw $28, 16($sp)\n\t"
+        "addiu $sp, $sp, 32\n\t"
         "move %[ret], $2"
         : [ret]"=r"(ret)
         : [fn]"r"(fn), [a0]"r"(a0), [a1]"r"(a1), [a2]"r"(a2), [a3]"r"(a3)
@@ -89,12 +104,13 @@ static inline int vacall4(const void *fn, int a0, int a1, int a2, int a3) {
     return ret;
 }
 
-/* 6 参：a4/a5 走栈（16($sp)/20($sp)，sp -32 保持 8 对齐） */
+/* 6 参：a4/a5 走栈（16($sp)/20($sp)，gp 存 24($sp) 互不相犯） */
 static inline int vacall6(const void *fn, int a0, int a1, int a2, int a3, int a4, int a5) {
     int ret;
     asm volatile(
-        "move $25, %[fn]\n\t"
         "addiu $sp, $sp, -32\n\t"
+        "sw $28, 24($sp)\n\t"
+        "move $25, %[fn]\n\t"
         "move $4, %[a0]\n\t"
         "move $5, %[a1]\n\t"
         "move $6, %[a2]\n\t"
@@ -103,6 +119,7 @@ static inline int vacall6(const void *fn, int a0, int a1, int a2, int a3, int a4
         "sw %[a5], 20($sp)\n\t"
         "jalr $25\n\t"
         "nop\n\t"
+        "lw $28, 24($sp)\n\t"
         "addiu $sp, $sp, 32\n\t"
         "move %[ret], $2"
         : [ret]"=r"(ret)
