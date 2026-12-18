@@ -182,3 +182,15 @@ uBootKit 前端（main.js）依赖的 API 由 Linux 侧 CGI（`/ubootkit/api/`�
 
 **待移植（M3 后续）**：env.c（saveenv 走命令表）、upgrade.c 真源、mac/mibib/network/syslog/webterm 模块
 （页面已可用、接口 404 直至移植）、gunzip 实装（tinf 级 inflate）。
+
+## M3++：gunzip 实装+env 页——2026-12-18 续
+
+- **compat_gunzip.c**：自包含 gzip/DEFLATE 解压器（puff 算法系：规范哈夫曼+动态/固定/存储块+
+  gzip 头 FEXTRA/FNAME/FCOMMENT/FHCRC 跳过）；U-Boot 签名 `gunzip(dst,dstlen,src,ulong*)`。
+  misc.c 的 `CONFIG_GZIP` 路径打通：非 Accept-Encoding: gzip 客户端不再 500，浏览器直传压缩不变。
+  **主机侧往返测试 4/4 字节精确**（tests/test_gunzip.py：高熵 100K/长匹配 50K/混合 -1 级/1B 微件）。
+- **验证器勘误**：payload ELF=**大端 MIPS**（EI_DATA=2），e_flags 须按 >I 解包=0x50001005
+  （arch=5 EF_MIPS_ARCH_32 ✓）。小端解包读到的 0x05100050 为同字节序错觉，R1 判定一直为绿。
+- **首启验证项（VV）**：VV-ENV-1=`env default -a` 命令存在性（set_default_env shim 走它）；
+  VV-ENV-2=`saveenv` 命令存在性（env.c 三个写点经 shim 走命令表）；VV-ENV-3=env blob 布局
+  （env_import/export 的 name=value\0 族约定与厂商真实格式的一致性，env 分区备份还原闭环验证）。

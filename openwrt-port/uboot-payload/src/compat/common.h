@@ -136,3 +136,7 @@ int do_reset(void *cmdtp, int flag, int argc, char *const argv[]);
 char *strdup(const char *s);
 void set_default_env(const char *s);
 #endif
+
+#ifdef COMPAT_COMMON_EXTRAS
+int gunzip(void *dst, int dstlen, unsigned char *src, unsigned long *lenp);
+#endif
