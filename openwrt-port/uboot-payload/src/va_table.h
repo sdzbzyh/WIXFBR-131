@@ -44,9 +44,8 @@
 #define VA_tstc            0x00000000u
 #define VA_memcpy          0x00000000u
 #define VA_memmove         0x00000000u
-#define VA_strlen          0x00000000u
-#define VA_strcmp          0x00000000u
-#define VA_strncmp         0x00000000u
+#define VA_strlen          0x00000000u   /* mini_libc 自带 */
+#define VA_strncmp         0x00000000u   /* mini_libc 自带 */
 #define VA_strcpy          0x00000000u
 #define VA_strtoul         0x00000000u
 #define VA_udelay          0x00000000u
