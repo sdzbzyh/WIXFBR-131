@@ -2,7 +2,7 @@
 IB_URL=https://downloads.openwrt.org/releases/25.12.6/targets/ath79/generic/openwrt-imagebuilder-25.12.6-ath79-generic.Linux-x86_64.tar.zst
 == build log tail ==
 Creating 4.0 filesystem on /home/runner/ib/build_dir/target-mips_24kc_musl/linux-ath79_generic/root.squashfs, block size 262144.
-[|                                                               ]   0/847   0%[===============================================================\] 891/891 100%
+[|                                                               ]   0/847   0%[===============================================================|] 891/891 100%
 
 Exportable Squashfs 4.0 filesystem, xz compressed, data block size 262144
 	compressed data, compressed metadata, compressed fragments,
@@ -31,13 +31,13 @@ Number of gids 1
 	unknown (0)
 5372+1 records in
 5372+1 records out
-2750570 bytes (2.8 MB, 2.6 MiB) copied, 0.00467781 s, 688 MB/s
+2750570 bytes (2.8 MB, 2.6 MiB) copied, 0.006415 s, 458 MB/s
 41+1 records in
 42+0 records out
-2752512 bytes (2.8 MB, 2.6 MiB) copied, 0.00113879 s, 2.8 GB/s
+2752512 bytes (2.8 MB, 2.6 MiB) copied, 0.0013132 s, 2.8 GB/s
 8418+1 records in
 8418+1 records out
-4310120 bytes (4.3 MB, 4.1 MiB) copied, 0.00704761 s, 616 MB/s
+4310120 bytes (4.3 MB, 4.1 MiB) copied, 0.00992836 s, 479 MB/s
 padding image to 006c0000
 
 Calculating checksums...
@@ -68,7 +68,7 @@ source_rootfs_sha256=0c44a0efea617551c99b7d831715c26f578cacacc14dfdded43a05ae896
 output_image=U7-openwrt.bin
 output_sha256=6f44e1a61f9e8f4af725e142b92a42a73720f2dfd598679d3cf41cd8956918e1
 image_bytes=16777216
-build_tag=ci-48dbd3c
+build_tag=ci-305b443
 web_slice=rootfs-slice.tar.gz
 web_slice_files=248
 mksquashfs=mksquashfs version 4.7.5 (2026/03/01)
