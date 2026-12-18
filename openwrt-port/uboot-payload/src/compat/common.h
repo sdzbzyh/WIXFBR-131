@@ -131,3 +131,8 @@ int is_memory_region_available(unsigned long addr, unsigned long size);
 /* misc.c reboot 处理器（netglue.c 实现：run_command("reset")） */
 int do_reset(void *cmdtp, int flag, int argc, char *const argv[]);
 #endif
+
+#ifdef COMPAT_COMMON_EXTRAS
+char *strdup(const char *s);
+void set_default_env(const char *s);
+#endif

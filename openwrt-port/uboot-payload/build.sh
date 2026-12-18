@@ -15,7 +15,7 @@ $ZIG cc -target mips-linux-musleabi -msoft-float -march=mips32 -nostdlib -static
     -T linker.ld -Wl,--gc-sections -Wl,--entry=ubkk_main \
     src/main.c src/netglue.c src/netglue_hook.c \
     src/vendor_net/tcp.c src/vendor_net/arp.c src/vendor_net/httpd.c src/vendor_net/telnetd.c src/vendor_net/dhcpd.c \
-    src/vendor_failsafe/fs.c src/vendor_failsafe/modules/misc.c src/failsafe_beceem.c \
+    src/vendor_failsafe/fs.c src/vendor_failsafe/modules/misc.c src/vendor_failsafe/modules/env.c src/failsafe_beceem.c src/compat/compat_env.c \
     -o build/ubkk.elf
 # 剥离为纯二进制（入口在文件头 0 偏移 = 0x9E000000）
 $ZIG objcopy -O binary build/ubkk.elf build/ubkk.bin 2>/dev/null || \

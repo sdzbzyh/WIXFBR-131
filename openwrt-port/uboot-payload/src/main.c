@@ -139,10 +139,12 @@ int __attribute__((section(".text.ubkk_main"))) ubkk_main(void) {
             extern void backup_register_uri_handlers(struct httpd_instance *i);
             extern void sysinfo_register_uri_handlers(struct httpd_instance *i);
             extern void upgrade_register_uri_handlers(struct httpd_instance *i);
+            extern void env_register_uri_handlers(struct httpd_instance *i);
             index_register_uri_handlers(inst);
             html_register_uri_handlers(inst);
             backup_register_uri_handlers(inst);
             sysinfo_register_uri_handlers(inst);
+            env_register_uri_handlers(inst);
             misc_register_uri_handlers(inst);
             upgrade_register_uri_handlers(inst);
         }

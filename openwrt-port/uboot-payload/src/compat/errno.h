@@ -21,3 +21,4 @@
 #define EADDRINUSE 98
 #define ENOTCONN 107
 #define EALREADY 114
+#define E2BIG 7
