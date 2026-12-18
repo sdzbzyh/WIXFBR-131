@@ -18,6 +18,16 @@
 #define VA_getenv          0x9DC01F84u   /* getenv(name) 单串参数多现场 */
 #define VA_debug_stub      0x9DC1B350u   /* debug() 空桩（jr $ra），可直调吞参 */
 #define VA_do_printenv     0x9DC0C8A0u   /* do_printenv(cmdtp,flag,argc,argv) 真身 */
+#define VA_strcmp          0x9DC1AD68u   /* strcmp(a,b) 69 现场（RE地图 §十五） */
+/* net/eth.c 包装层（§十五 函数体实证；调用约定：$t9=入口后 jalr，gp-disp 序言） */
+#define VA_eth_halt        0x9DC04700u   /* eth_halt() → dev->halt@0x2c */
+#define VA_eth_send        0x9DC04758u   /* eth_send(pkt,len) → dev->send@0x28 */
+#define VA_eth_rx          0x9DC0478Cu   /* eth_rx() → dev->recv@0x24 */
+#define VA_eth_register    0x9DC04A20u   /* eth_register(dev) */
+#define VA_eth_init        0x9DC04AECu   /* eth_init(bd) → dev->init@0x20(dev,bd) */
+#define VA_eth_devices     0x9DC2D2E4u   /* eth_device* 链头 */
+#define VA_eth_current     0x9DC2D2E8u   /* eth_device* 当前 */
+/* eth_device 布局：name@0x00 state@0x1c init@0x20 recv@0x24 send@0x28 halt@0x2c next@0x30 */
 
 /* ---- 证据 B：调用形态候选（复核后转 A） ---- */
 #define VA_puts            0x9DC1B0FCu   /* ×118 单串 */
@@ -54,14 +64,10 @@
 #define VA_flash_read      0x00000000u
 #define VA_flash_write     0x00000000u   /* uci ubootkit.write=1 才允许 */
 #define VA_flash_erase     0x00000000u   /* uci ubootkit.write=1 才允许 */
-#define VA_eth_init        0x00000000u
-#define VA_eth_rx          0x00000000u
-#define VA_eth_tx          0x00000000u
-#define VA_eth_halt        0x00000000u
 #define VA_NetLoop         0x00000000u
-#define VA_net_send_packet 0x00000000u
-#define VA_net_set_udp_handler 0x00000000u
-#define VA_net_get_udp_handler 0x00000000u
-#define VA_string_to_ip    0x00000000u
+#define VA_net_send_packet 0x00000000u   /* 可 shim→eth_send */
+#define VA_net_set_udp_handler 0x00000000u  /* 自实现（载荷内部） */
+#define VA_net_get_udp_handler 0x00000000u  /* 自实现（载荷内部） */
+#define VA_string_to_ip    0x00000000u   /* 自实现（trivial） */
 
 #endif
