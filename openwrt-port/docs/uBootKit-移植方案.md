@@ -216,3 +216,23 @@ uBootKit 前端（main.js）依赖的 API 由 Linux 侧 CGI（`/ubootkit/api/`�
 - **MD5 定谳**：G 函数=y&z 误写（应 y&~z）——与 kernel lib/crypto/md5.c 对拍揪出；
   主机已知向量 4/4（tests/test_md5.py）。call_func_capture 改 int 返回（webterm 赋值用）。
 - **验证**：ubkk.bin=162096B SPECIAL3=0 arch=5，标记六项在 bin 实证，全测试 OK。
+
+## Web 端实测修复 v7（LuCI themes/null）——2026-12-18
+
+**实测报错**：`Unable to render any theme header template … themes/null/header …
+Unable to load Lua runtime`。静态判读链（未盲试）：runtime.uc trycompile→init_lua→
+dispatcher `require('lua')` 失败（ucode-mod-lua 本就不该用到）←主题路径 themes/null
+←`uci.get('luci','main','mediaurlbase')`=null←**libuci 直读 /etc/config 无 luci 配置**。
+
+**根因**=uci 配置存储分裂（两套库）：包装器/usr/bin/uci 写 jffs2 库
+（`uci -c /mnt/jffs2/openwrt/config`）；LuCI 的 ucode uci 模块 `cursor()`=libuci
+默认库 /etc/config。91-uci-defaults 写的 mediaurlbase 落在 jffs2 库，LuCI 永远看不见。
+全站模板皆 .ut（零 .htm），"Lua runtime"是误导性尾巴。
+
+**修复（v7，本地重建 build_tag=v7-local-20261218）**：
+1. `overlay/etc/config/luci` 新增种子（mediaurlbase=/luci-static/bootstrap 等）——
+   即使 jffs2 未挂载/未播种，主题也直接可渲染；
+2. `openwrt.rc` 步骤 2 播种（cp -n 不覆盖既有）后 `mount -o bind` 存储覆盖
+   /etc/config——读写侧合一；bind 失败退只读种子模式（可诊断可降级）；
+3. 回归防护 tests UciStoreUnify×2（46/46 OK）。镜像核验：/etc/config/luci 在、
+   bind 行在、uci-defaults 三件 755、cgi-bin/luci 755。

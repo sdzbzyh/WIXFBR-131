@@ -27,12 +27,29 @@ mkdir -p /var/run/ubus /var/run /var/log /tmp/run /tmp/openwrt 2>/dev/null
 
 # ---- 2) uci 持久存储（/mnt/jffs2/openwrt/config）----
 # /usr/bin/uci 是包装器：uci-bin -c /mnt/jffs2/openwrt/config（见 overlay）
+# v6 实测修复（LuCI "themes/null / Unable to load Lua runtime" 根因）：LuCI 的
+# ucode uci 模块经 libuci 直读 /etc/config，与包装器的 jffs2 存储分裂，mediaurlbase
+# 始终读不到→主题名成 null。此处播种（cp -n 不覆盖既有）后 bind-mount 存储覆盖
+# /etc/config，读写侧合一；bind 失败（如内核无 bind）退回只读种子模式，
+# mediaurlbase 已随镜像种子可渲染主题，只是持久写不可见——可诊断可降级。
 uci_ok=0
 if [ -x /usr/bin/uci-bin ]; then
 	uci_ok=1
 	echo "[$(date '+%F %T' 2>/dev/null)] uci store ready" >&3
 else
 	say "FAIL uci-bin missing"
+fi
+if mkdir -p /mnt/jffs2/openwrt/config 2>/dev/null; then
+	cp -n /etc/config/* /mnt/jffs2/openwrt/config/ 2>/dev/null
+	if mount -o bind /mnt/jffs2/openwrt/config /etc/config 2>/dev/null; then
+		echo "[$(date '+%F %T' 2>/dev/null)] uci store bind ok" >&3
+	else
+		echo "[$(date '+%F %T' 2>/dev/null)] uci store bind FAIL (read-only seed mode)" >&3
+		say "WARN uci bind fail"
+	fi
+else
+	echo "[$(date '+%F %T' 2>/dev/null)] uci store mkdir FAIL" >&3
+	say "WARN uci store mkdir fail"
 fi
 
 # ---- 3) uci-defaults（一次性初始化；成功后自删）----

@@ -8,6 +8,15 @@
   inittab 校验、保留区校验、构建标记、内核/uBoot 位置与摘要。
 - `U7-openwrt-stage1.bin` — 阶段一历史构建产物（已被上方新镜像取代，留档比对）。
 
+v7（2026-12-18）变更：修复 LuCI 主题报错（"Unable to render any theme header
+template … themes/null/header … Unable to load Lua runtime"）。根因=uci 配置存储
+分裂：`/usr/bin/uci` 包装器读写 jffs2 存储（/mnt/jffs2/openwrt/config），而 LuCI 的
+ucode uci 模块经 libuci 直读 /etc/config——mediaurlbase 从未被 LuCI 看到→主题名
+成 null→模板路径落空→误报"Lua runtime"（全站模板皆 .ut，Lua 桥本就无需）。
+修复：①镜像种子 /etc/config/luci（mediaurlbase/resourcebase/lang，未挂 jffs2 亦可
+渲染主题）；②openwrt.rc 播种（cp -n）后 bind-mount 存储覆盖 /etc/config（读写侧
+合一，bind 失败可降级可诊断）。
+
 v5（2026-12-18）变更：①修复 /cgi-bin/luci Bad Gateway（厂商 busybox 无 env applet，
 `#!/usr/bin/env ucode` 零输出根因，shebang 直改 `#!/usr/bin/ucode`）；②/uBootKit/
 独立维护站与其 CGI 端点为误添加，整套不进镜像（bootloader 管理由 uBootKit U-Boot 侧

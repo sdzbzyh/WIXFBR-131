@@ -286,5 +286,28 @@ class WrapperHardening(unittest.TestCase):
         self.assertIn("iptables -I INPUT", text)
 
 
+class UciStoreUnify(unittest.TestCase):
+    """uci 存储合一回归防护（2026-18-18 实测：LuCI themes/null 根因=config 存储分裂）。
+    LuCI 的 ucode uci 模块经 libuci 直读 /etc/config；usr/bin/uci 包装器写 jffs2
+    存储。必须：①镜像种子 /etc/config/luci 带 mediaurlbase（未挂载 jffs2 也可渲染主题）；
+    ②openwrt.rc 播种后 bind-mount 存储覆盖 /etc/config（读写侧合一）。"""
+
+    def test_luci_config_seeded(self):
+        p = OVERLAY_DIR / "etc" / "config" / "luci"
+        self.assertTrue(p.is_file(), "overlay/etc/config/luci 种子必须存在")
+        text = p.read_text(encoding="utf-8")
+        self.assertIn("mediaurlbase '/luci-static/bootstrap'", text)
+        self.assertIn("resourcebase '/luci-static/resources'", text)
+        self.assertIn("option lang ", text)
+
+    def test_openwrt_rc_binds_store(self):
+        text = OPENWRT_RC.read_text(encoding="utf-8")
+        self.assertIn("/mnt/jffs2/openwrt/config", text)
+        self.assertIn("cp -n /etc/config/* /mnt/jffs2/openwrt/config/", text,
+                      "启动须先播种（cp -n 不覆盖既有用户配置）")
+        self.assertIn("mount -o bind /mnt/jffs2/openwrt/config /etc/config", text,
+                      "启动须 bind-mount 存储覆盖 /etc/config 统一读写侧")
+
+
 if __name__ == "__main__":
     unittest.main()
