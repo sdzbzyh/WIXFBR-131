@@ -286,3 +286,23 @@ bootmngr 自行再臂。
 
 **v7.8/载荷 v4.3**：ubkk.bin **175188B** sha256=69f238c46beb1a3d87ba56de773d780ead1b68fa67bb476de6f51f9baf517255；
 rootfs 11051008B sha=77ee8023…；入口码序 prologue→清bss(sw$zero@idx22)→捕gp(idx28) 实证。
+
+**v7.9**（LuCI 二弹：真机制复现定谳+全 null 点锁死）：
+- 2026-12-19 实机回传：v7.7 rootfs（11051008B）烧入后 /cgi-bin/luci 仍同崩
+  （dispatcher.uc:960→runtime.uc:133 "left-hand side expression is null"）。
+- 真机制复现器（tools/luci-template-repro/）：真 ucode + 真 runtime.uc
+  （proto 链/include 全机制）+设备真值桩（boardinfo=null、mediaurlbase=bootstrap）。
+  **未补 themes/bootstrap/header.ut:21 复现设备同错**；overlay 补丁下 T1–T8 全绿
+  （登录 root/错密、fallback、chrome blank=false、version=null 最坏、全 null）。
+- 崩链定谳：登录渲染 include('header')→template/header.ut:7→themes/bootstrap/header.ut
+  （boardinfo=null→line 21 `boardinfo.hostname` 抛→fallback 同抛→die@960）。**板件
+  ubus 空=本机真值，凡模板对 null 取成员必抛**。
+- v7.9 锁死点：themes/bootstrap/header.ut boardinfo?.×3（v7.5 起）+
+  themes/bootstrap/footer.ut version?.×6（本轮新增，最坏情形 T7 实证）+
+  template/sysauth.ut https_ports 兜底。附带：tools/luci-template-repro/ 留档。
+- 产物：rootfs 11051008B sha256=e570e1c4746f1dd5…（v7.8=77ee8023…≠）；
+  全镜像 16MB sha=987c750b…；ubkk v4.3 不变 175188B sha=69f238c4…。
+- 核验：hsqs 魔数/header×2+rootfs_type/footer×6/sysauth×6/no-ubootkit/模板 644/
+  全树无 777/boot 5 件/提取件本体过 T1–T8。
+- 设备判别（先判后烧）：`grep -c 'boardinfo?' /usr/share/ucode/luci/template/themes/bootstrap/header.ut`
+  =2 已带补丁（=0 则旧件需重烧）；`grep -c 'version?' .../themes/bootstrap/footer.ut` =6 v7.9。
