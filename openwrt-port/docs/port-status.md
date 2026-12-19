@@ -231,3 +231,36 @@ sf erase 整分区→sf write→分块回读校验→JSON；上传窗 0xBE600000
 兜底（写端不可用才降级）：控制台 `tftp 0xBE600000 U7-openwrt-rootfs.bin` +
 `sf erase 0x0 0xC00000` + `sf write 0xBE600000 0x0 0xA8A000`（无回读校验）。
 编程器整片写后 bootdelay 回 0：须在 v7.5 根内 `fw_setenv bootdelay 3` 重建窗口。
+
+## 2026-12-19 实机 v4 首跑判读与 v4.1 修正（真机日志定谳）
+
+**实机战果（v4 自测链）**：printf/gp=0x9DC34620 ✓；cmdtbl 双槽真表（autoscr/go/
+reset/unlzma/bootm/boot/bootd/iminfo 8 行真名）✓；find_cmd 真入口四字=
+**0x3C1C0002 0x279C7A90 0x0339E021 0x27BDFFC8**（lui $gp,**2** 非 3——旧注释错字，
+真机印证）；find_cmd("help"/"printenv") 真行指针 ✓；run_command("printenv")
+全链通 rc=0（env 全量输出）✓；CP0 160MHz 精确 ✓。
+
+**eth -1 根因（v4.1 已修）**：dev* = malloc 堆对象（实机 **0x9b0601d8**），旧校验窗
+0x9DBF0000..0x9DE00000 只认码窗恒拒 → eth_getdev=0 → init/halt=-1 → net 未起。
+修：dev* 窗改 RAM 窗 0x80000000..0xC0000000（SB/fn 仍码窗）；eth_init 传合成 bd_t
+（驱动簇反汇编实证 $a1 全 MMIO/串参，无 bd 结构解引用）；vtable 印字恒用 devp 裸值。
+RX 钩（netglue_hook）：帧形双序判定+原样转发已就绪，试运行自打印槽址。
+
+**实机 env 定谳（IP 全纠正）**：ipaddr=**192.168.15.1**（设备=LuCI/failsafe Web 地址）、
+serverip=**192.168.15.2**（tftp 服务器=PC）、gatewayip=192.168.15.254、
+ethaddr=00:1D:88:1F:93:B9、bootdelay=5、ethact=Beceem ethernet。
+分区（mtdparts 实证）：fs0 12288k@0｜uboot 256k@0xC00000｜jffs2 1280k@0xC40000｜
+reserved0 1536k@0xD80000｜dsd 64k@0xF00000｜dsd1 64k@0xF10000｜env 256k@0xF80000｜
+cs 64k@0xFF0000；Flash.1: fs1 12288k@0｜reserved1 4096k@0xC00000（第二片）。
+写端四分区白名单（uboot/fs0/jffs2/env）与实机分区表吻合。
+
+**LuCI 仍崩判读**：runtime.uc:133 die(ex) ← dispatcher.uc:960 = **sysauth 渲染链**
+（theme_sysauth→fallback 'sysauth'）= 已定谳的 header.ut boardinfo 崩点——设备根
+未刷 v7.5/7.6（修补件不在机）所致，非修复失效。v7.6 随片（内片 ubkk=v4.1）。
+
+**v7.6 交付件**：U7-openwrt.bin sha=694f3cda…；rootfs.bin 11051008B sha=143ee38d…；
+ubkk.bin v4.1 **173776B** sha=655ba09c2e8f89ec233aa5267b1adb50adea9807e02753a251f24d173cf90e3f。
+61/61 tests（新增真机指纹锁+RAM 窗锁）。刷写（PC=192.168.15.2 起 tftp）：
+`tftp 0xBE600000 U7-openwrt-rootfs.bin; sf probe 0 0 0; sf erase 0x0 0xC00000;
+sf write 0xBE600000 0x0 $filesize`（$filesize 自适应防错长）→
+`sqload 0x0 ubkk.bin 0x9E000000; go 0x9E000000` → Web http://192.168.15.1。

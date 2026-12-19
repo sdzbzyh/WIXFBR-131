@@ -506,14 +506,16 @@ void net_set_udp_header(u8 *pkt, struct in_addr dest, int dport, int sport, int 
  * dev* 双级寻址（0x9DC04454 簇逐句实证）：槽 0x9DC2C63C → SB 锚 → [SB-0x2D18]。
  * vtable 布局（分发现场签名铁证，旧记 send/recv 互换已改正）：
  *   init@0x20(dev,bd)｜send@0x24(dev,pkt,len)｜recv@0x28(dev)｜halt@0x2c(dev)。
- * 呼前指针三重校验：dev 与 fn 均须 4 对齐且落码窗 0x9DBF0000..0x9DE00000，
- * 否则拒绝呼调并回负值（自证只读、零盲呼）。 */
+ * 呼前指针分层校验（2026-12-19 实机勘误）：SB/槽落码窗 0x9DBF0000..0x9DE00000；
+ * **dev* 是 malloc 堆对象**（实机 0x9b0601d8），须落 RAM 窗 0x80000000..0xC0000000
+ * （KSEG0/KSEG1 512MB）——旧窗只认码窗恒拒真堆指针（v4 实机 eth 全 -1 根因）；
+ * fn（函数指针）恒落码窗。否则拒绝呼调并回负值（自证只读、零盲呼）。 */
 static u32 eth_dev_ptr(void) {
     u32 sb = *(volatile u32 *)VA_ETH_SB_SLOT;
     u32 p;
     if (!(sb >= 0x9DBF0000u && sb < 0x9DE00000u && (sb & 3u) == 0)) return 0;
     p = *(volatile u32 *)(sb + ETH_CUR_OFF);
-    return (p >= 0x9DBF0000u && p < 0x9DE00000u && (p & 3u) == 0) ? p : 0;
+    return (p >= 0x80000000u && p < 0xC0000000u && (p & 3u) == 0) ? p : 0;
 }
 static int eth_slot_call(int off, int a0, int a1) {
     u32 dev = eth_dev_ptr();
@@ -533,7 +535,13 @@ static int eth_slot_call3(int off, int a0, int a1, int a2) {
 }
 int eth_getdev(void) { return (int)eth_dev_ptr(); }
 int eth_halt(void)    { return eth_slot_call(ETH_HALT_OFF, (int)eth_dev_ptr(), 0); }   /* halt(dev) */
-int eth_init(void)    { return eth_slot_call(ETH_INIT_OFF, (int)eth_dev_ptr(), 0); }   /* init(dev,bd) */
+static u8 s_bd[64] = {0};   /* 合成 bd_t 兜底（.data 显式清零；bi_enetaddr@8=U-Boot 1.3.4 布局） */
+int eth_init(void) {                                                              /* init(dev,bd) */
+    /* 驱动簇反汇编实证无 bd 结构解引用（$a1 全为 MMIO/串参），传合成缓冲=零成本保险 */
+    int i;
+    for (i = 0; i < 6; i++) s_bd[8 + i] = net_ethaddr[i];
+    return eth_slot_call(ETH_INIT_OFF, (int)eth_dev_ptr(), (int)s_bd);
+}
 int eth_rx(void)      { return eth_slot_call(ETH_RECV_OFF, (int)eth_dev_ptr(), 0); }   /* recv(dev) */
 int eth_send(u8 *pkt, int len) {                                                   /* send(dev,pkt,len) */
     return eth_slot_call3(ETH_SEND_OFF, (int)eth_dev_ptr(), (int)pkt, len);

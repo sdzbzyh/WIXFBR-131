@@ -81,6 +81,23 @@ class VaTableTruth(unittest.TestCase):
                       "0x9DC2CF68", "0x9DC2CAE4", "0x9DBFAC04"):
             self.assertNotIn(stale, va_live, f"旧错值 {stale} 不得回潮（活代码区）")
 
+    def test_hw_proven_prologue_fingerprint(self):
+        """实机印证的 find_cmd 真入口四字（2026-12-19 串口日志）：lui $gp,2 非 3。"""
+        main = (SRC / "src" / "main.c").read_text(encoding="utf-8")
+        self.assertIn("0x3C1C0002", main)
+        self.assertNotIn("0x3C1C0003", main)
+        va = (SRC / "src" / "va_table.h").read_text(encoding="utf-8")
+        self.assertNotIn("0x3C1C0003", self._strip_comments(va))
+        self.assertNotIn("0x27BDFF80", main)
+
+    def test_devptr_ram_window(self):
+        """dev* 是 malloc 堆对象（实机 0x9b0601d8）→ 校验窗须 RAM 窗非码窗。"""
+        ng = (SRC / "src" / "netglue.c").read_text(encoding="utf-8")
+        self.assertIn("p >= 0x80000000u && p < 0xC0000000u", ng)
+        self.assertIn("static u8 s_bd[64] = {0};", ng)
+        hk = (SRC / "src" / "netglue_hook.c").read_text(encoding="utf-8")
+        self.assertIn("dev < 0x80000000u || dev >= 0xC0000000u", hk)
+
     def test_eth_offsets_true_layout(self):
         va = (SRC / "src" / "va_table.h").read_text(encoding="utf-8")
         self.assertIn("#define ETH_INIT_OFF   0x20", va)

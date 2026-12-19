@@ -128,8 +128,8 @@ int __attribute__((section(".text.ubkk_main"))) ubkk_main(void) {
         P5("[uBootKit] find_cmd@%#x words: %#x %#x %#x %#x\n", VA_find_cmd,
            (int)*(volatile u32 *)VA_find_cmd, (int)*(volatile u32 *)(VA_find_cmd + 4),
            (int)*(volatile u32 *)(VA_find_cmd + 8), (int)*(volatile u32 *)(VA_find_cmd + 12));
-        /* 真入口四字应=0x3C1C0003 0x279C7A90 0x0339E021 0x27BDFFC8
-         * （lui $gp,3; addiu $gp,$gp,0x7a90; addu $gp,$gp,$t9; addiu $sp,-0x80）
+        /* 真入口四字=0x3C1C0002 0x279C7A90 0x0339E021 0x27BDFFC8（2026-12-19 实机印证）
+         * （lui $gp,2; addiu $gp,$gp,0x7a90; addu $gp,$gp,$t9; addiu $sp,-0x38）
          * ——日志自证入口=真 find_cmd（2026-12-19 全身定谳）。 */
     }
 

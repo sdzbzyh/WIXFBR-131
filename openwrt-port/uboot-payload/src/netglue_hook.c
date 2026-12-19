@@ -3,7 +3,7 @@
  * 厂商 U-Boot（1.3.4 系）NetReceive 为"死代码不可达"或经运行时指针派发（2026-12-18
  * RE：0x9DC01A20/0x9DC02F78 全静态呼法零引用；GOT/表区文件内容与槽值互证存疑）。
  * 因此钩子不硬编码槽址，改为运行时自寻：
- *   1) dev = *(eth_device**)0x9DC33FB0，recv = dev->recv@+0x24；
+ *   1) dev = *(eth_device**)0x9DC33FB0，recv = dev->recv@+0x28；
  *   2) 逐字扫 recv 码：lw $t9,imm($gp)=0x8F99xxxx + jalr $t9=0x0320F809 → 候选槽；
  *   3) 排除已知 libc 槽（va_table 已钉值）→ 其余槽全换转发适配器；
  *   4) 适配器先记参、帧形判定（proto@+12 ∈ {0x0800,0x0806} 且 len∈[14,1522]）
@@ -146,7 +146,7 @@ void net_hook_try_install(void) {
         dev = (sb >= 0x9DBF0000u && sb < 0x9DE00000u && (sb & 3u) == 0)
             ? *(volatile u32 *)(sb + ETH_CUR_OFF) : 0;
     }
-    if (!dev || dev < 0x9DBF0000u || dev >= 0x9DE00000u || (dev & 3u)) {
+    if (!dev || dev < 0x80000000u || dev >= 0xC0000000u || (dev & 3u)) {   /* dev*=堆对象（2026-12-19 实机勘误） */
         printf("[uBootKit] rx hook: no eth_device yet\n"); return;
     }
     recv = *(volatile u32 *)(dev + ETH_RECV_OFF);
