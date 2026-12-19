@@ -196,3 +196,38 @@ v3 用的 0x9DC0CE38/0x9DC0CE3C 均非入口（中段/错映）=暖复位死点�
   （uci-defaults×3、修补模板在片、无 /www/ubootkit、全 mode 644/755、六件 ELF R1、
   ubkk sha 对表）；**59/59 tests OK**（新增 v4 常量锁+LuCI 修补锁回归）。
 - rootfs.bin=image[:11051008]（手工派生，sha256=15b6d9c1…）。
+
+## 2026-12-19 failsafe Web 访问条件定谳（用户质询澄清，实证补记）
+
+**它由谁提供**：failsafe Web = **ubkk.bin 载荷服务**（failsafe_beceem.c 写端 +
+vendor_failsafe 模块 + vendor_net httpd/telnetd/dhcpd 移植）。厂商 U-Boot
+（0xC00000-0xC40000 段）字符串实证 **0 个** failsafe/http/telnet/upload/webterm
+命中（仅 DHCP client+sqload bootcmd）——**载荷不跑 = Web 不存在**。v3 死点后该
+Web 至今从未存在过。
+
+**全部触发条件**（缺一不可）：
+1. U-Boot 控制台可达 = 开机 3s 窗口（env bootdelay=3；整片烧写会还原 bootdelay=0）。
+2. 控制台手动加载：`sqload 0x0 ubkk.bin 0x9E000000; go 0x9E000000`（或
+   `tftp 0x9E000000 ubkk.bin` + `go 0x9E000000`）。**ubkk.bin 必须是 v4**（v3 死点）。
+3. 自测链全过 → net 就绪：httpd:80 / telnetd:23 / dhcpd，IP=env ipaddr（出厂
+   192.168.15.2，serverip=192.168.15.254）。PC 接 LAN 同网段。
+4. 浏览器 http://192.168.15.2 → 首页 "uBootKit U-Boot failsafe (M1)"。
+5. 在线至 tcp_done/复位/断电。写门 PIN（1000+ticks%9000）在**串口**打印，
+   `/unlock?pin=` 解锁后方可 POST /upload。
+
+**写端（failsafe_beceem.c 实证）**：POST /upload key=uboot|firmware|jffs2|env
+（fs0=firmware，hsqs 魔数检；jffs2=0x1985；env=VV-ENV-；uboot=0x0F/0x03）→
+sf erase 整分区→sf write→分块回读校验→JSON；上传窗 0xBE600000（≤12MiB）、
+回读 scratch 0x9E500000。备份=POST /backup（full|range）。重启=/reboot。
+
+**一次性正确顺序**（此前"方案 A：v7.3 在跑→进 failsafe Web"为结构性错误，已废）：
+前提（只读）`fw_printenv bootdelay`（或控制台 `printenv bootdelay`）；若 0 则用户
+执行 `fw_setenv bootdelay 3`。
+① PC：tftp 目录放 **ubkk.bin（v4）**+**U7-openwrt-rootfs.bin**，IP=192.168.15.254；
+② 重启→3s 窗口进 `Beceem-5350 #`；
+③ `tftp 0x9E000000 ubkk.bin`→`go 0x9E000000`→v4 自测日志→服务在线；
+④ http://192.168.15.2 → /unlock?pin=<串口PIN> → /upload key=firmware 刷 rootfs
+（PIN+hsqs 检+回读校验全在）→ /reboot → v7.5 根。
+兜底（写端不可用才降级）：控制台 `tftp 0xBE600000 U7-openwrt-rootfs.bin` +
+`sf erase 0x0 0xC00000` + `sf write 0xBE600000 0x0 0xA8A000`（无回读校验）。
+编程器整片写后 bootdelay 回 0：须在 v7.5 根内 `fw_setenv bootdelay 3` 重建窗口。
