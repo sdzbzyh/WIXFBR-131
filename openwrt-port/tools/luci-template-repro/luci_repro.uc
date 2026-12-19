@@ -83,3 +83,16 @@ e8.version = null;
 e8.dispatched = null;
 e8.ctx = {};
 trial('T8 sysauth all-null', e8, { duser: 'root', fuser: null }, 'themes/bootstrap/sysauth');
+
+// T9-T12: ubus=null（实机真值：connect() 失败=总线死）——历轮桩洞补口
+function dead_env() {
+	let e = base_env();
+	e.ubus = null;
+	return e;
+}
+trial('T9 theme-sysauth ubus=null', dead_env(), { duser: 'root', fuser: null }, 'themes/bootstrap/sysauth');
+trial('T10 fallback ubus=null', dead_env(), { duser: 'root', fuser: null }, 'sysauth');
+let e11 = dead_env(); e11.version = null;
+trial('T11 chrome ubus+ver=null', e11, { blank_page: false }, 'themes/bootstrap/header');
+let e12 = dead_env(); e12.version = null; e12.ubus = null;
+trial('T12 footer ubus+ver=null', e12, { blank_page: false }, 'themes/bootstrap/footer');

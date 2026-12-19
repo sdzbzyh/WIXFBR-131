@@ -12,3 +12,9 @@ mediaurlbase=/luci-static/bootstrap、uhttpd.listen_https 等）渲染六模板�
 历史判读：未补 themes/bootstrap/header.ut:21（boardinfo.hostname）复现设备同错
 "left-hand side expression is null"；overlay 三件（template/sysauth.ut +
 themes/bootstrap/header.ut + themes/bootstrap/footer.ut）下 T1–T8 全绿。
+
+2026-12-19 三弹增补：T9–T12 = **ubus=null 场景**（实机 connect() 失败=env.ubus=null，
+模板 `ubus.call` = null.call = "left-hand side expression is null"）。历轮桩里
+ubus 恒为对象=真凶掩蔽之根；负对照（去掉 ubus?.）必崩 header.ut:11。
+判读口径：T1–T12 全 RENDER OK 才可交付；报错含 --render-stack file:line 为
+runtime 自报钉输出（残余 null 点自己报位置）。
