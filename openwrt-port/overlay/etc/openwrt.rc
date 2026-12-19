@@ -26,7 +26,15 @@ say() { # 受控的串口标记（仅关键节点）
 	echo "openwrt.rc: $*" > /dev/console 2>/dev/null
 }
 
-say "start v7.3"
+say "start v7.12"
+
+# 看门狗保活兜底（2026-12-19）：厂商链 setup_np.msh 已 load_watchdog
+# （watchdog.ko hbfail_limit=2，靠 msg_center 心跳）；本兜底在 openwrt.rc
+# 窗口内每 10s 踢 /dev/watchdog，防止心跳断供复位环。仅喂，不臂、不改时长。
+if [ -e /dev/watchdog ]; then
+	( while :; do echo 1 > /dev/watchdog 2>/dev/null; /bin/sleep 10; done ) &
+	say "wdt feeder armed (/dev/watchdog, 10s)"
+fi
 echo "[$(date '+%F %T' 2>/dev/null)] ==== openwrt.rc v7.3 boot $(cat /proc/uptime 2>/dev/null) ====" >&3
 
 # ---- 1) 运行目录 ----

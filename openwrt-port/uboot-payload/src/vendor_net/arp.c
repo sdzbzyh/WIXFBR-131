@@ -173,6 +173,9 @@ void arp_receive(struct ethernet_hdr *et, struct ip_udp_hdr *ip, int len)
 		debug_cond(DEBUG_DEV_PKT, "Got ARP REQUEST, return our IP\n");
 		pkt = (uchar *)et;
 		eth_hdr_size = net_update_ether(et, et->et_src, PROT_ARP);
+		/* 回程源 MAC=本机（net_update_ether 只改目的；请求是广播→源残留 ff:ff 会被
+		 * 对端网卡按"源禁广播"过滤——2026-12-19 实机 ARP 有去无回根因） */
+		memcpy(et->et_src, net_ethaddr, 6);
 		pkt += eth_hdr_size;
 		arp->ar_op = htons(ARPOP_REPLY);
 		memcpy(&arp->ar_tha, &arp->ar_sha, ARP_HLEN);

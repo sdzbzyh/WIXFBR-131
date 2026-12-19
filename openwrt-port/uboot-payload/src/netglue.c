@@ -547,6 +547,14 @@ int eth_send(u8 *pkt, int len) {                                                
     return eth_slot_call3(ETH_SEND_OFF, (int)eth_dev_ptr(), (int)pkt, len);
 }
 int net_send_packet(u8 *pkt, int len) {
+    static int s_tx_log = 0;
+    if (s_tx_log < 10) {
+        s_tx_log++;
+        printf("[uBootKit] tx #%d %dB proto=%04x dst=%02x:%02x:%02x:%02x:%02x:%02x\n",
+               s_tx_log, len, (len >= 14) ? (u16)((pkt[12] << 8) | pkt[13]) : 0,
+               (len >= 6) ? pkt[0] : 0, (len >= 6) ? pkt[1] : 0, (len >= 6) ? pkt[2] : 0,
+               (len >= 6) ? pkt[3] : 0, (len >= 6) ? pkt[4] : 0, (len >= 6) ? pkt[5] : 0);
+    }
     return eth_send(pkt, len);
 }
 
