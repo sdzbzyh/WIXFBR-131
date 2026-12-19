@@ -502,29 +502,42 @@ void net_set_udp_header(u8 *pkt, struct in_addr dest, int dport, int sport, int 
     ip->udp_xsum = 0;
 }
 
-/* ================= eth：vtable 直呼（VA_eth_* 簇错位禁用 2026-12-18） =================
- * dev = [0x9DC33FB0]（eth_device* 当前全局，运行时填充）。
- * vtable 布局（§十三 分发现场逆推）：init@0x20(recv... 实为 init) —— 定谳注：
- *   init@0x20(dev,bd)｜recv@0x24()｜send@0x28(pkt,len)｜halt@0x2c()。
- * 呼前指针三重校验：dev 与 fn 均须 4 对齐且落码窗 0x9DC00000..0x9DE00000，
+/* ================= eth：vtable 直呼（2026-12-19 真映射定谳版） =================
+ * dev* 双级寻址（0x9DC04454 簇逐句实证）：槽 0x9DC2C63C → SB 锚 → [SB-0x2D18]。
+ * vtable 布局（分发现场签名铁证，旧记 send/recv 互换已改正）：
+ *   init@0x20(dev,bd)｜send@0x24(dev,pkt,len)｜recv@0x28(dev)｜halt@0x2c(dev)。
+ * 呼前指针三重校验：dev 与 fn 均须 4 对齐且落码窗 0x9DBF0000..0x9DE00000，
  * 否则拒绝呼调并回负值（自证只读、零盲呼）。 */
 static u32 eth_dev_ptr(void) {
-    u32 p = *(volatile u32 *)VA_eth_bss_dev;
-    return (p >= 0x9DC00000u && p < 0x9DE00000u && (p & 3u) == 0) ? p : 0;
+    u32 sb = *(volatile u32 *)VA_ETH_SB_SLOT;
+    u32 p;
+    if (!(sb >= 0x9DBF0000u && sb < 0x9DE00000u && (sb & 3u) == 0)) return 0;
+    p = *(volatile u32 *)(sb + ETH_CUR_OFF);
+    return (p >= 0x9DBF0000u && p < 0x9DE00000u && (p & 3u) == 0) ? p : 0;
 }
 static int eth_slot_call(int off, int a0, int a1) {
     u32 dev = eth_dev_ptr();
     u32 fn;
     if (!dev) return -1;
     fn = *(volatile u32 *)(dev + off);
-    if (!(fn >= 0x9DC00000u && fn < 0x9DE00000u && (fn & 3u) == 0)) return -2;
+    if (!(fn >= 0x9DBF0000u && fn < 0x9DE00000u && (fn & 3u) == 0)) return -2;
     return vacall2((const void *)fn, a0, a1);
 }
+static int eth_slot_call3(int off, int a0, int a1, int a2) {
+    u32 dev = eth_dev_ptr();
+    u32 fn;
+    if (!dev) return -1;
+    fn = *(volatile u32 *)(dev + off);
+    if (!(fn >= 0x9DBF0000u && fn < 0x9DE00000u && (fn & 3u) == 0)) return -2;
+    return vacall3((const void *)fn, a0, a1, a2);
+}
 int eth_getdev(void) { return (int)eth_dev_ptr(); }
-int eth_halt(void)    { return eth_slot_call(0x2c, 0, 0); }
-int eth_init(void)    { return eth_slot_call(0x20, (int)eth_dev_ptr(), 0); }
-int eth_rx(void)      { return eth_slot_call(0x24, 0, 0); }
-int eth_send(u8 *pkt, int len) { return eth_slot_call(0x28, (int)pkt, len); }
+int eth_halt(void)    { return eth_slot_call(ETH_HALT_OFF, (int)eth_dev_ptr(), 0); }   /* halt(dev) */
+int eth_init(void)    { return eth_slot_call(ETH_INIT_OFF, (int)eth_dev_ptr(), 0); }   /* init(dev,bd) */
+int eth_rx(void)      { return eth_slot_call(ETH_RECV_OFF, (int)eth_dev_ptr(), 0); }   /* recv(dev) */
+int eth_send(u8 *pkt, int len) {                                                   /* send(dev,pkt,len) */
+    return eth_slot_call3(ETH_SEND_OFF, (int)eth_dev_ptr(), (int)pkt, len);
+}
 int net_send_packet(u8 *pkt, int len) {
     return eth_send(pkt, len);
 }

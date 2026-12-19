@@ -45,7 +45,7 @@ class TestMd5(unittest.TestCase):
         open(os.path.join(cls.tmp, "t.c"), "w", encoding="utf-8").write(
             HARNESS_HEAD + body + HARNESS_MAIN)
         cls.exe = os.path.join(cls.tmp, "t")
-        subprocess.check_call([cc, "-O2", "-w", "-o", cls.exe,
+        subprocess.check_call([cc, "-O2", "-w", "-Wno-implicit-function-declaration", "-o", cls.exe,
                                os.path.join(cls.tmp, "t.c")])
 
     @classmethod

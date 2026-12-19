@@ -40,7 +40,7 @@ class TestGunzip(unittest.TestCase):
         open(os.path.join(cls.tmp, "compat_gunzip.c"), "w", encoding="utf-8").write(data)
         open(os.path.join(cls.tmp, "test.c"), "w", encoding="utf-8").write(HARNESS)
         cls.exe = os.path.join(cls.tmp, "t")
-        subprocess.check_call([cc, "-O2", "-w", "-o", cls.exe,
+        subprocess.check_call([cc, "-O2", "-w", "-Wno-implicit-function-declaration", "-o", cls.exe,
                                os.path.join(cls.tmp, "test.c"),
                                os.path.join(cls.tmp, "compat_gunzip.c")])
 

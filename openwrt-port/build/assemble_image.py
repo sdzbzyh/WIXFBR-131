@@ -316,14 +316,20 @@ def install_web_layer(rootfs: Path, web_dir: Path, extra: dict[str, ExtraFile]) 
 
 
 def extract_web_slice(rootfs: Path, slice_path: Path, extra: dict[str, ExtraFile],
-                      vendor_paths: set[str] | None = None) -> list[str]:
+                      vendor_paths: set[str] | None = None,
+                      overlay_dir: Path | None = None) -> list[str]:
     """Extract the CI-built OpenWrt LuCI rootfs slice (paths relative to rootfs
     root: www/luci-static, usr/{bin,sbin,lib,share,libexec}, lib/ld-musl*, ...).
     Metadata is normalized (root:root, exec-bit-derived mode, FIXED_MTIME) and
     every file is registered for validation. /etc/init.d/{uhttpd,rpcd,ubusd},
     /etc/openwrt.rc and /etc/config/ubootkit stay ours (slice must not ship
     conflicting ones; checked here), and no slice member may collide with a
-    vendor file (`vendor_paths`) — the web layer is additive only."""
+    vendor file (`vendor_paths`) — the web layer is additive only.
+    Overlay precedence: a slice member whose relative path also exists in
+    `overlay_dir` is skipped entirely (overlay already won via copy_overlay) —
+    our overlay carries the LuCI ucode template fixes (boardinfo null-safety,
+    sysauth https_port typo); validation checks those paths against the
+    overlay content, not the slice."""
     banned = {
         "etc/init.d/uhttpd", "etc/init.d/rpcd", "etc/init.d/ubusd",
         "etc/openwrt.rc", "etc/config/ubootkit", "bin/lighttpd",
@@ -331,6 +337,10 @@ def extract_web_slice(rootfs: Path, slice_path: Path, extra: dict[str, ExtraFile
     }
     if vendor_paths is None:
         vendor_paths = set()
+    overlay_files = (
+        {str(p.relative_to(overlay_dir)) for p in overlay_dir.rglob("*") if p.is_file()}
+        if overlay_dir is not None else set()
+    )
     validate_archive_members(slice_path)
     with tempfile.TemporaryDirectory(prefix="wixfbr-slice-") as tmp:
         tmpdir = Path(tmp)
@@ -343,6 +353,8 @@ def extract_web_slice(rootfs: Path, slice_path: Path, extra: dict[str, ExtraFile
                 continue
             if rel in banned:
                 raise ValueError(f"web slice must not contain {rel} (managed by the web layer)")
+            if rel in overlay_files:
+                continue  # overlay 优先（LuCI 模板修补件等，见 docstring）
             if rel in vendor_paths:
                 collisions.append(rel)
                 continue
@@ -549,7 +561,9 @@ def build(args: argparse.Namespace) -> list[str]:
                     m.name.lstrip("./") for m in tar.getmembers()
                     if m.isfile() or m.issym()
                 }
-            slice_added = extract_web_slice(rootfs, args.web_slice, extra, vendor_paths=vendor_members)
+            slice_added = extract_web_slice(rootfs, args.web_slice, extra,
+                                           vendor_paths=vendor_members,
+                                           overlay_dir=args.overlay)
         patch_inittab(rootfs)
         # 厂商 busybox 无 env applet：统一改写 #!/usr/bin/env X → #!/usr/bin/X
         shebang_fixed = fixup_env_shebangs(rootfs, extra)

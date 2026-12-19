@@ -58,6 +58,37 @@ class UploadTableMatchesPartitionMap(unittest.TestCase):
         self.assertIn("verified", self.src)
 
 
+class VaTableTruth(unittest.TestCase):
+    """va_table.h v4 真映射锁（2026-12-18/19 双锚+全身定谳；防回退到 RE 错映值）。"""
+
+    @staticmethod
+    def _strip_comments(text):
+        text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
+        return re.sub(r"//.*$", "", text, flags=re.M)
+
+    def test_va_table_constants(self):
+        va = (SRC / "src" / "va_table.h").read_text(encoding="utf-8")
+        va_live = self._strip_comments(va)
+        self.assertIn("0x9CFFA958u", va, "真映射基")
+        self.assertIn("0x9DC34620u", va, "厂商单 gp")
+        self.assertIn("#define VA_find_cmd        0x9DC0CB90u", va)
+        self.assertIn("#define VA_printf          0x9DC0D470u", va)
+        self.assertIn("VA_CMDTBL_START_SLOT  0x9DC2CCBCu", va)
+        self.assertIn("VA_CMDTBL_END_SLOT    0x9DC2C938u", va)
+        self.assertIn("VA_ETH_SB_SLOT        0x9DC2C63Cu", va)
+        # 旧错值禁回潮
+        for stale in ("0x9DC0CE38", "0x9DC0CE3C", "0x9DC33FB0", "0x9DC348CC",
+                      "0x9DC2CF68", "0x9DC2CAE4", "0x9DBFAC04"):
+            self.assertNotIn(stale, va_live, f"旧错值 {stale} 不得回潮（活代码区）")
+
+    def test_eth_offsets_true_layout(self):
+        va = (SRC / "src" / "va_table.h").read_text(encoding="utf-8")
+        self.assertIn("#define ETH_INIT_OFF   0x20", va)
+        self.assertIn("#define ETH_SEND_OFF   0x24", va)   # send=0x24（旧记互换已正）
+        self.assertIn("#define ETH_RECV_OFF   0x28", va)
+        self.assertIn("#define ETH_HALT_OFF   0x2c", va)
+
+
 class FrameworkUploadWindow(unittest.TestCase):
     def test_window_covers_fs0(self):
         ng = NETGLUE.read_text(encoding="utf-8", errors="replace")

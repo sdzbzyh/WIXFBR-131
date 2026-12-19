@@ -140,3 +140,59 @@ fmt，实机两次正确印出我方串——机理未明，但 P0 条件可复�
 
 **载荷 v3**：ubkk.bin 172520B sha256=478d27719a7c957262a9dbc6fcfe899e265bf26f7ee7b218c137b9d79b04d977；
 v7.4 镜像随片（build_tag=v7.4-local-20261218）；53/53 tests；提取核验全过。
+
+## 2026-12-19 双案定谳收口 —— 真映射 v4 载荷 + LuCI null 崩修复（v7.5）
+
+### 一、映射终审：真映射 VA = U7off + 0x9CFFA958（三锚定谳，全旧基作废）
+
+实机 v3 自测链回传判读后，运行时字锚与 U7.bin 全文件唯一命中互证：
+
+- **锚1**：实机 0x9DC0CE38 四字（0x24630001 0x10000016 0x26b3ffff 0x8e020000）
+  在 U7.bin 唯一命中 **0xC124E0** → D = 0x9DC0CE38 − 0xC124E0 = **0x9CFFA958**。
+- **锚2**：file 0xC0CE38 = VA 0x9DC07790（另一函数，非 find_cmd）与 file 0xC0CE38 区
+  cpload 三式收敛 **gp=0x9DC34620** = 实机捕获 gp 精确吻合。
+- **锚3**：printf 真身 file 0xC12B18 = VA 0x9DC0D470，教科书变参序言（0x448 帧+
+  va_list 区+GOT 取 vsprintf），cpload 同收敛 0x9DC34620——**printf 悖论就此解剖**
+  （旧反汇编看的是 file 0xC0D470=完全另一段码，从未执行过；实证>理论一锤定音）。
+
+旧基 0x9D000000（早期）与 0x9CFFAC04（RE）全部作废；RE 全表 VA 恒偏 **+0x2AC**。
+
+### 二、find_cmd 真身 = 0x9DC0CB90（v3 死点根因终审）
+
+0x9DC0CB90 起全函数逐句实证 = u-boot-1.3.4 find_cmd：strchr(name,'.')→len；
+gp−0x7964=**表起点槽 0x9DC2CCBC**、gp−0x7CE8=**表终点槽 0x9DC2C938**；
+24B 行遍历 strncmp 前缀+strlen 精确双判；xori $s1,1/movz 唯一折叠返行指针。
+v3 用的 0x9DC0CE38/0x9DC0CE3C 均非入口（中段/错映）=暖复位死点根因，已清零禁用。
+表行布局 24B：name@0,maxargs@4,repeatable@8,cmd@12,usage@16,help@20。
+
+### 三、eth 簇终审（0x9DC04454 起 8 函逐句；send/recv 旧记互换已正）
+
+- dev* **双级寻址**：槽 0x9DC2C63C（gp−0x7FE4）→SB 锚→[SB−0x2D18]；链头 [SB−0x2D1C]。
+- 分发偏移（签名铁证）：**init@0x20(dev,bd)｜send@0x24(dev,pkt,len)｜recv@0x28(dev)｜
+  halt@0x2c(dev)**；state@0x1c（halt 后置 1）、next@0x30。
+- v3 载荷 rx/tx 偏移按旧记互换=双向皆错，v4 已改；netglue_hook 同步
+  （GP_BASE=0x9DC34620、imm 符号扩展、recv@0x28）。
+
+### 四、LuCI "left-hand side expression is null" 定谳（host ucode 全链复现+验修）
+
+**根因**：无 procd → 无 'system' ubus 对象 → `ubus.call('system','board')`=null →
+`themes/bootstrap/header.ut:21` 的 `boardinfo.hostname` 抛 Reference error
+（ucode 语义实证：null 成员访问即此错）。用 jow-/ucode 源构建宿主 ucode，以
+实机同构作用域渲染全部 11 个 .ut 模板 **100% 复现**同一错误同一行。
+
+**修复**（overlay 修补件压切片原件；assemble_image.py 增 overlay 优先规则）：
+1. `themes/bootstrap/header.ut`：boardinfo 三处改 `boardinfo?.`（2×hostname+rootfs_type）。
+2. `sysauth.ut`：上游笔误 `split(https_port,…)`→`https_ports`（listen_https 为串时崩）。
+宿主 ucode 三场景（nullboard/https/normal）×全模板矩阵 **ALL RENDER OK**。
+菜单→视图三点连线（menu.d→wixfbr131/{status,ubootkit,vendorweb}.js）闭合核验过。
+
+### 五、载荷 v4 + v7.5 镜像（build_tag=v7.5-local-20261219）
+
+- ubkk.bin **173808B** sha256=2230f3355675c12c2472b8e477f2d08dd4ed82789391924bde24df151b205f3b。
+- 离线核验全绿：e_flags=0x50001005/e_entry；gp 捕获@idx13 早于首 jalr；vacall
+  双槽+epilogue gp 纪律 39/39；旧错值六枚 bin 零残留；新值六枚全装载
+  （find_cmd×3/printf×10/双槽各×1/SB 槽×8/gp×1）；capstone 双搜兼容。
+- v7.5 镜像：squashfs 11051008B（used 11046987）1120 inodes；提取核验 22/22 全绿
+  （uci-defaults×3、修补模板在片、无 /www/ubootkit、全 mode 644/755、六件 ELF R1、
+  ubkk sha 对表）；**59/59 tests OK**（新增 v4 常量锁+LuCI 修补锁回归）。
+- rootfs.bin=image[:11051008]（手工派生，sha256=15b6d9c1…）。

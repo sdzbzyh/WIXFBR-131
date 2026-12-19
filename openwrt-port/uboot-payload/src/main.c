@@ -69,10 +69,15 @@ static void net_config_from_env(void) {
             if (*v == ':') v++;
         }
     } else {
-        /* 从 eth_device+0x38 enetaddr 取（§十五 结构） */
-        u32 dev = *(volatile u32 *)VA_eth_bss_dev;
-        if (dev)
+        /* 从 eth_device+0x38 enetaddr 取（RE 旧注记位；仅兜底+零值守卫） */
+        extern int eth_getdev(void);
+        u32 dev = (u32)eth_getdev();
+        int i, nz = 0;
+        if (dev) {
             memcpy(net_ethaddr, (const void *)(dev + 0x38), 6);
+            for (i = 0; i < 6; i++) if (net_ethaddr[i]) nz = 1;
+            if (!nz) net_ethaddr[0] = 0x02; /* 全零拒：给本地管理位兜底 MAC 首字节 */
+        }
     }
 }
 
@@ -116,17 +121,16 @@ int __attribute__((section(".text.ubkk_main"))) ubkk_main(void) {
 
     /* 1a) find_cmd 表界/行形/码字只读自证（表界矛盾+入口双址对照定谳） */
     {
-        u32 b0 = *(volatile u32 *)0x9DC2CF68u;   /* 表起点槽（RE §十六.2） */
-        u32 b1 = *(volatile u32 *)0x9DC2CAE4u;   /* 表终点槽 */
+        u32 b0 = *(volatile u32 *)VA_CMDTBL_START_SLOT;   /* 表起点槽 gp-0x7964（真址 2026-12-19） */
+        u32 b1 = *(volatile u32 *)VA_CMDTBL_END_SLOT;     /* 表终点槽 gp-0x7ce8 */
         P2("[uBootKit] tbl slots: lo=%#x hi=%#x\n", (int)b0, (int)b1);
         probe_rows(b0, b1, 8);
         P5("[uBootKit] find_cmd@%#x words: %#x %#x %#x %#x\n", VA_find_cmd,
            (int)*(volatile u32 *)VA_find_cmd, (int)*(volatile u32 *)(VA_find_cmd + 4),
            (int)*(volatile u32 *)(VA_find_cmd + 8), (int)*(volatile u32 *)(VA_find_cmd + 12));
-        P5("[uBootKit] old@%#x words: %#x %#x %#x %#x\n", VA_find_cmd + 4,
-           (int)*(volatile u32 *)(VA_find_cmd + 4), (int)*(volatile u32 *)(VA_find_cmd + 8),
-           (int)*(volatile u32 *)(VA_find_cmd + 12), (int)*(volatile u32 *)(VA_find_cmd + 16));
-        /* 真入口首字应=0x3C1C0003（lui $gp,3）——日志自证入口修正 */
+        /* 真入口四字应=0x3C1C0003 0x279C7A90 0x0339E021 0x27BDFFC8
+         * （lui $gp,3; addiu $gp,$gp,0x7a90; addu $gp,$gp,$t9; addiu $sp,-0x80）
+         * ——日志自证入口=真 find_cmd（2026-12-19 全身定谳）。 */
     }
 
     /* 1b) find_cmd 直呼（RE地图 §十六.2）——呼前留痕，死亡点串口直接定谳 */
@@ -155,14 +159,22 @@ int __attribute__((section(".text.ubkk_main"))) ubkk_main(void) {
         }
     }
 
-    /* 3) eth 探测（只读+分层：先印指针现场，再 idempotent eth_halt） */
+    /* 3) eth 探测（只读+分层：SB 锚→dev**→dev*→vtable，再 idempotent eth_halt） */
     {
+        u32 sb = *(volatile u32 *)VA_ETH_SB_SLOT;
+        u32 devp = (sb >= 0x9DBF0000u && sb < 0x9DE00000u && (sb & 3u) == 0)
+                 ? (u32)*(volatile u32 *)(sb + ETH_CUR_OFF) : 0;
         int dev = eth_getdev();
+        P2("[uBootKit] eth SB-slot=%#x SB=%#x\n", (int)VA_ETH_SB_SLOT, (int)sb);
+        P1("[uBootKit] eth dev** slot value = %#x\n", (int)devp);
         P1("[uBootKit] eth dev* = %#x\n", dev);
         if (dev) {
-            P4("[uBootKit] vtable init/recv/send/halt: %#x %#x %#x %#x\n",
-               (int)*(volatile u32 *)(dev + 0x20), (int)*(volatile u32 *)(dev + 0x24),
-               (int)*(volatile u32 *)(dev + 0x28), (int)*(volatile u32 *)(dev + 0x2c));
+            P4("[uBootKit] vtable init/send/recv/halt: %#x %#x %#x %#x\n",
+               (int)*(volatile u32 *)(dev + ETH_INIT_OFF), (int)*(volatile u32 *)(dev + ETH_SEND_OFF),
+               (int)*(volatile u32 *)(dev + ETH_RECV_OFF), (int)*(volatile u32 *)(dev + ETH_HALT_OFF));
+            P3("[uBootKit] state@0x1c=%#x next@0x30=%#x enetaddr@0x38=%#x\n",
+               (int)*(volatile u32 *)(dev + ETH_STATE_OFF), (int)*(volatile u32 *)(dev + ETH_NEXT_OFF),
+               (int)*(volatile u32 *)(dev + 0x38));
         }
         P0("[uBootKit] call eth_halt ...\n");
         P1("[uBootKit] eth_halt rc=%d\n", eth_halt());

@@ -13,9 +13,11 @@
 #include <common.h>
 #include <net.h>
 
-#define GP_BASE        0x9DC348CCu
-#define VA_ETH_BSS_DEV 0x9DC33FB0u
-#define ETH_RECV_OFF   0x24u
+#include "va_table.h"
+/* 2026-12-19 真映射定谳修正：GP_BASE=0x9DC34620（旧 0x9DC348CC 恒偏 +0x2AC）；
+ * ETH_RECV_OFF=0x28（send/recv 旧记互换已按分发签名改正）；dev* 双级寻址。 */
+#define GP_BASE        0x9DC34620u
+#define ETH_RECV_OFF   0x28u
 #define MAX_SLOTS      8
 #define SCAN_BYTES     0x400
 
@@ -41,7 +43,7 @@ static int is_known_libc(u32 v) {
         0x9DC01F84u, /* getenv   */
         0x9DC01224u, /* udelay   */
         0x9DC0135Cu, /* eth_hdr_size */
-        0x9DC0CE3Cu, /* find_cmd */
+        0x9DC0CB90u, /* find_cmd（2026-12-19 真值） */
         0x9DC0D1B8u, /* vsprintf */
     };
     int i;
@@ -139,10 +141,16 @@ void net_hook_try_install(void) {
         printf("[uBootKit] rx hook: static slot %#x -> stub0\n", (int)VA_NETRECEIVE_SLOT);
         return;
     }
-    dev = *(volatile u32 *)VA_ETH_BSS_DEV;
-    if (!dev) { printf("[uBootKit] rx hook: no eth_device yet\n"); return; }
+    {
+        u32 sb = *(volatile u32 *)VA_ETH_SB_SLOT;
+        dev = (sb >= 0x9DBF0000u && sb < 0x9DE00000u && (sb & 3u) == 0)
+            ? *(volatile u32 *)(sb + ETH_CUR_OFF) : 0;
+    }
+    if (!dev || dev < 0x9DBF0000u || dev >= 0x9DE00000u || (dev & 3u)) {
+        printf("[uBootKit] rx hook: no eth_device yet\n"); return;
+    }
     recv = *(volatile u32 *)(dev + ETH_RECV_OFF);
-    if (!recv || recv < 0x9DC00000u || recv > 0x9DC2CC00u) {
+    if (!recv || recv < 0x9DBF0000u || recv > 0x9DC2CC00u) {
         printf("[uBootKit] rx hook: recv=%#x out of range\n", (int)recv);
         return;
     }
@@ -152,7 +160,8 @@ void net_hook_try_install(void) {
         u32 w = *(volatile u32 *)pc;
         if ((w & 0xFFFF0000u) == 0x8F990000u) {   /* lw $t9, imm($gp) */
             u32 imm = w & 0xFFFFu;
-            u32 slot = (GP_BASE + imm) & 0xFFFFFFFFu;
+            long simm = (imm >= 0x8000u) ? (long)imm - 0x10000L : (long)imm;  /* 有符号 16 位偏移 */
+            u32 slot = (u32)((long)GP_BASE + simm);
             u32 k, w2;
             for (k = 4; k <= 32 && pc + k < end; k += 4) {
                 w2 = *(volatile u32 *)(pc + k);
