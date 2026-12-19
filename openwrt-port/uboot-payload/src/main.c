@@ -188,6 +188,7 @@ int __attribute__((section(".text.ubkk_main"))) ubkk_main(void) {
 
     /* ===== M1：failsafe 网络服务 ===== */
     P0("[uBootKit] failsafe net bring-up\n");
+    P0("[uBootKit] step: net config\n");
     net_config_from_env();
     {
         char line[96];
@@ -199,16 +200,20 @@ int __attribute__((section(".text.ubkk_main"))) ubkk_main(void) {
         P1("%s", (int)line);
     }
 
+    P0("[uBootKit] step: net_init/halt/init\n");
     net_init();
     eth_halt();
     {
         int r = eth_init();
         P1("[uBootKit] eth_init rc=%d\n", r);
     }
+    P0("[uBootKit] step: rx hook\n");
     net_hook_try_install(); /* NetReceive gp-slot 旋绕（待 RE 钩挂则提示） */
 
+    P0("[uBootKit] step: tcp start\n");
     tcp_reset_all_conn();
     tcp_start();
+    P0("[uBootKit] step: httpd\n");
     {
         struct httpd_instance *inst = httpd_create_instance(80);
         P1("[uBootKit] httpd instance = %#x\n", (int)inst);
@@ -241,14 +246,25 @@ int __attribute__((section(".text.ubkk_main"))) ubkk_main(void) {
         P1("[uBootKit] telnetd_start rc=%d\n", r);
     }
 
-    P0("[uBootKit] service loop (eth_rx + tcp_periodic_check)\n");
-    for (;;) {
-        eth_rx();
-        if (tcp_periodic_check())
-            break;
+    /* 泵环带逃生窗（2026-12-19 实机教训：裸死循环=控制台一去不返）：
+     * ① tcp_done 正常退出；② 30 分钟服务窗自动退出回 bootcmd；reset 兜底。
+     * CP0 u32@160MHz 每 ~26.8s 回绕——逐圈差值检测回绕累计（27s/圈，~1% 早退无害）。 */
+    P0("[uBootKit] service loop (eth_rx + tcp_periodic_check; 30min window)\n");
+    {
+        u32 last = ubkk_ticks(), elapsed = 0, now, why = 0;
+        for (;;) {
+            eth_rx();
+            if (tcp_periodic_check()) { why = 1; break; }
+            now = ubkk_ticks();
+            if (now < last) elapsed += 27u;
+            last = now;
+            if (elapsed >= 1800u) { why = 2; break; }
+        }
+        if (why == 1)
+            P0("[uBootKit] tcp_done — cleanup and return to bootcmd\n");
+        else
+            P0("[uBootKit] service window (30min) elapsed — return to bootcmd (reset 兜底)\n");
     }
-
-    P0("[uBootKit] tcp_done — cleanup and return to bootcmd\n");
     eth_halt();
     return 0;
 }
