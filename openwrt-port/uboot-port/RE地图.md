@@ -1,3 +1,11 @@
+> **⚠️ 全表勘误（2026-12-19 终审定谳）**：本表所有 VA 恒偏 **+0x2AC**（gp 推导类
+> 系统性误差）。**真映射 = U7.bin 偏移 + 0x9CFFA958；厂商单 gp = 0x9DC34620**。
+> 三锚定谳（实机字锚 0xC124E0/printf 真身 0xC12B18/find_cmd 真身 0xC0CE38），详见
+> `openwrt-port/docs/port-status.md` 2026-12-19 节。关键函数真值速查：
+> **find_cmd=0x9DC0CB90｜printf=0x9DC0D470｜cmdtbl 槽 0x9DC2CCBC/0x9DC2C938｜
+> eth SB 槽 0x9DC2C63C（dev*=SB−0x2D18，send@0x24/recv@0x28/halt@0x2c）**。
+> 表中旧值一律按"VA−0x2AC"换算使用；v4 载荷 va_table.h 为唯一权威。
+
 # U-Boot 二进制逆向地图（uBootKit 平台层地址来源）
 
 > 2026-12-17 突破。本文是 uboot.bin 的符号解析工作台与已证实结论。方法可持续机械化提取剩余符号。
