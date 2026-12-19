@@ -8,7 +8,7 @@ import { cursor } from 'uci';
 import { rand } from 'math';
 import { openlog, syslog, closelog, LOG_INFO, LOG_WARNING, LOG_AUTHPRIV } from 'log';
 
-import { hash, load_catalog, change_catalog, translate, ntranslate, getuid } from 'luci.core';
+import { hash, load_catalog, change_catalog, translate, ntranslate, getuid, getspnam } from 'luci.core';
 import { revision as luciversion, branch as luciname } from 'luci.version';
 import { default as LuCIRuntime } from 'luci.runtime';
 import { urldecode, urlencode } from 'luci.http';
@@ -482,6 +482,13 @@ function session_retrieve(sid, allowed_users) {
 		};
 	}
 
+	/* 兜底：文件会话查找 */
+	{
+		let rec = shim_lookup(sid);
+		if (rec && (!length(allowed_users) || rec.data.username in allowed_users))
+			return rec;
+	}
+
 	return null;
 }
 
@@ -492,6 +499,62 @@ function randomid(num_bytes) {
 		push(bytes, sprintf('%02x', rand() % 256));
 
 	return join('', bytes);
+}
+
+/* ================= 文件会话兜底（2026-12-19） =================
+ * rpcd 'session' 后端缺位时（bus objects: 0），登录经此路径在设备内完成。
+ * 账户口令为空（本机 root 无口令、无 shadow）→ 放行；有哈希则交回 ubus 路径。
+ * 会话存 /tmp/luci-sessions（tmpfs，重启即清）。写端仍受 uBootKit PIN 门约束。 */
+const SHIM_SESSFILE = '/tmp/luci-sessions';
+
+function shim_acls() {
+	let groups = [
+		'luci-base', 'luci-app-firewall', 'luci-app-package-manager',
+		'luci-mod-network-config', 'luci-mod-network-dhcp',
+		'luci-mod-network-diagnostics', 'luci-mod-network-dns',
+		'luci-mod-status-channel_analysis', 'luci-mod-status-firewall',
+		'luci-mod-status-index', 'luci-mod-status-logs',
+		'luci-mod-status-processes', 'luci-mod-status-realtime',
+		'luci-mod-status-routes', 'luci-mod-status-routes-json',
+		'luci-mod-system-config', 'luci-mod-system-ssh', 'luci-mod-system-cron',
+		'luci-mod-system-flash', 'luci-mod-system-init', 'luci-mod-system-mounts',
+		'luci-mod-system-reboot', 'luci-mod-system-repokeys', 'luci-mod-system-uhttpd'
+	];
+	let ag = {};
+	for (let g in groups)
+		ag[g] = { read: true, write: true };
+	return { 'access-group': ag };
+}
+
+function shim_lookup(sid) {
+	let f = open(SHIM_SESSFILE, 'r');
+	if (!f)
+		return null;
+	for (let l = f.read('line'); l; l = f.read('line')) {
+		let c = split(replace(l, /\n$/, ''), '|');
+		if (c[0] == sid) {
+			f.close();
+			if (+c[2] < time())
+				return null;
+			return {
+				sid,
+				data: { token: c[3], username: c[1] },
+				acls: shim_acls()
+			};
+		}
+	}
+	f.close();
+	return null;
+}
+
+function shim_create(user) {
+	let sid = randomid(16), token = randomid(16);
+	let f = open(SHIM_SESSFILE, 'a');
+	if (!f)
+		return null;
+	f.write(`${sid}|${user}|${time() + 28800}|${token}\n`);
+	f.close();
+	return shim_lookup(sid);
 }
 
 function session_setup(user, pass, path) {
@@ -512,6 +575,21 @@ function session_setup(user, pass, path) {
 			join('/', map(path, p => urlencode(p))), urlencode(user || "?"), http.getenv("REMOTE_ADDR") || "?");
 
 		return session_retrieve(login.ubus_rpc_session);
+	}
+
+	/* 兜底：ubus session 不可用且账户无口令 → 文件会话 */
+	{
+		let sp = getspnam(user);
+		let pwdp = sp?.pwdp;
+		if ((user == 'root') && (pwdp == '' || pwdp == null)) {
+			let shim = shim_create(user);
+			if (shim) {
+				syslog(LOG_INFO|LOG_AUTHPRIV, "luci: accepted shim login on /%s for %s from %s",
+					join('/', map(path, p => urlencode(p))), urlencode(user || "?"), http.getenv("REMOTE_ADDR") || "?");
+				closelog();
+				return shim;
+			}
+		}
 	}
 
 	syslog(LOG_WARNING|LOG_AUTHPRIV, "luci: failed login on /%s for %s from %s",

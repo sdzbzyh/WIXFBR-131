@@ -276,8 +276,15 @@ int __attribute__((section(".text.ubkk_main"))) ubkk_main(void) {
     P0("[uBootKit] service loop (eth_rx + tcp_periodic_check; 30min window)\n");
     {
         u32 last = ubkk_ticks(), elapsed = 0, now, why = 0, wraps = 0;
+        extern int rxq_pop(unsigned char **out, int *len);
+        extern void net_rx_input(unsigned char *pkt, int len);
         for (;;) {
             eth_rx();
+            {
+                unsigned char *q; int ql, n = 0;
+                while (rxq_pop(&q, &ql)) { net_rx_input(q, ql); n++; }
+                if (n) P1("[uBootKit] rx drain: %d frame(s) fed\n", n);
+            }
             if (tcp_periodic_check()) { why = 1; break; }
             now = ubkk_ticks();
             if (now < last) {

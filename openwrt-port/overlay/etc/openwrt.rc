@@ -152,22 +152,32 @@ rpcd_bin=""
 for r in /usr/sbin/rpcd /sbin/rpcd; do
 	if [ -x "$r" ]; then rpcd_bin="$r"; break; fi
 done
+mkdir -p /var/run/rpcd /usr/share/rpcd/acl.d
 if [ -n "$rpcd_bin" ]; then
 	# 等 ubus 总线就绪（避免 rpcd 抢跑连不上）
 	i=0
 	while [ ! -S /var/run/ubus/ubus.sock ] && [ $i -lt 10 ]; do
 		sleep 1; i=$((i+1))
 	done
-	# 退出码留痕，便于诊断（2026-12-17：rpcd 启动即退，原因待定）
-	( "$rpcd_bin" -s /var/run/ubus/ubus.sock >>/tmp/openwrt/rpcd.log 2>&1
-	  echo "[$(date '+%F %T' 2>/dev/null)] rpcd EXITED rc=$?" >>/tmp/openwrt/rpcd.log ) &
-	echo "[$(date '+%F %T' 2>/dev/null)] rpcd started ($rpcd_bin, plugins: $(ls /usr/lib/rpcd 2>/dev/null | tr '\n' ' '))" >&3
+	# 2026-12-19 v7.11：直启+精确 PID 查活（弃子壳/名字匹配两处竞态）+rc 回收
+	rm -f /tmp/openwrt/rpcd.log
+	"$rpcd_bin" -s /var/run/ubus/ubus.sock >>/tmp/openwrt/rpcd.log 2>&1 &
+	rpid=$!
+	echo "[$(date '+%F %T' 2>/dev/null)] rpcd started ($rpcd_bin pid=$rpid plugins: $(ls /usr/lib/rpcd 2>/dev/null | tr '\n' ' '))" >&3
 	sleep 2
-	if killall -0 rpcd 2>/dev/null; then
-		say "bus: rpcd up"
+	if kill -0 "$rpid" 2>/dev/null; then
+		say "bus: rpcd alive (pid=$rpid)"
 	else
-		say "RPCD DEAD — session backend down (login 将不可用)"
-		say "rpcd.log: $(tail -1 /tmp/openwrt/rpcd.log 2>/dev/null)"
+		wait "$rpid" 2>/dev/null; rrc=$?
+		say "RPCD EXITED rc=$rrc — session backend down (login 走文件会话兜底)"
+		say "rpcd.log: $(cat /tmp/openwrt/rpcd.log 2>/dev/null | tr '\n' '|' | tail -c 200)"
+	fi
+	if ubus list session 2>/dev/null | grep -q session; then
+		say "bus: rpcd up (session ok)"
+	else
+		say "bus: session object MISSING — file-session fallback in effect"
+		say "rpcd.log: $(cat /tmp/openwrt/rpcd.log 2>/dev/null | tr '\n' '|' | tail -c 200)"
+		say "rpcd runs: $(ls /var/run/rpcd 2>/dev/null | tr '\n' ' ')"
 	fi
 else
 	say "FAIL rpcd missing"

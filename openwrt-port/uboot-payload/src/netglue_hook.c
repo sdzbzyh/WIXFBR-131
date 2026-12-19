@@ -61,6 +61,23 @@ static int frame_like(u32 a, u32 n) {
     }
 }
 
+/* 摘链缓投环（2026-12-19：首包处理在厂商 recv 链内做收+发=挂死根因；
+ * 钩内只拷帧入环，主循环里再喂栈——所有 send 回到循环上下文）。 */
+#define RXQ_N 8
+#define RXQ_FRAME 1568
+static u8  s_rxq_buf[RXQ_N][RXQ_FRAME];
+static u16 s_rxq_len[RXQ_N];
+static volatile u8 s_rxq_head = 0, s_rxq_tail = 0;
+
+int rxq_pop(u8 **out, int *len) {
+    u8 t = s_rxq_tail;
+    if (t == s_rxq_head) return 0;
+    *out = s_rxq_buf[t];
+    *len = (int)s_rxq_len[t];
+    s_rxq_tail = (u8)((t + 1) % RXQ_N);
+    return 1;
+}
+
 /* 适配器共同体（naked 语义：手写汇编，见下） */
 void hook_log_c(u32 idx, u32 a0, u32 a1, u32 a2, u32 a3) {
     u32 pkt = 0, len = 0;
@@ -73,7 +90,16 @@ void hook_log_c(u32 idx, u32 a0, u32 a1, u32 a2, u32 a3) {
         printf("[uBootKit] RX hook hit: slot=%#x (gp%+d) pkt=%#x len=%d\n",
                (int)g_slots[idx].slot, (int)(short)g_slots[idx].imm, (int)pkt, (int)len);
     }
-    net_rx_input((u8 *)pkt, (int)len);
+    /* 只入环；net_rx_input 由主循环 drain 处理（不在厂商 recv 链内发包） */
+    {
+        u8 nh = (u8)((s_rxq_head + 1) % RXQ_N);
+        if (nh != s_rxq_tail) {
+            u16 n = (u16)(len > RXQ_FRAME ? RXQ_FRAME : len);
+            memcpy(s_rxq_buf[s_rxq_head], (const void *)pkt, n);
+            s_rxq_len[s_rxq_head] = n;
+            s_rxq_head = nh;
+        }
+    }
 }
 
 /* 8 个入口桩：li $t0,idx → 共同体；共同体保存 a0-a3/ra/t0、呼 hook_log_c、
