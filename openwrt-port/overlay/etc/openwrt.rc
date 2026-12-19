@@ -135,6 +135,16 @@ else
 	say "FAIL ubusd missing"
 fi
 
+# 总线诊断（2026-12-19：LuCI null 崩根因=ubus connect() 空返回；这里把总线真相钉到串口）
+bs=0
+while [ ! -S /var/run/ubus/ubus.sock ] && [ $bs -lt 5 ]; do sleep 1; bs=$((bs+1)); done
+if [ -S /var/run/ubus/ubus.sock ] && killall -0 ubusd 2>/dev/null; then
+	say "bus: ubusd up (socket ok)"
+else
+	say "BUS DEAD — ubusd not running"
+	say "ubusd.log: $(tail -1 /tmp/openwrt/ubusd.log 2>/dev/null)"
+fi
+
 sleep 1
 
 # rpcd（LuCI 后端守护；自动加载 /usr/lib/rpcd/*.so）
@@ -152,6 +162,13 @@ if [ -n "$rpcd_bin" ]; then
 	( "$rpcd_bin" -s /var/run/ubus/ubus.sock >>/tmp/openwrt/rpcd.log 2>&1
 	  echo "[$(date '+%F %T' 2>/dev/null)] rpcd EXITED rc=$?" >>/tmp/openwrt/rpcd.log ) &
 	echo "[$(date '+%F %T' 2>/dev/null)] rpcd started ($rpcd_bin, plugins: $(ls /usr/lib/rpcd 2>/dev/null | tr '\n' ' '))" >&3
+	sleep 2
+	if killall -0 rpcd 2>/dev/null; then
+		say "bus: rpcd up"
+	else
+		say "RPCD DEAD — session backend down (login 将不可用)"
+		say "rpcd.log: $(tail -1 /tmp/openwrt/rpcd.log 2>/dev/null)"
+	fi
 else
 	say "FAIL rpcd missing"
 fi
@@ -180,6 +197,10 @@ fi
 
 fw_rules
 start_telnetd
+if [ -x /usr/bin/ubus ]; then
+	nobj=$(/usr/bin/ubus list 2>/dev/null | wc -l)
+	say "bus objects: ${nobj:-0}"
+fi
 say "web up (uhttpd:80 lighttpd:8080)"
 
 # ---- 9) webwatch：轻量守护（每 60 秒；探活 + 防火墙重放 + telnetd 保活）----

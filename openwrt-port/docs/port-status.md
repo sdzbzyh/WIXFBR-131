@@ -306,3 +306,20 @@ rootfs 11051008B sha=77ee8023…；入口码序 prologue→清bss(sw$zero@idx22)
   全树无 777/boot 5 件/提取件本体过 T1–T8。
 - 设备判别（先判后烧）：`grep -c 'boardinfo?' /usr/share/ucode/luci/template/themes/bootstrap/header.ut`
   =2 已带补丁（=0 则旧件需重烧）；`grep -c 'version?' .../themes/bootstrap/footer.ut` =6 v7.9。
+
+**v7.10/载荷 v4.4**（LuCI 三弹：真凶=ubus null 首行，历轮同错文案≠同错位置之训）：
+- 实机 v7.9（footer=3 行判定=已带补丁）仍同崩→“旧件”定谳作废。真凶链：
+  **env.ubus=null（dispatcher `connect()` 失败静默返 null）→ 模板序言
+  `ubus.call('system','board')` = null.call = “left-hand side expression is null”**。
+  历轮 harness 桩里 ubus 恒为对象 → 从未走到 :11；崩点其实恒为 header.ut:11
+  （boardinfo?. 修补从未触达真凶）。负对照：旧一行+ubus=null 复现 :11 同款错。
+- 修复：themes/bootstrap/header.ut `ubus?.call`；dispatcher.uc 五处 session 点
+  `ubus?.call`（登录提交优雅降级）；runtime.uc catch 真凶自报 die
+  （--render-stack file:line 压进消息，任何残余 null 自报位置）。
+- 总线真相钉（openwrt.rc）：ubusd socket 5s 轮询→`bus: ubusd up`/`BUS DEAD`
+  +日志尾上串口；rpcd 存活判定→`RPCD DEAD`；`bus objects: N`（ubus list）。
+  登录需总线（session=rpcd）；渲染不再依赖总线。
+- 载荷 v4.4：服务环心跳（~54s 一报“service alive — Xmin left”；首包后零输出
+  被误判卡死之教训——hook 首包打印本为一次性设计）；30min 窗不变。
+- 产物：rootfs 11051008B sha=c431c42b1f39d38c…；ubkk 175492B
+  sha=869c71252d38de01…；harness T1–T12 全绿（含 ubus=null 四场景）；63/63 tests。

@@ -275,12 +275,18 @@ int __attribute__((section(".text.ubkk_main"))) ubkk_main(void) {
      * CP0 u32@160MHz 每 ~26.8s 回绕——逐圈差值检测回绕累计（27s/圈，~1% 早退无害）。 */
     P0("[uBootKit] service loop (eth_rx + tcp_periodic_check; 30min window)\n");
     {
-        u32 last = ubkk_ticks(), elapsed = 0, now, why = 0;
+        u32 last = ubkk_ticks(), elapsed = 0, now, why = 0, wraps = 0;
         for (;;) {
             eth_rx();
             if (tcp_periodic_check()) { why = 1; break; }
             now = ubkk_ticks();
-            if (now < last) elapsed += 27u;
+            if (now < last) {
+                elapsed += 27u;
+                /* 心跳（2026-12-19：首包后零输出被误判“卡死”；泵环活着就说话） */
+                if ((++wraps & 1u) == 0u)
+                    P1("[uBootKit] service alive — %umin left (Web http://192.168.15.1; 30min 后自动归还控制台)\n",
+                       (unsigned)((1800u - elapsed) / 60u));
+            }
             last = now;
             if (elapsed >= 1800u) { why = 2; break; }
         }
