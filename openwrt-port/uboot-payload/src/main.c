@@ -275,7 +275,7 @@ int __attribute__((section(".text.ubkk_main"))) ubkk_main(void) {
      * CP0 u32@160MHz 每 ~26.8s 回绕——逐圈差值检测回绕累计（27s/圈，~1% 早退无害）。 */
     P0("[uBootKit] service loop (eth_rx + tcp_periodic_check; 30min window)\n");
     {
-        u32 last = ubkk_ticks(), elapsed = 0, now, why = 0, wraps = 0;
+        u32 last = ubkk_ticks(), acc = 0, secs = 0, now, why = 0, hb = 0;
         extern int rxq_pop(unsigned char **out, int *len);
         extern void net_rx_input(unsigned char *pkt, int len);
         for (;;) {
@@ -287,15 +287,16 @@ int __attribute__((section(".text.ubkk_main"))) ubkk_main(void) {
             }
             if (tcp_periodic_check()) { why = 1; break; }
             now = ubkk_ticks();
-            if (now < last) {
-                elapsed += 27u;
-                /* 心跳（2026-12-19：首包后零输出被误判“卡死”；泵环活着就说话） */
-                if ((++wraps & 1u) == 0u)
-                    P1("[uBootKit] service alive — %umin left (Web http://192.168.15.1; 30min 后自动归还控制台)\n",
-                       (unsigned)((1800u - elapsed) / 60u));
-            }
+            /* mod-2^32 差累加：recv 阻塞跨越回绕不丢时（2026-12-19 勘误：旧
+             * now<last 判回绕在长阻塞下漏拍→30min 窗冻结+心跳永不现） */
+            acc += (now - last);
             last = now;
-            if (elapsed >= 1800u) { why = 2; break; }
+            while (acc >= 160000000u) { acc -= 160000000u; secs++; }
+            if (secs >= (hb + 1) * 54u) {
+                hb++;
+                P1("[uBootKit] service alive #%u (Web http://192.168.15.1; 30min 后归还控制台)\n", hb);
+            }
+            if (secs >= 1800u) { why = 2; break; }
         }
         if (why == 1)
             P0("[uBootKit] tcp_done — cleanup and return to bootcmd\n");

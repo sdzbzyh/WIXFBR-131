@@ -129,13 +129,24 @@ static void outn(char **p, char *end, unsigned long v, int base, int sign,
     while (zero && width > i) { outc(p, end, '0'); width--; }
 }
 int vsnprintf(char *buf, size_t size, const char *fmt, __builtin_va_list ap) {
-    char *p = buf, *end = size ? buf + size - 1 : 0;
+    char *p = buf, *end;
+    /* 尺寸钳位：sprintf 传 0x7fffffff 时 32 位指针回绕→end<buf→p<end 恒假→
+     * 恒空串（2026-12-19 实机定谳：env_load 的 sf read 令=空→net_ip=0→
+     * arp_receive 首查静默退=历轮 web 全哑真根因） */
+    if (size > 0x10000u) size = 0x10000u;
+    end = size ? buf + size - 1 : 0;
     for (; *fmt; fmt++) {
         int width = 0, zero = 0, lng = 0, neg = 0;
         unsigned long v;
         if (*fmt != '%') { outc(&p, end, *fmt); continue; }
         fmt++;
-        if (*fmt == '0') { zero = 1; fmt++; }
+        /* 旗解析：0/空格/-/#/+(# 必跳：env_load 的 "sf read %#x" 依赖；
+         * 2026-12-19 勘误：漏 # 令命令串带未展开 %#x=废令） */
+        for (;;) {
+            if (*fmt == '0') { zero = 1; fmt++; }
+            else if (*fmt == ' ' || *fmt == '-' || *fmt == '#' || *fmt == '+') { fmt++; }
+            else break;
+        }
         while (*fmt >= '0' && *fmt <= '9') { width = width * 10 + (*fmt - '0'); fmt++; }
         while (*fmt == 'l' || *fmt == 'z' || *fmt == 'h') { lng = (*fmt == 'l') ? 1 : lng; fmt++; }
         switch (*fmt) {
