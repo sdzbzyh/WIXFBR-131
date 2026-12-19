@@ -25,6 +25,7 @@ typedef int (*cmd_handler_t)(const void *row, int flag, int argc, char **argv);
 #define P5(fmt, a, b, c, d, e) vacall6((const void*)VA_printf, (int)(fmt), (int)(a), (int)(b), (int)(c), (int)(d), (int)(e))
 
 extern void net_hook_try_install(void);
+extern void ubkk_wdt_stop(void);
 extern int run_command(const char *cmd, int flag);
 extern int eth_getdev(void), eth_halt(void), eth_init(void), eth_rx(void);
 
@@ -113,9 +114,32 @@ int __attribute__((section(".text.ubkk_main"))) ubkk_main(void) {
     /* 首句捕获厂商 gp（= go 进入载荷时刻 $28 = P0 黄金态核心）。全汇编+$at 暂存：
      * 编译器会拿 $gp 当普通暂存器（本工程非 PIC），"=m" 形式的址基址准备会先毁掉
      * $gp 再存——2026-12-18 反汇编定谳，故地址装载/存储都锁在汇编内。 */
+    /* 入口第一式：清 .bss（2026-12-19 实机定谳——objcopy 平铺不含 .bss，
+     * 静态量=历史 RAM 垃圾：run 1(sqload 后≈0)通、run 2(tftp 后非零) printenv
+     * 被 g_cap_on 垃圾劫进 shell_exec。边界=__bss_start/__bss_end（linker.ld）。
+     * 必须在任何 C 之前、在 gp 捕获之前（g_ubkk_vendor_gp 自身在 .bss）。 */
+    __asm__ volatile (
+        "lui $1, %%hi(__bss_start)\n\t"
+        "addiu $1, $1, %%lo(__bss_start)\n\t"
+        "lui $2, %%hi(__bss_end)\n\t"
+        "addiu $2, $2, %%lo(__bss_end)\n\t"
+        "addiu $2, $2, 3\n\t"
+        "addiu $3, $zero, -4\n\t"
+        "and $2, $2, $3\n\t"
+        "1: beq $1, $2, 2f\n\t"
+        "nop\n\t"
+        "sw $zero, 0($1)\n\t"
+        "addiu $1, $1, 4\n\t"
+        "b 1b\n\t"
+        "nop\n\t"
+        "2:"
+        : : : "$1", "$2", "$3", "memory");
     __asm__ volatile ("lui $1, %%hi(g_ubkk_vendor_gp)\n\t"
                       "sw $gp, %%lo(g_ubkk_vendor_gp)($1)"
                       : : : "$1", "memory");
+    /* 停硬件看门狗（厂商 wd_set(0) 同式：0xAF000030 bit3 清零；3520 芯片）。
+     * 防服务期间被 53s 复位打断 /upload 写流程；回 bootcmd 后 bootmngr 自会再臂。 */
+    ubkk_wdt_stop();
     P0("\n[uBootKit] ubkk.bin @0x9E000000 — ABI self-test\n");
     P2("[uBootKit] printf passthrough OK (VA %#x, gp=%#x)\n", VA_printf, (int)g_ubkk_vendor_gp);
 

@@ -26,9 +26,9 @@ static struct {
     u32 orig;   /* 原函数入口 */
     u32 imm;    /* gp 偏移（诊断） */
 } g_slots[MAX_SLOTS];
-static int g_nslots;
-static int g_armed;
-static u32 g_winner_slot;
+static int g_nslots = 0;
+static int g_armed = 0;
+static u32 g_winner_slot = 0;
 
 static int is_known_libc(u32 v) {
     static const u32 known[] = {

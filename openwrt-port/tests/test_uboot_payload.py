@@ -98,6 +98,29 @@ class VaTableTruth(unittest.TestCase):
         hk = (SRC / "src" / "netglue_hook.c").read_text(encoding="utf-8")
         self.assertIn("dev < 0x80000000u || dev >= 0xC0000000u", hk)
 
+    def test_bss_zeroing_discipline(self):
+        """objcopy 平铺不含 .bss——入口必须先清 .bss 再捕 gp（2026-12-19 实机定谳：
+        sqload 后垃圾≈0 可过、tftp 后非零把 run_command 劫进 shell_exec）。"""
+        main = (SRC / "src" / "main.c").read_text(encoding="utf-8")
+        self.assertIn("__bss_start", main)
+        self.assertIn("__bss_end", main)
+        self.assertIn("sw $zero, 0($1)", main)
+        # 清 .bss 必须在 gp 捕获之前（g_ubkk_vendor_gp 自身在 .bss）
+        self.assertLess(main.index("sw $zero, 0($1)"),
+                        main.index("sw $gp, %%lo(g_ubkk_vendor_gp)"))
+        ld = (SRC / "linker.ld").read_text(encoding="utf-8")
+        self.assertIn("__bss_start = .", ld)
+        self.assertIn("__bss_end = .", ld)
+
+    def test_safety_statics_explicitly_zeroed(self):
+        """安全敏感静态必须显式清零（写门 g_write_unlocked 垃圾非零=未解锁即放行）。"""
+        fs = (SRC / "src" / "failsafe_beceem.c").read_text(encoding="utf-8")
+        self.assertIn("static int g_write_unlocked = 0;", fs)
+        self.assertIn("static u32 g_pin = 0;", fs)
+        ng = (SRC / "src" / "netglue.c").read_text(encoding="utf-8")
+        self.assertIn("static int g_cap_on = 0;", ng)
+        self.assertIn("void ubkk_wdt_stop(void)", ng)
+
     def test_eth_offsets_true_layout(self):
         va = (SRC / "src" / "va_table.h").read_text(encoding="utf-8")
         self.assertIn("#define ETH_INIT_OFF   0x20", va)

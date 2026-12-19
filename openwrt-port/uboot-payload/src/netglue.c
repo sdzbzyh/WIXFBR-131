@@ -2,7 +2,7 @@
  * 供 vendor_net/{tcp,httpd,telnetd,dhcpd}.c（逐字拷贝）链接：
  *  - mini libc / mini printf（capture 模式供 telnetd 捕获）
  *  - CP0 计时（udelay 160tick/µs 已实证）+ 自建堆（0x9E200000 载荷窗）
- *  - run_command → find_cmd+handler 直呼（§十六；VA_find_cmd=0x9DC0CE38 真入口）
+ *  - run_command → find_cmd+handler 直呼（§十六；VA_find_cmd=0x9DC0CB90 真入口=2026-12-19 定谳）
  *  - net 核心：eth 头/IP 头/UDP 头构建、UDP 分发、ARP、收包分发
  * 以太网收发经 eth_device vtable 直呼（dev 由 0x9DC33FB0 全局取；指针三重校验）。
  * 2026-12-18 形态审计定谳：VA_puts/getenv/setenv/eth_* 簇均中段错位（见 va_table.h），
@@ -96,9 +96,9 @@ unsigned long simple_strtoul(const char *cp, char **endp, unsigned int base) {
 }
 
 /* ================= mini printf（含 capture） ================= */
-static char *g_cap_buf;
+static char *g_cap_buf = 0;
 static unsigned int g_cap_sz, g_cap_len;
-static int g_cap_on;
+static int g_cap_on = 0;   /* 显式清零：.bss 垃圾=run_command 劫持源（2026-12-19） */
 
 static void outc(char **p, char *end, char c) {
     if (g_cap_on) {
@@ -240,7 +240,7 @@ int call_func_capture(ubk_cap_fn_t fn, void *arg, char *buf,
 const char version_string[] = U_BOOT_VERSION;
 
 /* ================= CP0 计时（160 tick/µs 实证） ================= */
-static u32 g_ticks_base;
+static u32 g_ticks_base = 0;
 u32 ubkk_ticks_now(void) { return cp0_count(); }
 void reset_timer(void) { g_ticks_base = cp0_count(); }
 unsigned long get_timer(unsigned long base) {
@@ -421,7 +421,7 @@ static u8 g_tx_buf[1600];
 u8 *net_tx_packet = g_tx_buf;
 u16 net_our_vlan = 0xffff; /* VLAN_NONE */
 
-static rxhand_f *g_udp_handler;
+static rxhand_f *g_udp_handler = 0;
 static rxhand_f *g_arp_handler;
 static void dummy_handler(u8 *pkt, unsigned dport, struct in_addr sip,
                           unsigned sport, unsigned len) { (void)pkt;(void)dport;(void)sip;(void)sport;(void)len; }
@@ -668,3 +668,15 @@ int ubkk_cap_suspend(void) { int o = g_cap_on; g_cap_on = 0; return o; }
 void ubkk_cap_resume(int o) { g_cap_on = o; }
 
 int putchar(int c) { return putc(c); }
+
+/* 停硬件看门狗（厂商 wd_set(0) 全函反编译定谳 2026-12-19）：
+ * 芯片 [0xAF000000]&~0xF==0xBECE3520 → 控制位=[0xAF000030] bit3（3540 变体=bit2）。
+ * 重装窗=[0xAF8050F4]=秒×80,000,000；上限 53s；厂商 sf 操作自臂 6s/停。
+ * 载荷入口停之：防服务期被复位打断写流程；回 bootcmd 后 bootmngr 自行再臂。 */
+void ubkk_wdt_stop(void) {
+    u32 chip = (*(volatile u32 *)0xAF000000u) & ~0xFu;
+    volatile u32 *ctl = (volatile u32 *)0xAF000030u;
+    u32 bit = (chip == 0xBECE3520u) ? 3u : 2u;
+    *ctl &= ~(1u << bit);
+    printf("[uBootKit] wdt stopped (chip=%#x ctl=%#x)\n", (int)chip, (int)*ctl);
+}

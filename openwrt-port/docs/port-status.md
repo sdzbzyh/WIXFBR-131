@@ -264,3 +264,25 @@ ubkk.bin v4.1 **173776B** sha=655ba09c2e8f89ec233aa5267b1adb50adea9807e02753a251
 `tftp 0xBE600000 U7-openwrt-rootfs.bin; sf probe 0 0 0; sf erase 0x0 0xC00000;
 sf write 0xBE600000 0x0 $filesize`（$filesize 自适应防错长）→
 `sqload 0x0 ubkk.bin 0x9E000000; go 0x9E000000` → Web http://192.168.15.1。
+
+## 2026-12-19 run 2 判读：.bss 垃圾劫持定谳（v4.3 入口清 .bss）+ 看门狗解剖
+
+**两轮不对称根因（objcopy 平铺 .bss 陷阱全案）**：平铺二进制 174928B 止于
+__bss_start=0x9E02AC60——.bss（~24KB）**零字节不落盘=每次载入读历史 RAM 垃圾**。
+run1 sqload 后垃圾≈0 → g_cap_on=0 → run_command 走 find_cmd 正道（printenv 全通）；
+run2 tftp 后垃圾非零 → g_cap_on≠0 → run_command 被劫进 shell_exec → 崩/暖复位
+→ bootcmd 续跑 = "跑完又进系统了"。**g_write_unlocked 垃圾非零=写门未解锁即放行
+（安全漏洞）一并收口**。v4.3 修复：①linker.ld 边界符号+入口第一式纯汇编清
+[__bss_start,__bss_end)（gp 捕获之前——捕获目标自身在 .bss）；②安全敏感静态全部
+显式清零（g_cap_on/g_write_unlocked/g_pin/g_udp_handler/钩挂三态等）；③63/63 tests
+（新增 .bss 纪律锁+安全静态锁）。
+
+**看门狗全函反编译定谳（0x9dc112e0 wd_set）**：芯片判别 [0xAF000000]&~0xF==
+0xBECE3520 → 控制=[0xAF000030] bit3（3540 变体 bit2）；重装=[0xAF8050F4]=秒×80e6；
+上限 53s（env wd_timeout=0x35 即此）；**仅 sf 操作瞬时臂 6s/停**（sqload "start
+watchdog: 6"/"stop watchdog" 同源）；无常驻踢狗。v4.3 载荷入口 ubkk_wdt_stop()
+（=wd_set(0) 同式）停狗：防服务期 53s 复位打断 /upload 写流程；回 bootcmd 后
+bootmngr 自行再臂。
+
+**v7.8/载荷 v4.3**：ubkk.bin **175188B** sha256=69f238c46beb1a3d87ba56de773d780ead1b68fa67bb476de6f51f9baf517255；
+rootfs 11051008B sha=77ee8023…；入口码序 prologue→清bss(sw$zero@idx22)→捕gp(idx28) 实证。

@@ -16,6 +16,6 @@ SECTIONS {
   .got : { *(.got.plt*) *(.got) } > RAM
   .rel.dyn : { *(.rel.dyn*) *(.rel.*) } > RAM
   .eh_frame : { *(.eh_frame*) } > RAM
-  .bss  : { *(.bss*) *(.sbss*) *(COMMON) } > RAM
+  .bss  : { __bss_start = .; *(.bss*) *(.sbss*) *(COMMON); __bss_end = .; } > RAM
   /DISCARD/ : { *(.comment) *(.gnu*) *(.pdr) *(.MIPS.options) }
 }

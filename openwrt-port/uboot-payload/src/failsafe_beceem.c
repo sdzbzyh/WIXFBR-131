@@ -26,8 +26,8 @@ static const struct { const char *name; u32 off; u32 size; } g_parts[] = {
 };
 #define NPARTS ((int)(sizeof(g_parts) / sizeof(g_parts[0])))
 
-static u32 g_pin;
-static int g_write_unlocked;
+static u32 g_pin = 0;
+static int g_write_unlocked = 0;   /* 写门：.bss 垃圾非零=未解锁即放行（2026-12-19 定谳） */
 
 /* ---------- 小工具 ---------- */
 static void reply_json(struct httpd_response *r, int code, const char *body) {
