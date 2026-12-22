@@ -314,13 +314,21 @@ int __attribute__((section(".text.ubkk_main"))) ubkk_main(void) {
                 cc += 0x7FFFFFFFu;
                 asm volatile("mtc0 %0, $11" :: "r"(cc));
             }
-            eth_rx();
             {
-                unsigned char *q; int ql, n = 0;
-                while (rxq_pop(&q, &ql)) { net_rx_input(q, ql); n++; }
-                if (n) P1("[uBootKit] rx drain: %d frame(s) fed\n", n);
+                static unsigned char fbuf[1536];
+                int n = 0, got;
+                extern int net_poll_direct(unsigned char *out, int outmax);
+                while ((got = net_poll_direct(fbuf, (int)sizeof(fbuf))) > 0) {
+                    net_rx_input(fbuf, got); n++;
+                }
+                if (n) {
+                    P1("[uBootKit] rx drain: %d frame(s) fed\n", n);
+                    P0("[uBootKit] post-drain A -> tcp check\n");
+                    now = 0xA77Au;   /* 标记本轮有帧（B 标记用） */
+                }
             }
             if (tcp_periodic_check()) { why = 1; break; }
+            if (now == 0xA77Au) P0("[uBootKit] post-drain B -> ticks/heartbeat\n");
             now = ubkk_ticks();
             /* mod-2^32 差累加：recv 阻塞跨越回绕不丢时（2026-12-19 勘误：旧
              * now<last 判回绕在长阻塞下漏拍→30min 窗冻结+心跳永不现） */

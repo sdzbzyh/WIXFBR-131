@@ -572,6 +572,77 @@ int eth_rx(void)      { return eth_slot_call(ETH_RECV_OFF, (int)eth_dev_ptr(), 0
 int eth_send(u8 *pkt, int len) {                                                   /* send(dev,pkt,len) */
     return eth_slot_call3(ETH_SEND_OFF, (int)eth_dev_ptr(), (int)pkt, len);
 }
+/* ===== 直驱收发（2026-12-22 v4.11：绕开厂商 beceem_send/recv，直操 DMA 环） =====
+ * 布局（init@0x9dc1f684 反汇编钉死，全 KSEG1 非缓存）：
+ *   TXdesc=0xBFB01000 RXdesc=0xBFB08000 TXbounce=0xBFB10000，32B 描述符：
+ *   [0..3]链/0、[4..7]buf BE、[10..11]len BE、[18..19]idx BE、[20]=状态；
+ *   RX 就绪=desc[20]&0xf0==0xB0，len=desc[10..11] BE（去 4B FCS）；
+ *   重臂=[8..9]/[20]/[21..23]=0、[10..11]=0x0640（recv@0x9dc1f504 复刻）。
+ * 踢 TX：0xAF002094=desc（先写 0 强制首踢径）+0xAF002084|=1（run 位）。
+ * 动机：厂商径 tftp 好、载荷死（send rc=1 线上无+drain 后环死）——差异只在
+ * 呼方上下文；直驱=把该差异整个消掉。 */
+#define TXD_BASE   0xBFB01000u
+#define RXD_BASE   0xBFB08000u
+#define TXB_BASE   0xBFB10000u
+#define DESC_STRIDE 32u
+#define BUF_STRIDE  1600u
+#define RING_N      40u
+#define REG_TXKICK  0xAF002094u
+#define REG_TXRUN   0xAF002084u
+static u32 s_tx_idx = 0, s_rx_idx = 0;
+
+static void ddesc_put(u32 desc, u32 buf, u32 len, u32 idx) {
+    volatile u8 *p = (volatile u8 *)desc;
+    int i;
+    for (i = 0; i < 4; i++) p[i] = 0;                 /* link=0=链尾 */
+    p[4] = (u8)(buf >> 24); p[5] = (u8)(buf >> 16);
+    p[6] = (u8)(buf >> 8);  p[7] = (u8)buf;
+    p[8] = 0; p[9] = 0;
+    p[10] = (u8)(len >> 8); p[11] = (u8)len;
+    for (i = 12; i <= 17; i++) p[i] = 0;
+    p[18] = (u8)(idx >> 8); p[19] = (u8)idx;
+    for (i = 20; i < 32; i++) p[i] = 0;
+}
+
+int net_xmit_direct(const u8 *pkt, int len) {
+    u32 idx = s_tx_idx;
+    u32 desc = TXD_BASE + idx * DESC_STRIDE;
+    u32 buf = TXB_BASE + idx * BUF_STRIDE;
+    volatile u8 *b = (volatile u8 *)buf;
+    int i, n = len;
+    if (n < 60) n = 60;                               /* 以太最小帧 60B（pad 兜底） */
+    if (n > 1522) n = 1522;
+    for (i = 0; i < len && i < n; i++) b[i] = pkt[i];
+    for (; i < n; i++) b[i] = 0;
+    ddesc_put(desc, buf, (u32)n, idx);
+    *(volatile u32 *)REG_TXKICK = 0u;                 /* 消残留链态→强制首踢径 */
+    *(volatile u32 *)REG_TXKICK = desc;
+    *(volatile u32 *)REG_TXRUN |= 1u;
+    s_tx_idx = (idx + 1u) % RING_N;
+    return 1;
+}
+
+int net_poll_direct(u8 *out, int outmax) {
+    u32 idx = s_rx_idx;
+    volatile u8 *p = (volatile u8 *)(RXD_BASE + idx * DESC_STRIDE);
+    u32 len, buf, i;
+    if ((p[20] & 0xf0u) != 0xB0u) return 0;
+    len = ((u32)p[10] << 8) | p[11];
+    buf = ((u32)p[4] << 24) | ((u32)p[5] << 16) | ((u32)p[6] << 8) | p[7];
+    /* 重臂先行（与厂商 recv 同序：收→臂→推进） */
+    p[8] = 0; p[9] = 0; p[20] = 0;
+    p[10] = 0x06; p[11] = 0x40;
+    p[21] = 0; p[22] = 0; p[23] = 0;
+    s_rx_idx = (idx + 1u) % RING_N;
+    if (len >= 4u) len -= 4u;                         /* 去 FCS */
+    else return 0;
+    if (buf < 0x80000000u || buf >= 0xC0000000u) return 0;   /* 缓冲指针 sanity */
+    if (len > 1522u) len = 1522u;
+    if ((int)len > outmax) len = (u32)outmax;
+    for (i = 0; i < len; i++) out[i] = ((volatile u8 *)buf)[i];
+    return (int)len;
+}
+
 int net_send_packet(u8 *pkt, int len) {
     static int s_tx_log = 0;
     int rc, logged = 0;
@@ -583,7 +654,7 @@ int net_send_packet(u8 *pkt, int len) {
                (len >= 6) ? pkt[0] : 0, (len >= 6) ? pkt[1] : 0, (len >= 6) ? pkt[2] : 0,
                (len >= 6) ? pkt[3] : 0, (len >= 6) ? pkt[4] : 0, (len >= 6) ? pkt[5] : 0);
     }
-    rc = eth_send(pkt, len);
+    rc = net_xmit_direct(pkt, len);                   /* 直驱（v4.11） */
     if (logged) printf("[uBootKit] send rc=%d\n", rc);
     return rc;
 }
