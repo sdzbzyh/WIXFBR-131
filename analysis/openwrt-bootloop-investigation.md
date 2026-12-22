@@ -26,7 +26,7 @@ The vendor watchdog module is a heartbeat monitor, not just a conventional `/dev
 
 ## Artifact comparison from the user-confirmed TFTP history
 
-The user confirms: the loop followed TFTP writing the `U7-openwrt-rootfs.bin` artifact from Actions run `51039151472` (v7.21, run head `5212c0c`); the earlier image that reached LuCI was v7.15, whose version banner was stale (`v7.12`). The CI-committed v7.15 rootfs was recovered from commit `6f1faef`; its SHA-256 is `f260d9edf0ef00cb0fdf90b77c22847be44e377676b4343ebddf105aeb568780` (11,051,008 bytes). The v7.21 rootfs from the run output, preserved in `fbcc788`, has SHA-256 `41b9de46360242fac9a40176c67b3fb342b7d0283f301db2a497fadf45cc4a48` (11,055,104 bytes).
+The user confirms: the loop followed TFTP writing `U7-openwrt-rootfs.bin` from Actions run `51039151472` (v7.21, run head `5212c0c`), not a full-chip image. Their fixed command transfers `11,055,104` bytes (`0xa8b000`), erases the `fs0` 12 MiB range (`0xc00000`), then writes exactly `0xa8b000` bytes at offset zero. This rules out accidentally choosing the 16 MiB programmer image. It does not independently verify the bytes served by the TFTP host or a post-write readback; only the transfer size is observed. The earlier image that reached LuCI was v7.15, whose banner was stale (`v7.12`). The CI-committed v7.15 rootfs was recovered from commit `6f1faef`; its SHA-256 is `f260d9edf0ef00cb0fdf90b77c22847be44e377676b4343ebddf105aeb568780` (11,051,008 bytes). The v7.21 rootfs from the run output, preserved in `fbcc788`, has SHA-256 `41b9de46360242fac9a40176c67b3fb342b7d0283f301db2a497fadf45cc4a48` (11,055,104 bytes).
 
 Extracted SquashFS member comparison shows only these five paths differ between those CI rootfs artifacts:
 
@@ -38,7 +38,15 @@ Extracted SquashFS member comparison shows only these five paths differ between 
 
 `/etc/inittab` and `/setup_np.msh` are byte-identical between v7.15 and v7.21. Therefore the vendor NFS-gate theory alone does not explain why the known-good v7.15 reaches `openwrt.rc` but the reported v7.21 run appears not to. The cause must be sought in the changed startup file or in how the v7.21 artifact was transferred/selected/read back. The log's missing marker is not sufficient proof that it never executed. The v7.18 socket change in `/etc/openwrt.rc` is the only changed file in this comparison that directly participates in startup; prioritize an exact line-by-line startup-control-flow review there. Do not alter the vendor init ordering until this delta is tested.
 
-The user also confirms that an earlier attempt reached a LuCI login screen. Preserve that known-good milestone. Between v7.21 and v7.22, `/etc/inittab` is unchanged and `/setup_np.msh` remains identical; v7.22 primarily reverts the v7.18 ubus socket mismatch and hardens anonymous RPC access.
+## Versioned service startup reproduction
+
+Ran both exact CI SquashFS rootfs artifacts under the existing qemu-user Linux 2.6.29 harness, invoking their shipped `/etc/openwrt.rc` and probing HTTP:
+
+- v7.15: rc exits 0, `uhttpd` listens, LuCI login POST returns 302 and sets `sysauth_http` (same observed success class as the user's earlier device report). Its rpcd still logs `Failed to connect to ubus`, so the earlier login used the fallback path.
+- v7.21: rc also exits 0 and prints `ready`, but HTTP port 80 refuses connections. `/tmp/openwrt/uhttpd.log` says `Unable to connect to ubus socket` / `Failed to connect to ubus`. Root cause in the exact source delta: v7.18 moved `ubusd` to `/var/run/ubus.sock`, while rpcd/uhttpd/libubus clients continued using their compiled-in `/var/run/ubus/ubus.sock`; the v7.21 script reports “web up” without checking whether uhttpd stayed alive. This conclusively explains why v7.21 loses LuCI access compared with v7.15, though it does not itself explain the observed hardware reboot.
+- Current v7.22 source-built rootfs in the same harness: rc exits 0, ubusd and rpcd session object are up, empty-password login returns 302, bad password is rejected, and anonymous ubus/uci access is denied. This remains emulation-only, not proof of hardware boot stability.
+
+The user-reported hardware reset still needs a separate explanation. The serial trace lacks the v7.21 `openwrt.rc` markers, but v7.21 does run to `ready` in the isolated userland harness. The Linux kernel/vendor init/watchdog orchestration is not represented there. Do not claim the socket mismatch caused the reset; it explains the unavailable web server. Between v7.21 and v7.22, `/etc/inittab` and `/setup_np.msh` are unchanged; v7.22 restores the default ubus socket and hardens anonymous RPC access.
 
 ## Next diagnostic and repair sequence (no flash until recovery is agreed)
 
