@@ -78,13 +78,20 @@ int rxq_pop(u8 **out, int *len) {
     return 1;
 }
 
-/* 适配器共同体（naked 语义：手写汇编，见下） */
-void hook_log_c(u32 idx, u32 a0, u32 a1, u32 a2, u32 a3) {
+/* 适配器共同体（naked 语义：手写汇编，见下）。
+ * 返回 1=帧状已入环（桩即刻返呼方，不再转厂商函数——2026-12-22：厂商链仅
+ * NetLoop 需要，服务窗内转原=二帧风险源）；0=非帧状（桩尾跳原函数照旧）。 */
+int hook_log_c(u32 idx, u32 a0, u32 a1, u32 a2, u32 a3) {
     u32 pkt = 0, len = 0;
     (void)a2; (void)a3;
+    /* WP-up 软门复臂（2026-12-22 RE：厂商 wp 上线函数 0x9DC08270 清
+     * 0xAF006050 位 15|8 死 MAC + 置 flag@0x9DC2DFB0 → beceem_recv/send
+     * 全早退。每帧重臂 MAC 位+清门，一并兜 ISR 场景） */
+    *(volatile u32 *)0xAF006050u |= 0x8100u;
+    *(volatile u32 *)0x9DC2DFB0u = 0;
     if (frame_like(a0, a1)) { pkt = a0; len = a1; }
     else if (frame_like(a1, a0)) { pkt = a1; len = a0; }
-    if (!pkt) return;
+    if (!pkt) return 0;
     if (!g_winner_slot) {
         g_winner_slot = g_slots[idx].slot;
         printf("[uBootKit] RX hook hit: slot=%#x (gp%+d) pkt=%#x len=%d\n",
@@ -100,6 +107,7 @@ void hook_log_c(u32 idx, u32 a0, u32 a1, u32 a2, u32 a3) {
             s_rxq_head = nh;
         }
     }
+    return 1;
 }
 
 /* 8 个入口桩：li $t0,idx → 共同体；共同体保存 a0-a3/ra/t0、呼 hook_log_c、
@@ -131,6 +139,17 @@ __asm__(
 "  sw $t1, 16($sp)\n"          /* 第5参=原 a3 */
 "  jal hook_log_c\n  nop\n"
 "  lw $t0, 24($sp)\n"
+"  beq $v0, $zero, hook_tail\n  nop\n"
+/* 帧状已入环：恢复即返呼方（厂商原函数不再入——2026-12-22 防线①） */
+"  lw $a0, 40($sp)\n"
+"  lw $a1, 36($sp)\n"
+"  lw $a2, 32($sp)\n"
+"  lw $a3, 28($sp)\n"
+"  lw $ra, 44($sp)\n"
+"  addiu $sp, $sp, 48\n"
+"  addu $v0, $zero, $zero\n"
+"  jr $ra\n  nop\n"
+"hook_tail:\n"
 "  lw $a0, 40($sp)\n"
 "  lw $a1, 36($sp)\n"
 "  lw $a2, 32($sp)\n"

@@ -274,6 +274,23 @@ int __attribute__((section(".text.ubkk_main"))) ubkk_main(void) {
         P1("[uBootKit] telnetd_start rc=%d\n", r);
     }
 
+    /* WP 上线保险（2026-12-22 RE 定谳：厂商 wp 上线函数 0x9DC08270 清
+     * 0xAF006050 位 15|8 死 MAC + 置 flag@0x9DC2DFB0 + 尾跳 0xBFC00000
+     * （reg 0xAF0067FC==0 或魔数 0xBFC02F00==0xDEAD0DD0 时）。防御：
+     * ①魔数清零 ②0xBFC00000 放 jr $ra 空桩（stage1 重载 macxvi350.bin
+     * 自然覆盖，安全）③环内每圈复臂 ④compare 前推静默厂商 timer_interrupt
+     * （IRQ45，go 时注册的不可控异步源））。 */
+    *(volatile u32 *)0xBFC02F00u = 0;
+    *(volatile u32 *)0xBFC00000u = 0x03E00008u;   /* jr $ra */
+    *(volatile u32 *)0xBFC00004u = 0;             /* nop（延迟槽） */
+    {
+        u32 cc;
+        asm volatile("mfc0 %0, $9" : "=r"(cc));
+        cc += 0x7FFFFFFFu;
+        asm volatile("mtc0 %0, $11" :: "r"(cc));
+    }
+    P0("[uBootKit] wp-safe: magic cleared, 0xBFC00000 stubbed, irq45 stalled\n");
+
     /* 泵环带逃生窗（2026-12-19 实机教训：裸死循环=控制台一去不返）：
      * ① tcp_done 正常退出；② 30 分钟服务窗自动退出回 bootcmd；reset 兜底。
      * CP0 u32@160MHz 每 ~26.8s 回绕——逐圈差值检测回绕累计（27s/圈，~1% 早退无害）。 */
@@ -283,6 +300,20 @@ int __attribute__((section(".text.ubkk_main"))) ubkk_main(void) {
         extern int rxq_pop(unsigned char **out, int *len);
         extern void net_rx_input(unsigned char *pkt, int len);
         for (;;) {
+            /* 每圈复臂（2026-12-22 防线③④）：MAC 位 15|8+WP 软门清零；
+             * compare 持续前推=厂商 timer_interrupt 永不触发。 */
+            *(volatile u32 *)0xAF006050u |= 0x8100u;
+            if (*(volatile u32 *)0x9DC2DFB0u) {
+                *(volatile u32 *)0x9DC2DFB0u = 0;
+                eth_init();
+                P0("[uBootKit] wimax-up gate cleared — mac rearmed\n");
+            }
+            {
+                u32 cc;
+                asm volatile("mfc0 %0, $9" : "=r"(cc));
+                cc += 0x7FFFFFFFu;
+                asm volatile("mtc0 %0, $11" :: "r"(cc));
+            }
             eth_rx();
             {
                 unsigned char *q; int ql, n = 0;
@@ -296,7 +327,7 @@ int __attribute__((section(".text.ubkk_main"))) ubkk_main(void) {
             acc += (now - last);
             last = now;
             while (acc >= 160000000u) { acc -= 160000000u; secs++; }
-            if (secs >= (hb + 1) * 54u) {
+            if (secs >= (hb + 1) * 2u) {   /* 2s 心跳（2026-12-22：判死点用，稳后可回 54s） */
                 hb++;
                 P1("[uBootKit] service alive #%u (Web http://192.168.15.1; 30min 后归还控制台)\n", hb);
             }
