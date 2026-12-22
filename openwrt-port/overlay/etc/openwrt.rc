@@ -26,7 +26,7 @@ say() { # 受控的串口标记（仅关键节点）
 	echo "openwrt.rc: $*" > /dev/console 2>/dev/null
 }
 
-say "start v7.18-local-20261223c (img v7.18; ubkk v4.12)"
+say "start v7.19-local-20261223d (img v7.19; ubkk v4.13)"
 say "ubkk payload: $(wc -c < /ubkk.bin 2>/dev/null) bytes (178xxx=v4.11 旧; 判版本见 uBootKit tftp 行)"
 
 # 看门狗保活兜底（2026-12-19）：厂商链 setup_np.msh 已 load_watchdog
@@ -143,7 +143,8 @@ export LD_LIBRARY_PATH=/usr/lib/uhttpd:/usr/lib/owrt-libs:/usr/lib:/lib
 export UBUS_SOCKET=/var/run/ubus.sock
 mkdir -p /var/run
 if [ -x /usr/sbin/ubusd ]; then
-	/usr/sbin/ubusd >/tmp/openwrt/ubusd.log 2>&1 &
+	# 显式 -s 钉死 socket 径（无参默认径各构建不一=v7.18 实机 BUS DEAD 根因）
+	/usr/sbin/ubusd -s /var/run/ubus.sock >/tmp/openwrt/ubusd.log 2>&1 &
 	echo "[$(date '+%F %T' 2>/dev/null)] ubusd started pid=$!" >&3
 else
 	say "FAIL ubusd missing"

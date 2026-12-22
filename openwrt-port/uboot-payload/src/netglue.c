@@ -591,51 +591,67 @@ int eth_send(u8 *pkt, int len) {                                                
 #define REG_TXRUN   0xAF002084u
 static u32 s_tx_idx = 0, s_rx_idx = 0;
 
+/* 厂商 lbu+sb 读改写复刻（2026-12-22）：send@0x9dc1f2dc 对描述符每字节
+ * 先 lbu 后 sb——KSEG1 总线桥字节写可能需读前导；裸 sb 不复刻=疑不落盘。 */
+static void rmw8(volatile u8 *p, u8 v) { (void)*p; *p = v; }
+
 static void ddesc_put(u32 desc, u32 buf, u32 len, u32 idx) {
     volatile u8 *p = (volatile u8 *)desc;
     int i;
-    for (i = 0; i < 4; i++) p[i] = 0;                 /* link=0=链尾 */
-    p[4] = (u8)(buf >> 24); p[5] = (u8)(buf >> 16);
-    p[6] = (u8)(buf >> 8);  p[7] = (u8)buf;
-    p[8] = 0; p[9] = 0;
-    p[10] = (u8)(len >> 8); p[11] = (u8)len;
-    for (i = 12; i <= 17; i++) p[i] = 0;
-    p[18] = (u8)(idx >> 8); p[19] = (u8)idx;
-    for (i = 20; i < 32; i++) p[i] = 0;
+    for (i = 0; i < 4; i++) rmw8(p + i, 0);           /* link=0=链尾 */
+    rmw8(p + 4, (u8)(buf >> 24)); rmw8(p + 5, (u8)(buf >> 16));
+    rmw8(p + 6, (u8)(buf >> 8));  rmw8(p + 7, (u8)buf);
+    rmw8(p + 8, 0); rmw8(p + 9, 0);
+    rmw8(p + 10, (u8)(len >> 8)); rmw8(p + 11, (u8)len);
+    for (i = 12; i <= 17; i++) rmw8(p + i, 0);
+    rmw8(p + 18, (u8)(idx >> 8)); rmw8(p + 19, (u8)idx);
+    rmw8(p + 20, 0); rmw8(p + 21, 0);
+}
+
+/* 读回诊断（首 4 发用）：描述符+引擎寄存器快照 */
+static void tx_probe(u32 desc) {
+    volatile u8 *p = (volatile u8 *)desc;
+    printf("[uBootKit] tx-probe desc[0..7]=%02x%02x%02x%02x %02x%02x%02x%02x [10..11]=%02x%02x [18..21]=%02x%02x%02x%02x\n",
+           p[0], p[1], p[2], p[3], p[4], p[5], p[6], p[7], p[10], p[11], p[18], p[19], p[20], p[21]);
+    printf("[uBootKit] tx-probe kick=0x%08x run=0x%08x ring0=0x%08x ring8=0x%08x mac-ctl=0x%08x phy-st=0x%08x\n",
+           *(volatile u32 *)REG_TXKICK, *(volatile u32 *)REG_TXRUN,
+           *(volatile u32 *)0xAF002000u, *(volatile u32 *)0xAF002080u,
+           *(volatile u32 *)0xAF002800u, *(volatile u32 *)0xAF002838u);
 }
 
 int net_xmit_direct(const u8 *pkt, int len) {
+    static int s_probe = 0;
     u32 idx = s_tx_idx;
     u32 desc = TXD_BASE + idx * DESC_STRIDE;
     u32 buf = TXB_BASE + idx * BUF_STRIDE;
     volatile u8 *b = (volatile u8 *)buf;
-    volatile u8 *p = (volatile u8 *)desc;
     int i;
     if (len < 0) return 0;
     if (len > 1522) len = 1522;
     for (i = 0; i < len; i++) b[i] = pkt[i];          /* 恰 len 字节（厂商 memcpy 同径） */
-    for (i = 0; i < 4; i++) p[i] = 0;                 /* link=0=链尾 */
-    p[4] = (u8)(buf >> 24); p[5] = (u8)(buf >> 16);
-    p[6] = (u8)(buf >> 8);  p[7] = (u8)buf;
-    p[8] = 0; p[9] = 0;
-    p[10] = (u8)(len >> 8); p[11] = (u8)len;
-    for (i = 12; i <= 17; i++) p[i] = 0;
-    p[18] = (u8)(idx >> 8); p[19] = (u8)idx;
-    p[20] = 0; p[21] = 0;
-    /* 踢（厂商 send@0x9dc1f2dc 精确逻辑）：reg==0（引擎空闲）→直接写 desc；
-     * 忙→prev 描述符（idx==0 时 prev=39*32 环尾）链至新 desc+run 位。
-     * 2026-12-22 勘误：v4.11 强写 reg=0+pad60B=非厂商径，本轮全去。 */
+    ddesc_put(desc, buf, (u32)len, idx);
+    /* 踢（厂商 send 精确逻辑）+ 铃（首踢径也响铃——保险） */
     {
         u32 reg = *(volatile u32 *)REG_TXKICK;
         if (reg == 0) {
             *(volatile u32 *)REG_TXKICK = desc;
+            *(volatile u32 *)REG_TXRUN |= 1u;
         } else {
             u32 prev = TXD_BASE + ((idx == 0) ? (RING_N - 1u) : (idx - 1u)) * DESC_STRIDE;
             volatile u8 *pv = (volatile u8 *)prev;
-            pv[0] = (u8)(desc >> 24); pv[1] = (u8)(desc >> 16);
-            pv[2] = (u8)(desc >> 8);  pv[3] = (u8)desc;
+            rmw8(pv + 0, (u8)(desc >> 24)); rmw8(pv + 1, (u8)(desc >> 16));
+            rmw8(pv + 2, (u8)(desc >> 8));  rmw8(pv + 3, (u8)desc);
             *(volatile u32 *)REG_TXRUN |= 1u;
         }
+    }
+    if (s_probe < 4) {
+        u32 t0, t1;
+        s_probe++;
+        /* ~1.5ms 后读回（160M ticks） */
+        asm volatile("mfc0 %0, $9" : "=r"(t0));
+        do { asm volatile("mfc0 %0, $9" : "=r"(t1)); } while ((t1 - t0) < 240000u);
+        printf("[uBootKit] tx-probe #%d post-kick:\n", s_probe);
+        tx_probe(desc);
     }
     s_tx_idx = (idx + 1u) % RING_N;
     return 1;
@@ -648,10 +664,10 @@ int net_poll_direct(u8 *out, int outmax) {
     if ((p[20] & 0xf0u) != 0xB0u) return 0;
     len = ((u32)p[10] << 8) | p[11];
     buf = ((u32)p[4] << 24) | ((u32)p[5] << 16) | ((u32)p[6] << 8) | p[7];
-    /* 重臂先行（与厂商 recv 同序：收→臂→推进） */
-    p[8] = 0; p[9] = 0; p[20] = 0;
-    p[10] = 0x06; p[11] = 0x40;
-    p[21] = 0; p[22] = 0; p[23] = 0;
+    /* 重臂先行（与厂商 recv 同序：收→臂→推进；rmw8=厂商 lbu+sb 复刻） */
+    rmw8(p + 8, 0); rmw8(p + 9, 0); rmw8(p + 20, 0);
+    rmw8(p + 10, 0x06); rmw8(p + 11, 0x40);
+    rmw8(p + 21, 0); rmw8(p + 22, 0); rmw8(p + 23, 0);
     s_rx_idx = (idx + 1u) % RING_N;
     if (len >= 4u) len -= 4u;                         /* 去 FCS */
     else return 0;
