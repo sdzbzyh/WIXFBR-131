@@ -2,3 +2,6 @@ config ubootkit 'main'
 	option write '0'
 	option env_write '0'
 	option webterm_shell '0'
+
+config ubootkit 'diag'
+	option telnet '0'

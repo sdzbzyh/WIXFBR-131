@@ -121,8 +121,9 @@ fw_rules() {
 
 # ---- 7) 诊断 telnetd（网内维护入口；闸门可关）----
 telnet_enabled() {
+	# Fail closed: only an explicit persisted value of 1 enables telnetd.
 	t=$(uci -q get ubootkit.diag.telnet 2>/dev/null)
-	[ "$t" = "0" ] && echo 0 || echo 1
+	[ "$t" = "1" ] && echo 1 || echo 0
 }
 TELNET_ON=$(telnet_enabled)
 start_telnetd() {
