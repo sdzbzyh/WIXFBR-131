@@ -150,7 +150,7 @@ if [ -S /var/run/ubus/ubus.sock ] && killall -0 ubusd 2>/dev/null; then
 	say "bus: ubusd up (socket ok)"
 else
 	say "BUS DEAD — ubusd not running"
-	say "ubusd.log: $(tail -1 /tmp/openwrt/ubusd.log 2>/dev/null)"
+	say "ubusd.log: $(sed -n '$p' /tmp/openwrt/ubusd.log 2>/dev/null)"
 fi
 
 sleep 1
@@ -178,13 +178,13 @@ if [ -n "$rpcd_bin" ]; then
 	else
 		wait "$rpid" 2>/dev/null; rrc=$?
 		say "RPCD EXITED rc=$rrc — session backend down (login 走文件会话兜底)"
-		say "rpcd.log: $(cat /tmp/openwrt/rpcd.log 2>/dev/null | tr '\n' '|' | tail -c 200)"
+		say "rpcd.log: $(cat /tmp/openwrt/rpcd.log 2>/dev/null | tr '\n' '|' | sed -n '1p')"
 	fi
 	if ubus list session 2>/dev/null | grep -q session; then
 		say "bus: rpcd up (session ok)"
 	else
 		say "bus: session object MISSING — file-session fallback in effect"
-		say "rpcd.log: $(cat /tmp/openwrt/rpcd.log 2>/dev/null | tr '\n' '|' | tail -c 200)"
+		say "rpcd.log: $(cat /tmp/openwrt/rpcd.log 2>/dev/null | tr '\n' '|' | sed -n '1p')"
 		say "rpcd runs: $(ls /var/run/rpcd 2>/dev/null | tr '\n' ' ')"
 	fi
 else

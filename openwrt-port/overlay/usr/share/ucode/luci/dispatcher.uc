@@ -468,30 +468,6 @@ function ctx_append(ctx, name, node) {
 	return ctx;
 }
 
-function session_retrieve(sid, allowed_users) {
-	let sdat = ubus?.call("session", "get", { ubus_rpc_session: sid });
-	let sacl = ubus?.call("session", "access", { ubus_rpc_session: sid });
-
-	if (type(sdat?.values?.token) == 'string' &&
-	    (!length(allowed_users) || sdat?.values?.username in allowed_users)) {
-		// uci:set_session_id(sid)
-		return {
-			sid,
-			data: sdat.values,
-			acls: length(sacl) ? sacl : {}
-		};
-	}
-
-	/* 兜底：文件会话查找 */
-	{
-		let rec = shim_lookup(sid);
-		if (rec && (!length(allowed_users) || rec.data.username in allowed_users))
-			return rec;
-	}
-
-	return null;
-}
-
 function randomid(num_bytes) {
 	let bytes = [];
 
@@ -555,6 +531,30 @@ function shim_create(user) {
 	f.write(`${sid}|${user}|${time() + 28800}|${token}\n`);
 	f.close();
 	return shim_lookup(sid);
+}
+
+function session_retrieve(sid, allowed_users) {
+	let sdat = ubus?.call("session", "get", { ubus_rpc_session: sid });
+	let sacl = ubus?.call("session", "access", { ubus_rpc_session: sid });
+
+	if (type(sdat?.values?.token) == 'string' &&
+	    (!length(allowed_users) || sdat?.values?.username in allowed_users)) {
+		// uci:set_session_id(sid)
+		return {
+			sid,
+			data: sdat.values,
+			acls: length(sacl) ? sacl : {}
+		};
+	}
+
+	/* 兜底：文件会话查找 */
+	{
+		let rec = shim_lookup(sid);
+		if (rec && (!length(allowed_users) || rec.data.username in allowed_users))
+			return rec;
+	}
+
+	return null;
 }
 
 function session_setup(user, pass, path) {

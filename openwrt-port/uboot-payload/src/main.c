@@ -61,7 +61,11 @@ static void net_config_from_env(void) {
     if (v) net_gateway = string_to_ip(v);
     v = getenv("serverip");
     if (v) net_server_ip = string_to_ip(v);
-    v = getenv("ethaddr");
+    /* MAC 源：lanaddr 优先（2026-12-23 U7.bin+实机定谳：flash ethaddr=00:1D:88:1F:93:B9
+     * 为旧厂值；U-Boot 启动把 ethaddr 改写为 lanaddr 进 RAM（printenv 实证=45:CA:4D）。
+     * 镜像此语义，否则 ARP 应答报旧 MAC→PC 缓存错址→TCP 全丢。ethaddr 兜底。 */
+    v = getenv("lanaddr");
+    if (!v || !v[0]) v = getenv("ethaddr");
     if (v && v[0]) {
         /* aa:bb:cc:dd:ee:ff */
         int i;

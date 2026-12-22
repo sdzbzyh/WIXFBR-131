@@ -202,25 +202,22 @@ int sprintf(char *buf, const char *fmt, ...) {
     __builtin_va_end(ap);
     return r;
 }
-/* printf：capture 模式本地格式化入缓冲；否则 fmt+最多5参转发真机 printf */
+/* printf：全参本地格式化后单 %s 转发真机 printf。
+ * 2026-12-23 勘误：旧版"fmt+最多5参转发"封顶丢参——tx dst 8 参只到 a5，
+ * 后 4 参读栈垃圾(gp/ra)。自 format+%s 转发=参数个数不限（P1 实证通路）。 */
 int printf(const char *fmt, ...) {
     __builtin_va_list ap;
+    char lbuf[1024];
     int r;
     __builtin_va_start(ap, fmt);
+    r = vsnprintf(lbuf, sizeof(lbuf), fmt, ap);
+    __builtin_va_end(ap);
     if (g_cap_on) {
-        char lbuf[1024];
-        r = vsnprintf(lbuf, sizeof(lbuf), fmt, ap);
-        __builtin_va_end(ap);
-        { const char *q = lbuf; while (*q) outc(0, 0, *q++); }
+        const char *q = lbuf;
+        while (*q) outc(0, 0, *q++);
         return r;
     }
-    {
-        int a1 = __builtin_va_arg(ap, int), a2 = __builtin_va_arg(ap, int),
-            a3 = __builtin_va_arg(ap, int), a4 = __builtin_va_arg(ap, int),
-            a5 = __builtin_va_arg(ap, int);
-        __builtin_va_end(ap);
-        return vacall6((const void *)VA_printf, (int)fmt, a1, a2, a3, a4, a5);
-    }
+    return vacall2((const void *)VA_printf, (int)"%s", (int)lbuf);
 }
 int puts(const char *s) {
     if (g_cap_on) {
@@ -277,7 +274,9 @@ static int g_env_n = -1; /* -1=未载入；>=0=已载入条数（0=空/失败）
 
 static void env_parse_into(unsigned char *buf, unsigned int len) {
     unsigned int i = 0;
-    if (len > 4 && (buf[0] < 32 || buf[0] > 126)) i = 4; /* crc 头跳过 */
+    /* U-Boot 冗余 env 扇区：crc32(4B)+flags(1B)+数据@5（2026-12-23 U7.bin
+     * 双槽离线定谳：旧跳 4=flags 混入首条键名；flags==0 时首字节 NUL=误判空槽） */
+    if (len > 5 && (buf[0] < 32 || buf[0] > 126)) i = 5;
     while (i < len && g_env_n < 64) {
         unsigned int s = i;
         unsigned int eq = 0;
@@ -295,12 +294,18 @@ static void env_parse_into(unsigned char *buf, unsigned int len) {
     }
 }
 
+/* 扇区 flags 字节（crc 后第 5 字节）：==1 活化槽（2026-12-23 U7.bin 定谳：
+ * A@0xF80000=0x01 活化，B@0xFA0000=0x00 废）；二进制头缺失回 -1。 */
+static int env_blob_flags(const unsigned char *buf, int len) {
+    if (len > 5 && (buf[0] < 32 || buf[0] > 126)) return buf[4];
+    return -1;
+}
 static void env_load(void) {
     unsigned char *blob;
     int cap;
     if (g_env_n >= 0) return;
     g_env_n = 0; /* 先置 0：解析期 shell_wl 的 live getenv 不得递归重入 */
-    blob = (unsigned char *)malloc(65536);
+    blob = (unsigned char *)malloc(131072);
     if (!blob) return;
     cap = ubkk_cap_suspend();
     {
@@ -308,15 +313,19 @@ static void env_load(void) {
         /* 2026-12-19 实机定谳：sf read 前必须 sf probe 选中器件，否则
          * 'No SPI flash selected'→env 空→net_ip=0→ARP 全哑（v4.8 自探） */
         run_command("sf probe 0 0 0", 0);
-        sprintf(cmd, "sf read %#x 0xFA0000 0x10000", (int)(u32)blob);
-        run_command(cmd, 0);
-    }
-    env_parse_into(blob, 65536);
-    if (g_env_n == 0) {
-        char cmd[80];
         sprintf(cmd, "sf read %#x 0xF80000 0x10000", (int)(u32)blob);
         run_command(cmd, 0);
-        env_parse_into(blob, 65536);
+        sprintf(cmd, "sf read %#x 0xFA0000 0x10000", (int)(u32)(blob + 65536));
+        run_command(cmd, 0);
+    }
+    /* 槽选择：flags==1 活化槽优先（旧"B 优先"记法已由 U7.bin 双槽推翻）；
+     * 无活化标记则 A 主槽优先，互为兜底。 */
+    {
+        int fa = env_blob_flags(blob, 65536), fb = env_blob_flags(blob + 65536, 65536);
+        unsigned char *prim = (fb == 1 && fa != 1) ? blob + 65536 : blob;
+        unsigned char *secd = (prim == blob) ? blob + 65536 : blob;
+        env_parse_into(prim, 65536);
+        if (g_env_n == 0) env_parse_into(secd, 65536);
     }
     ubkk_cap_resume(cap);
     free(blob);
@@ -565,14 +574,18 @@ int eth_send(u8 *pkt, int len) {                                                
 }
 int net_send_packet(u8 *pkt, int len) {
     static int s_tx_log = 0;
+    int rc, logged = 0;
     if (s_tx_log < 10) {
         s_tx_log++;
+        logged = 1;
         printf("[uBootKit] tx #%d %dB proto=%04x dst=%02x:%02x:%02x:%02x:%02x:%02x\n",
                s_tx_log, len, (len >= 14) ? (u16)((pkt[12] << 8) | pkt[13]) : 0,
                (len >= 6) ? pkt[0] : 0, (len >= 6) ? pkt[1] : 0, (len >= 6) ? pkt[2] : 0,
                (len >= 6) ? pkt[3] : 0, (len >= 6) ? pkt[4] : 0, (len >= 6) ? pkt[5] : 0);
     }
-    return eth_send(pkt, len);
+    rc = eth_send(pkt, len);
+    if (logged) printf("[uBootKit] send rc=%d\n", rc);
+    return rc;
 }
 
 struct in_addr string_to_ip(const char *s) {
