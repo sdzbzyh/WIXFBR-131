@@ -228,24 +228,21 @@ int __attribute__((section(".text.ubkk_main"))) ubkk_main(void) {
         P1("%s", (int)line);
     }
 
-    P0("[uBootKit] step: net_init/halt/init\n");
+    P0("[uBootKit] step: engine inherit (no re-init — tftp 实证态)\n");
     net_init();
-    eth_halt();
+    /* 2026-12-22 v4.14：不再 halt/eth_init——tftp 用同引擎收发即好、唯我方多做
+     * 二次 init（分支式 PHY 序列二跑走不同径=疑 TX 发射态坏）。直接继承 tftp
+     * 留下的引擎态，索引从厂商 TXidx/RXidx 变量续接。 */
     {
-        int r = eth_init();
-        P1("[uBootKit] eth_init rc=%d\n", r);
+        extern unsigned net_seed_idx_from_vendor(void);
+        P1("[uBootKit] engine inherit: vendor idx seeded=%u\n", net_seed_idx_from_vendor());
     }
-    /* 2026-12-22 v4.13：init 尾段写 0xAF002800=0xA003(成功径)/0xA403(回退径)
-     * ——读回钉真相；若为回退径升 0xA003（bit10 疑 TX 静默位）。 */
+    /* 读回 mac-ctl/phy-st 钉真相（只读不改——引擎态=厂商 init 定的） */
     {
         u32 mc = *(volatile u32 *)0xAF002800u;
         u32 ps = *(volatile u32 *)0xAF002838u;
         P1("[uBootKit] mac-ctl=0x%08x\n", mc);
         P1("[uBootKit] phy-st=0x%08x\n", ps);
-        if (mc == 0xA403u) {
-            *(volatile u32 *)0xAF002800u = 0xA003u;
-            P0("[uBootKit] mac-ctl promoted 0xA403 -> 0xA003 (init fallback path)\n");
-        }
     }
     P0("[uBootKit] step: rx hook\n");
     net_hook_try_install(); /* NetReceive gp-slot 旋绕（待 RE 钩挂则提示） */

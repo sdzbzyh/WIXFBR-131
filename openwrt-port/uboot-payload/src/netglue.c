@@ -595,6 +595,21 @@ static u32 s_tx_idx = 0, s_rx_idx = 0;
  * 先 lbu 后 sb——KSEG1 总线桥字节写可能需读前导；裸 sb 不复刻=疑不落盘。 */
 static void rmw8(volatile u8 *p, u8 v) { (void)*p; *p = v; }
 
+/* 2026-12-22 v4.14：弹跳拷贝走厂商 memcpy（gp-31364 槽=tftp 实证写法），
+ * 并自厂商 TXidx/RXidx 变量续接环位（继承 tftp 引擎态配套）。 */
+#define VEND_GP 0x9DC34620u
+static void *vend_fn(int slot_off) {
+    volatile u32 *slot = (volatile u32 *)(VEND_GP - (u32)slot_off);
+    return (void *)(*slot);
+}
+unsigned net_seed_idx_from_vendor(void) {
+    volatile u32 *txs = *(volatile u32 **)(VEND_GP - 31460u);
+    volatile u32 *rxs = *(volatile u32 **)(VEND_GP - 32104u);
+    s_tx_idx = (txs ? (*txs) : 0u) % RING_N;
+    s_rx_idx = (rxs ? (*rxs) : 0u) % RING_N;
+    return (s_tx_idx << 8) | s_rx_idx;
+}
+
 static void ddesc_put(u32 desc, u32 buf, u32 len, u32 idx) {
     volatile u8 *p = (volatile u8 *)desc;
     int i;
@@ -608,11 +623,16 @@ static void ddesc_put(u32 desc, u32 buf, u32 len, u32 idx) {
     rmw8(p + 20, 0); rmw8(p + 21, 0);
 }
 
-/* 读回诊断（首 4 发用）：描述符+引擎寄存器快照 */
-static void tx_probe(u32 desc) {
+/* 读回诊断（首 4 发用）：描述符+弹跳缓冲+引擎寄存器快照 */
+static void tx_probe(u32 desc, u32 buf) {
     volatile u8 *p = (volatile u8 *)desc;
-    printf("[uBootKit] tx-probe desc[0..7]=%02x%02x%02x%02x %02x%02x%02x%02x [10..11]=%02x%02x [18..21]=%02x%02x%02x%02x\n",
-           p[0], p[1], p[2], p[3], p[4], p[5], p[6], p[7], p[10], p[11], p[18], p[19], p[20], p[21]);
+    volatile u8 *b = (volatile u8 *)buf;
+    printf("[uBootKit] tx-probe desc[0..7]=%02x%02x%02x%02x %02x%02x%02x%02x [10..11]=%02x%02x [18..23]=%02x%02x%02x%02x%02x%02x\n",
+           p[0], p[1], p[2], p[3], p[4], p[5], p[6], p[7], p[10], p[11],
+           p[18], p[19], p[20], p[21], p[22], p[23]);
+    printf("[uBootKit] tx-probe bounce[0..15]=%02x%02x%02x%02x %02x%02x%02x%02x %02x%02x%02x%02x %02x%02x%02x%02x\n",
+           b[0], b[1], b[2], b[3], b[4], b[5], b[6], b[7],
+           b[8], b[9], b[10], b[11], b[12], b[13], b[14], b[15]);
     printf("[uBootKit] tx-probe kick=0x%08x run=0x%08x ring0=0x%08x ring8=0x%08x mac-ctl=0x%08x phy-st=0x%08x\n",
            *(volatile u32 *)REG_TXKICK, *(volatile u32 *)REG_TXRUN,
            *(volatile u32 *)0xAF002000u, *(volatile u32 *)0xAF002080u,
@@ -628,7 +648,8 @@ int net_xmit_direct(const u8 *pkt, int len) {
     int i;
     if (len < 0) return 0;
     if (len > 1522) len = 1522;
-    for (i = 0; i < len; i++) b[i] = pkt[i];          /* 恰 len 字节（厂商 memcpy 同径） */
+    /* 弹跳拷贝=厂商 memcpy（gp-31364 槽）——tftp 同一写法（v4.14 定案） */
+    vacall3(vend_fn(31364), (int)buf, (int)pkt, len);
     ddesc_put(desc, buf, (u32)len, idx);
     /* 踢（厂商 send 精确逻辑）+ 铃（首踢径也响铃——保险） */
     {
@@ -651,7 +672,7 @@ int net_xmit_direct(const u8 *pkt, int len) {
         asm volatile("mfc0 %0, $9" : "=r"(t0));
         do { asm volatile("mfc0 %0, $9" : "=r"(t1)); } while ((t1 - t0) < 240000u);
         printf("[uBootKit] tx-probe #%d post-kick:\n", s_probe);
-        tx_probe(desc);
+        tx_probe(desc, buf);
     }
     s_tx_idx = (idx + 1u) % RING_N;
     return 1;

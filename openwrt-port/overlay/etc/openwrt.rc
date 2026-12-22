@@ -26,7 +26,7 @@ say() { # 受控的串口标记（仅关键节点）
 	echo "openwrt.rc: $*" > /dev/console 2>/dev/null
 }
 
-say "start v7.19-local-20261223d (img v7.19; ubkk v4.13)"
+say "start v7.20-local-20261223e (img v7.20; ubkk v4.14)"
 say "ubkk payload: $(wc -c < /ubkk.bin 2>/dev/null) bytes (178xxx=v4.11 旧; 判版本见 uBootKit tftp 行)"
 
 # 看门狗保活兜底（2026-12-19）：厂商链 setup_np.msh 已 load_watchdog
