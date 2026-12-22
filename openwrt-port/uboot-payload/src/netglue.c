@@ -123,10 +123,13 @@ static void outn(char **p, char *end, unsigned long v, int base, int sign,
     if (v == 0) tmp[i++] = '0';
     while (v) { tmp[i++] = dig[v % (unsigned)base]; v /= (unsigned)base; }
     if (neg) tmp[i++] = '-';
-    while (!zero && width > i) { outc(p, end, ' '); width--; }
-    if (neg && zero) outc(p, end, '-');
-    while (i) outc(p, end, tmp[--i]);
-    while (zero && width > i) { outc(p, end, '0'); width--; }
+    /* 填零必须在数字前（2026-12-19 勘误：旧序=数字后补零→0x02 显示 "200"） */
+    { int dlen = i;
+      while (!zero && width > dlen) { outc(p, end, ' '); width--; }
+      if (neg && zero) outc(p, end, '-');
+      while (zero && width > dlen) { outc(p, end, '0'); width--; }
+      while (i) outc(p, end, tmp[--i]);
+    }
 }
 int vsnprintf(char *buf, size_t size, const char *fmt, __builtin_va_list ap) {
     char *p = buf, *end;
@@ -302,6 +305,9 @@ static void env_load(void) {
     cap = ubkk_cap_suspend();
     {
         char cmd[80];
+        /* 2026-12-19 实机定谳：sf read 前必须 sf probe 选中器件，否则
+         * 'No SPI flash selected'→env 空→net_ip=0→ARP 全哑（v4.8 自探） */
+        run_command("sf probe 0 0 0", 0);
         sprintf(cmd, "sf read %#x 0xFA0000 0x10000", (int)(u32)blob);
         run_command(cmd, 0);
     }
