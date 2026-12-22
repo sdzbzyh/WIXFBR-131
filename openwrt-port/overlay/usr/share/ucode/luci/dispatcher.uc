@@ -525,6 +525,16 @@ function shim_lookup(sid) {
 
 function shim_create(user) {
 	let sid = randomid(16), token = randomid(16);
+	/* 2026-12-22 v7.18：优先借 rpcd 建真会话（LuCI JS 经 uhttpd ubus 插件按
+	 * 会话校验——文件会话 JS 不认，-32002→"会话已过期"循环）；rpcd 缺位时退
+	 * 文件 sid。会话值（token/username）写回 rpcd，文件留服务端兜底镜像。 */
+	let r = ubus?.call("session", "create", { timeout: 28800 });
+	if (type(r?.ubus_rpc_session) == 'string')
+		sid = r.ubus_rpc_session;
+	ubus?.call("session", "set", {
+		ubus_rpc_session: sid,
+		values: { token, username: user }
+	});
 	let f = open(SHIM_SESSFILE, 'a');
 	if (!f)
 		return null;
@@ -543,7 +553,7 @@ function session_retrieve(sid, allowed_users) {
 		return {
 			sid,
 			data: sdat.values,
-			acls: length(sacl) ? sacl : {}
+			acls: length(sacl) ? sacl : shim_acls()
 		};
 	}
 
@@ -577,11 +587,13 @@ function session_setup(user, pass, path) {
 		return session_retrieve(login.ubus_rpc_session);
 	}
 
-	/* 兜底：ubus session 不可用且账户无口令 → 文件会话 */
+	/* 兜底：ubus session 不可用 → 文件会话（本机 root 空密姿态：root+空口令
+	 * 恒放行）。2026-12-22 v7.18：shadow 已带空密哈希（rpcd 原生 login 用），
+	 * 旧判 pwdp=='' 会误拒——改判提交口令为空。 */
 	{
 		let sp = getspnam(user);
 		let pwdp = sp?.pwdp;
-		if ((user == 'root') && (pwdp == '' || pwdp == null)) {
+		if ((user == 'root') && (pass == '' || pass == null)) {
 			let shim = shim_create(user);
 			if (shim) {
 				syslog(LOG_INFO|LOG_AUTHPRIV, "luci: accepted shim login on /%s for %s from %s",

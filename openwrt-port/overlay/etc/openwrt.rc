@@ -26,7 +26,8 @@ say() { # 受控的串口标记（仅关键节点）
 	echo "openwrt.rc: $*" > /dev/console 2>/dev/null
 }
 
-say "start v7.12"
+say "start v7.18-local-20261223c (img v7.18; ubkk v4.12)"
+say "ubkk payload: $(wc -c < /ubkk.bin 2>/dev/null) bytes (178xxx=v4.11 旧; 判版本见 uBootKit tftp 行)"
 
 # 看门狗保活兜底（2026-12-19）：厂商链 setup_np.msh 已 load_watchdog
 # （watchdog.ko hbfail_limit=2，靠 msg_center 心跳）；本兜底在 openwrt.rc
@@ -136,8 +137,13 @@ start_telnetd() {
 export LD_LIBRARY_PATH=/usr/lib/uhttpd:/usr/lib/owrt-libs:/usr/lib:/lib
 
 # ubusd（ubus 总线守护）
+# 2026-12-22 v7.18：socket 统一为默认 /var/run/ubus.sock（libubus 编译默认径）——
+# 旧径 /var/run/ubus.sock 与 rpcd/uhttpd 插件的默认径不一致=rpcd "Failed to
+# connect to ubus"→session 对象缺→LuCI JS 每调 -32002→"会话已过期"循环（实机定谳）。
+export UBUS_SOCKET=/var/run/ubus.sock
+mkdir -p /var/run
 if [ -x /usr/sbin/ubusd ]; then
-	/usr/sbin/ubusd -s /var/run/ubus/ubus.sock >/tmp/openwrt/ubusd.log 2>&1 &
+	/usr/sbin/ubusd >/tmp/openwrt/ubusd.log 2>&1 &
 	echo "[$(date '+%F %T' 2>/dev/null)] ubusd started pid=$!" >&3
 else
 	say "FAIL ubusd missing"
@@ -145,8 +151,8 @@ fi
 
 # 总线诊断（2026-12-19：LuCI null 崩根因=ubus connect() 空返回；这里把总线真相钉到串口）
 bs=0
-while [ ! -S /var/run/ubus/ubus.sock ] && [ $bs -lt 5 ]; do sleep 1; bs=$((bs+1)); done
-if [ -S /var/run/ubus/ubus.sock ] && killall -0 ubusd 2>/dev/null; then
+while [ ! -S /var/run/ubus.sock ] && [ $bs -lt 5 ]; do sleep 1; bs=$((bs+1)); done
+if [ -S /var/run/ubus.sock ] && killall -0 ubusd 2>/dev/null; then
 	say "bus: ubusd up (socket ok)"
 else
 	say "BUS DEAD — ubusd not running"
@@ -164,12 +170,12 @@ mkdir -p /var/run/rpcd /usr/share/rpcd/acl.d
 if [ -n "$rpcd_bin" ]; then
 	# 等 ubus 总线就绪（避免 rpcd 抢跑连不上）
 	i=0
-	while [ ! -S /var/run/ubus/ubus.sock ] && [ $i -lt 10 ]; do
+	while [ ! -S /var/run/ubus.sock ] && [ $i -lt 10 ]; do
 		sleep 1; i=$((i+1))
 	done
 	# 2026-12-19 v7.11：直启+精确 PID 查活（弃子壳/名字匹配两处竞态）+rc 回收
 	rm -f /tmp/openwrt/rpcd.log
-	"$rpcd_bin" -s /var/run/ubus/ubus.sock >>/tmp/openwrt/rpcd.log 2>&1 &
+	"$rpcd_bin" >>/tmp/openwrt/rpcd.log 2>&1 &
 	rpid=$!
 	echo "[$(date '+%F %T' 2>/dev/null)] rpcd started ($rpcd_bin pid=$rpid plugins: $(ls /usr/lib/rpcd 2>/dev/null | tr '\n' ' '))" >&3
 	sleep 2
@@ -194,8 +200,9 @@ fi
 sleep 1
 
 # uhttpd（LuCI 主 Web + uBootKit 维护站，TCP 80）
-UH_UBUS=""
-[ -e /usr/lib/uhttpd/uhttpd_ubus.so ] && UH_UBUS="-u /ubus"
+# 2026-12-22 v7.18：插件真位=/usr/lib/uhttpd_ubus.so（旧查 /usr/lib/uhttpd/ 子目录=
+# 恒假→-u 从不传）。-u /ubus 无条件传（插件由 uhttpd 自 dlopen）。
+UH_UBUS="-u /ubus"
 uhttpd_bin=""
 for u in /usr/sbin/uhttpd /sbin/uhttpd; do
 	if [ -x "$u" ]; then uhttpd_bin="$u"; break; fi
@@ -225,6 +232,10 @@ say "web up (uhttpd:80 lighttpd:8080)"
 ( while :; do
 	sleep 60
 	# 探活：killall -0（厂商 busybox 无该探活命令）
+	if [ -n "$rpcd_bin" ] && ! killall -0 rpcd 2>/dev/null; then
+		echo "[$(date '+%F %T' 2>/dev/null)] webwatch: rpcd gone, restart" >>/tmp/openwrt/openwrt.log
+		"$rpcd_bin" >>/tmp/openwrt/rpcd.log 2>&1 &
+	fi
 	if [ -n "$uhttpd_bin" ] && ! killall -0 uhttpd 2>/dev/null; then
 		echo "[$(date '+%F %T' 2>/dev/null)] webwatch: uhttpd gone, restart" >>/tmp/openwrt/openwrt.log
 		"$uhttpd_bin" -f -h /www -x /cgi-bin $UH_UBUS -I index.html -I index.htm \
@@ -233,11 +244,11 @@ say "web up (uhttpd:80 lighttpd:8080)"
 	fi
 	if [ -n "$rpcd_bin" ] && ! killall -0 rpcd 2>/dev/null; then
 		echo "[$(date '+%F %T' 2>/dev/null)] webwatch: rpcd gone, restart" >>/tmp/openwrt/openwrt.log
-		( "$rpcd_bin" -s /var/run/ubus/ubus.sock >>/tmp/openwrt/rpcd.log 2>&1
+		( ""$rpcd_bin"" >>/tmp/openwrt/rpcd.log 2>&1
 		  echo "[$(date '+%F %T' 2>/dev/null)] rpcd EXITED rc=$?" >>/tmp/openwrt/rpcd.log ) &
 	fi
 	if [ -x /usr/sbin/ubusd ] && ! killall -0 ubusd 2>/dev/null; then
-		/usr/sbin/ubusd -s /var/run/ubus/ubus.sock >>/tmp/openwrt/ubusd.log 2>&1 &
+		/usr/sbin/ubusd -s /var/run/ubus.sock >>/tmp/openwrt/ubusd.log 2>&1 &
 	fi
 	# 诊断快照：监听端口清单（判断 80/8080 谁在听）
 	netstat -ltn 2>/dev/null > /tmp/openwrt/netstat.txt

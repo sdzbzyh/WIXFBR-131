@@ -300,9 +300,11 @@ int __attribute__((section(".text.ubkk_main"))) ubkk_main(void) {
         extern int rxq_pop(unsigned char **out, int *len);
         extern void net_rx_input(unsigned char *pkt, int len);
         for (;;) {
-            /* 每圈复臂（2026-12-22 防线③④）：MAC 位 15|8+WP 软门清零；
-             * compare 持续前推=厂商 timer_interrupt 永不触发。 */
-            *(volatile u32 *)0xAF006050u |= 0x8100u;
+            /* 复臂（2026-12-22 v4.12 收敛）：MAC 位 15|8 仅在 TX 空闲
+             * （0xAF002094==0）时置位——自清位每圈触发会冲掉在途 TX（实机
+             * 定谳：send rc=1 线上无帧）；wimax 软门仍靠 flag 检+eth_init。 */
+            if (*(volatile u32 *)0xAF002094u == 0u)
+                *(volatile u32 *)0xAF006050u |= 0x8100u;
             if (*(volatile u32 *)0x9DC2DFB0u) {
                 *(volatile u32 *)0x9DC2DFB0u = 0;
                 eth_init();

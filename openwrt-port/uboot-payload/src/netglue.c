@@ -609,15 +609,34 @@ int net_xmit_direct(const u8 *pkt, int len) {
     u32 desc = TXD_BASE + idx * DESC_STRIDE;
     u32 buf = TXB_BASE + idx * BUF_STRIDE;
     volatile u8 *b = (volatile u8 *)buf;
-    int i, n = len;
-    if (n < 60) n = 60;                               /* 以太最小帧 60B（pad 兜底） */
-    if (n > 1522) n = 1522;
-    for (i = 0; i < len && i < n; i++) b[i] = pkt[i];
-    for (; i < n; i++) b[i] = 0;
-    ddesc_put(desc, buf, (u32)n, idx);
-    *(volatile u32 *)REG_TXKICK = 0u;                 /* 消残留链态→强制首踢径 */
-    *(volatile u32 *)REG_TXKICK = desc;
-    *(volatile u32 *)REG_TXRUN |= 1u;
+    volatile u8 *p = (volatile u8 *)desc;
+    int i;
+    if (len < 0) return 0;
+    if (len > 1522) len = 1522;
+    for (i = 0; i < len; i++) b[i] = pkt[i];          /* 恰 len 字节（厂商 memcpy 同径） */
+    for (i = 0; i < 4; i++) p[i] = 0;                 /* link=0=链尾 */
+    p[4] = (u8)(buf >> 24); p[5] = (u8)(buf >> 16);
+    p[6] = (u8)(buf >> 8);  p[7] = (u8)buf;
+    p[8] = 0; p[9] = 0;
+    p[10] = (u8)(len >> 8); p[11] = (u8)len;
+    for (i = 12; i <= 17; i++) p[i] = 0;
+    p[18] = (u8)(idx >> 8); p[19] = (u8)idx;
+    p[20] = 0; p[21] = 0;
+    /* 踢（厂商 send@0x9dc1f2dc 精确逻辑）：reg==0（引擎空闲）→直接写 desc；
+     * 忙→prev 描述符（idx==0 时 prev=39*32 环尾）链至新 desc+run 位。
+     * 2026-12-22 勘误：v4.11 强写 reg=0+pad60B=非厂商径，本轮全去。 */
+    {
+        u32 reg = *(volatile u32 *)REG_TXKICK;
+        if (reg == 0) {
+            *(volatile u32 *)REG_TXKICK = desc;
+        } else {
+            u32 prev = TXD_BASE + ((idx == 0) ? (RING_N - 1u) : (idx - 1u)) * DESC_STRIDE;
+            volatile u8 *pv = (volatile u8 *)prev;
+            pv[0] = (u8)(desc >> 24); pv[1] = (u8)(desc >> 16);
+            pv[2] = (u8)(desc >> 8);  pv[3] = (u8)desc;
+            *(volatile u32 *)REG_TXRUN |= 1u;
+        }
+    }
     s_tx_idx = (idx + 1u) % RING_N;
     return 1;
 }
