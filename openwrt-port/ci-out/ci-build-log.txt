@@ -2,16 +2,16 @@
 IB_URL=https://downloads.openwrt.org/releases/25.12.6/targets/ath79/generic/openwrt-imagebuilder-25.12.6-ath79-generic.Linux-x86_64.tar.zst
 == build log tail ==
 Creating 4.0 filesystem on /home/runner/ib/build_dir/target-mips_24kc_musl/linux-ath79_generic/root.squashfs, block size 262144.
-[|                                                               ]   0/847   0%[===============================================================|] 891/891 100%
+[|                                                               ]   0/847   0%[===============================================================\] 891/891 100%
 
 Exportable Squashfs 4.0 filesystem, xz compressed, data block size 262144
 	compressed data, compressed metadata, compressed fragments,
 	no xattrs, compressed ids
 	duplicates are removed
-Filesystem size 4208.34 Kbytes (4.11 Mbytes)
-	33.89% of uncompressed filesystem size (12417.87 Kbytes)
-Inode table size 8514 bytes (8.31 Kbytes)
-	21.60% of uncompressed inode table size (39408 bytes)
+Filesystem size 4208.32 Kbytes (4.11 Mbytes)
+	33.89% of uncompressed filesystem size (12417.86 Kbytes)
+Inode table size 8522 bytes (8.32 Kbytes)
+	21.63% of uncompressed inode table size (39408 bytes)
 Directory table size 11946 bytes (11.67 Kbytes)
 	48.99% of uncompressed directory table size (24386 bytes)
 Number of duplicate files found 13
@@ -31,13 +31,13 @@ Number of gids 1
 	unknown (0)
 5372+1 records in
 5372+1 records out
-2750570 bytes (2.8 MB, 2.6 MiB) copied, 0.00620024 s, 458 MB/s
+2750570 bytes (2.8 MB, 2.6 MiB) copied, 0.012294 s, 229 MB/s
 41+1 records in
 42+0 records out
-2752512 bytes (2.8 MB, 2.6 MiB) copied, 0.00117441 s, 2.8 GB/s
+2752512 bytes (2.8 MB, 2.6 MiB) copied, 0.00128234 s, 2.8 GB/s
 8416+1 records in
 8416+1 records out
-4309344 bytes (4.3 MB, 4.1 MiB) copied, 0.00984354 s, 479 MB/s
+4309320 bytes (4.3 MB, 4.1 MiB) copied, 0.0191515 s, 227 MB/s
 padding image to 006c0000
 
 Calculating checksums...
@@ -66,15 +66,15 @@ source_sha256=50b244829be1c7cdc3c1dcfaa341cd7fa1a31fcd1c0893146bddf5067f3a0c7e
 source_rootfs_archive=U7-rootfs.tar.gz
 source_rootfs_sha256=0c44a0efea617551c99b7d831715c26f578cacacc14dfdded43a05ae8965ac98
 output_image=U7-openwrt.bin
-output_sha256=85e88cc22054927ab5476e12f978b6ad0262152fbabfb97573a80a94fd961cf9
+output_sha256=6be2f917d6b8880173d16a0ee7e08179010568ff47bd0859745b3011cb0c4ad6
 image_bytes=16777216
-build_tag=ci-5353182
+build_tag=ci-5212c0c
 web_slice=rootfs-slice.tar.gz
 web_slice_files=242
 mksquashfs=mksquashfs version 4.7.5 (2026/03/01)
 original_squashfs_bytes_used=8724885
 rebuilt_squashfs_file_bytes=11055104
-rebuilt_squashfs_bytes_used=11051870
+rebuilt_squashfs_bytes_used=11052355
 rebuilt_squashfs_inode_count=1122
 overlay_range=[0x00000000,0x00a8b000)
 free_region_verified=0x0089d000-0x00c00000 is 0xFF in source
@@ -87,8 +87,8 @@ web_layer_files=12
 shebang_env_fixes=0
 ubootkit_site=not_shipped
 uboot_payload=ubkk.bin
-uboot_payload_bytes=179660
-uboot_payload_sha256=a38a0b7def799f169fdfaed6d39b11532d8d6121e819782fc15d4dc6b7f9c245
+uboot_payload_bytes=180652
+uboot_payload_sha256=4262c0726a7c25fc2ba1d66ff424a3e59ddd06eb7b4618bf32491da7a598396f
 uboot_payload_load_hint=sqload 0x0 ubkk.bin 0x9E000000; go 0x9E000000  (sqload 三参 [flash][path][mem]; go 须显式地址=实机勘误 2026-12-18; 厂商 uboot 分区保持原版)
 binaries:
   usr/bin/jshn sha256=4cb955c0aeb2bdf5651d75e5546e95518063ac45311670687e823261398e1d01 bytes=174068 e_flags=0x50001005
