@@ -20,15 +20,15 @@ source_sha256=50b244829be1c7cdc3c1dcfaa341cd7fa1a31fcd1c0893146bddf5067f3a0c7e
 source_rootfs_archive=U7-rootfs.tar.gz
 source_rootfs_sha256=0c44a0efea617551c99b7d831715c26f578cacacc14dfdded43a05ae8965ac98
 output_image=U7-openwrt.bin
-output_sha256=f7161531cc723a05be64ce4ea3a5e0aa3df0a9a79ff73b4ba41e689e8f853ba1
+output_sha256=de0b90e902b54c986e593620c819cef37c5c552ec7d7e5efadec34b1e7894610
 image_bytes=16777216
-build_tag=v7.19-local-20261223d
+build_tag=ci-43d1724
 web_slice=rootfs-slice.tar.gz
 web_slice_files=242
 mksquashfs=mksquashfs version 4.7.5 (2026/03/01)
 original_squashfs_bytes_used=8724885
 rebuilt_squashfs_file_bytes=11055104
-rebuilt_squashfs_bytes_used=11051715
+rebuilt_squashfs_bytes_used=11051640
 rebuilt_squashfs_inode_count=1122
 overlay_range=[0x00000000,0x00a8b000)
 free_region_verified=0x0089d000-0x00c00000 is 0xFF in source
@@ -45,10 +45,10 @@ uboot_payload_bytes=179180
 uboot_payload_sha256=5e5f236a1e0158a60e8a0c1c6a8e71d878b537c51c83457ba2ec330841cb07d4
 uboot_payload_load_hint=sqload 0x0 ubkk.bin 0x9E000000; go 0x9E000000  (sqload 三参 [flash][path][mem]; go 须显式地址=实机勘误 2026-12-18; 厂商 uboot 分区保持原版)
 binaries:
-  usr/bin/jshn sha256=479214c46a61b24a6d5f32ac60ce348e04c6c69f957d3f23b461990cbc48b65e bytes=174084 e_flags=0x50001005
-  usr/bin/ubus sha256=240ad0693c02750babaa8ecd543d505d81d2dcdd6c29dd7bf44aeb50a6e07a74 bytes=252184 e_flags=0x50001005
+  usr/bin/jshn sha256=4cb955c0aeb2bdf5651d75e5546e95518063ac45311670687e823261398e1d01 bytes=174068 e_flags=0x50001005
+  usr/bin/ubus sha256=96dbff58fc821a7415c4ed00ecc69e888349597491f85f474f1108d429efd88f bytes=252168 e_flags=0x50001005
   usr/bin/uci-bin sha256=ee31eb3a8693bf4772f85669c0c54dd21056980750ce858b9c5aecc7e35b08eb bytes=193556 e_flags=0x50001005
-  usr/sbin/ubusd sha256=7223208608b24080598ae490286e42d8dc64a8ebf034b8fd222e9eda1c1dc6a8 bytes=312672 e_flags=0x50001005
+  usr/sbin/ubusd sha256=55e00fcab6efdb0f7c5f7618a4b9a90e79a81b2d1a4d2ee0897de35934a70447 bytes=312656 e_flags=0x50001005
   usr/bin/ubkform sha256=306daf387bf72e709350ddb85d5d1a5245626ce837868d1898a8666768a5f26d bytes=72660 e_flags=0x50001005
   usr/bin/ubkmtd sha256=0f60a01507a774bb3f0ca1256922e879cb52697f6188f3cfb797fd7a36af1bb1 bytes=68180 e_flags=0x50001005
 component_pins:
@@ -64,21 +64,3 @@ validation=valid SquashFS 4:0, LZMA, block size 131072, no fragments;
   static; 0x89d000-0xc00000 verified 0xFF in source; tail from
   0x00c00000 to EOF identical to source
 hardware_write_performed=no
-
-=== v7.19-local-20261223d (2026-12-22) ===
-- 载荷 v4.13 = 179180 B = 0x2BBEC, sha256=5e5f236a1e0158a6…
-  判版本: "Bytes transferred" = 179180 = v4.13（177896=v4.12、178216=v4.11）
-  ★ init 全程反汇编定谳（0x9dc1f684-0x9dc1f990）：
-    - 尾段写 0xAF002800=0xA003(成功径)/0xA403(回退径)=MAC 控制字；
-      v4.13 读回+若 0xA403 则升 0xA003（bit10 疑 TX 静默位）。
-    - MAC 地址寄存器=0xAF002840/2844；PHY/MDIO 序列=0xAF002828/282C/
-      2830/2838/283C（含忙等）。
-    - 厂商对描述符每字节 lbu+sb 读改写（KSEG1 桥字节写疑需读前导）——
-      v4.13 全径 rmw8 复刻（fill/kick prev 链/重臂）。
-  ★ 踢径=厂商精确+首踢径也响铃（0xAF002084|=1 保险）。
-  ★ tx-probe 诊断（首 4 发读回 desc[0..21]+kick/run/ring0/ring8/mac-ctl/phy-st）。
-  ★ send 全径 v4.12 复刻已反汇编逐店核对无误（fill/prev=39*32/踢全同）。
-- v7.18 回归修复：ubusd 显式 -s /var/run/ubus.sock（无参默认径各构建不一
-  =实机 BUS DEAD 根因）；socket 探针行加。
-- 横幅 v7.19-local-20261223d（v7.18 图挂 v7.18 串=v4.12 轮勘误）。
-- pytest 65/65 绿；沙箱三度回收全链重建。
