@@ -15,7 +15,8 @@ typedef struct env_s {
 } env_t;
 
 int env_export(env_t *env);
-int env_import(const void *buf, int check);
+int ubkk_env_restore(const void *buf, unsigned int size);
+int ubkk_env_writable(void);
 int saveenv(void);
 char *getenv_default(const char *name);
 unsigned int crc32(unsigned int crc, const void *buf, unsigned int len);

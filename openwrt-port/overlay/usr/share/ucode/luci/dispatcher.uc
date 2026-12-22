@@ -478,8 +478,8 @@ function randomid(num_bytes) {
 }
 
 /* ================= 文件会话兜底（2026-12-19） =================
- * rpcd 'session' 后端缺位时（bus objects: 0），登录经此路径在设备内完成。
- * 账户口令为空（本机 root 无口令、无 shadow）→ 放行；有哈希则交回 ubus 路径。
+ * rpcd 'session' 后端缺位时（bus objects: 0），root+空口令登录经此路径在设备内
+ * 完成；rpcd 在位时不走此路径（见 session_setup）。
  * 会话存 /tmp/luci-sessions（tmpfs，重启即清）。写端仍受 uBootKit PIN 门约束。 */
 const SHIM_SESSFILE = '/tmp/luci-sessions';
 
@@ -587,12 +587,10 @@ function session_setup(user, pass, path) {
 		return session_retrieve(login.ubus_rpc_session);
 	}
 
-	/* 兜底：ubus session 不可用 → 文件会话（本机 root 空密姿态：root+空口令
-	 * 恒放行）。2026-12-22 v7.18：shadow 已带空密哈希（rpcd 原生 login 用），
-	 * 旧判 pwdp=='' 会误拒——改判提交口令为空。 */
-	{
-		let sp = getspnam(user);
-		let pwdp = sp?.pwdp;
+	/* 兜底：仅当 ubus 上没有 session 对象（rpcd 缺位）→ 文件会话。
+	 * rpcd 在位时一律以原生 login 的结论为准：否则一旦 root 设了口令，
+	 * 空口令仍会经此路径放行。 */
+	if (!length(ubus?.list('session'))) {
 		if ((user == 'root') && (pass == '' || pass == null)) {
 			let shim = shim_create(user);
 			if (shim) {

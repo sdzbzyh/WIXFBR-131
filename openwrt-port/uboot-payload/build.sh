@@ -9,11 +9,12 @@ if [ -z "$ZIG" ]; then
   if command -v zig >/dev/null 2>&1; then ZIG=zig
   else ZIG="python3 -m ziglang"; fi
 fi
+# -fno-builtin: 否则 printf("…\n") 会被改写成 puts 调用（曾致原地死循环）
 # zig 0.17.x: mips32 BE + soft-float + -march=mips32（R1 保守档：4KEc/24KEc 通吃；r2 专属指令零发射）
 $ZIG cc -target mips-linux-musleabi -msoft-float -march=mips32 -nostdlib -static \
-    -std=gnu11 -O2 -Wall -DCONFIG_GZIP -Isrc -Isrc/compat -Isrc/vendor_failsafe -Isrc/compat/qca_stubs -I../vendor/ubootkit-uboot/include \
+    -std=gnu11 -O2 -Wall -fno-builtin -DCONFIG_GZIP -Isrc -Isrc/compat -Isrc/vendor_failsafe -Isrc/compat/qca_stubs -I../vendor/ubootkit-uboot/include \
     -T linker.ld -Wl,--gc-sections -Wl,--entry=ubkk_main \
-    src/main.c src/netglue.c src/netglue_hook.c \
+    src/main.c src/netglue.c \
     src/vendor_net/tcp.c src/vendor_net/arp.c src/vendor_net/httpd.c src/vendor_net/telnetd.c src/vendor_net/dhcpd.c \
     src/vendor_failsafe/fs.c src/vendor_failsafe/modules/misc.c src/vendor_failsafe/modules/env.c src/vendor_failsafe/modules/webterm.c src/failsafe_beceem.c src/shell_wl.c src/compat/compat_env.c src/compat/compat_gunzip.c \
     -o build/ubkk.elf

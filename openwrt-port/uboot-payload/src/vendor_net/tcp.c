@@ -62,6 +62,12 @@ struct tcp_conn {
 	u32 ack_calc_rtt;
 
 	void *pdata;
+
+	/* WIXFBR-131：延迟删除 + 恰好一次的关闭通知 + 空闲回收 */
+	int dead;       /* 待 tcp_periodic_check() 回收 */
+	int app_open;   /* 应用收过 NEW_CONN（或主动连接），尚欠一次关闭回调 */
+	u32 ts_rx;      /* 最近一次收到对端报文 */
+	u32 idle_ms;    /* ESTABLISHED 空闲上限，0=不限 */
 };
 
 struct tcp_listen {
@@ -146,7 +152,7 @@ static struct tcp_conn *tcp_conn_find(__be32 remoteip, __be16 remoteport,
 	list_for_each(lh, &conn_head) {
 		c = list_entry(lh, struct tcp_conn, node);
 
-		if (c->ip_remote.s_addr == remoteip &&
+		if (!c->dead && c->ip_remote.s_addr == remoteip &&
 			c->port_remote == remoteport &&
 			c->port_local == localport)
 			return c;
@@ -155,10 +161,56 @@ static struct tcp_conn *tcp_conn_find(__be32 remoteip, __be16 remoteport,
 	return NULL;
 }
 
+/*
+ * 只做标记：回调里可能对当前连接 tcp_close_conn(c, 1)，而协议栈随后仍要
+ * 读写 c（以前 free() 是空操作才没出事）。实际释放在回调栈之外的
+ * tcp_conn_reap()。
+ */
 static void tcp_conn_del(struct tcp_conn *c)
 {
-	list_del(&c->node);
-	free(c);
+	c->dead = 1;
+}
+
+static void tcp_cbd_init(struct tcp_cb_data *cbd, struct tcp_conn *c)
+{
+	cbd->conn = c;
+	cbd->sip = c->ip_remote.s_addr;
+	cbd->sp = c->port_remote;
+	cbd->dp = c->port_local;
+	cbd->pdata = c->pdata;
+}
+
+/* 应用的最后一次回调（REMOTE_CLOSED/CLOSED），每连接至多一次 */
+static void tcp_conn_final(struct tcp_conn *c, struct tcp_cb_data *cbd,
+			   enum tcp_cb_status status)
+{
+	if (!c->app_open)
+		return;
+	c->app_open = 0;
+	cbd->status = status;
+	assert((size_t)c->cb > CONFIG_SYS_SDRAM_BASE);
+	c->cb(cbd);
+}
+
+static void tcp_conn_reap(void)
+{
+	struct list_head *lh, *n;
+	struct tcp_conn *c;
+
+	list_for_each_safe(lh, n, &conn_head) {
+		c = list_entry(lh, struct tcp_conn, node);
+		if (!c->dead)
+			continue;
+		if (c->app_open) {       /* 复位/超时回收：补关闭通知 */
+			struct tcp_cb_data cbd = {};
+
+			tcp_cbd_init(&cbd, c);
+			tcp_conn_final(c, &cbd, TCP_CB_CLOSED);
+		}
+		/* 回调只会打标记、不会释放节点，n 仍有效 */
+		list_del(&c->node);
+		free(c);
+	}
 }
 
 static u16 tcp_checksum_compute(void *data, int len, __be32 sip, __be32 dip)
@@ -265,7 +317,8 @@ static struct tcp_conn *tcp_conn_create(__be32 remoteip, struct tcp_hdr *tcp,
 
 	memset(c, 0, sizeof(struct tcp_conn));
 
-	list_add_tail(&c->node, &conn_head);
+	if (c != &tmp_c)         /* 栈上兜底结构绝不能挂进链表 */
+		list_add_tail(&c->node, &conn_head);
 
 	c->status = SYN_RCVD;
 	memcpy(c->ethaddr, ethaddr, 6);
@@ -323,6 +376,7 @@ static struct tcp_conn *tcp_conn_create(__be32 remoteip, struct tcp_hdr *tcp,
 	c->ts_rtt = get_timer(0);
 	c->ts = get_timer(0);
 	c->ts_rexmit = get_timer(0);
+	c->ts_rx = get_timer(0);
 	c->num_rexmit = 0;
 
 	return c;
@@ -364,6 +418,8 @@ int tcp_connect(__be32 destip, __be16 port, tcp_conn_cb cb, void *pdata)
 	c->mss = 1460;
 	c->cb = cb;
 	c->pdata = pdata;
+	c->app_open = 1;
+	c->ts_rx = get_timer(0);
 
 	return 0;
 }
@@ -482,20 +538,12 @@ bool receive_tcp(struct ip_hdr *ip, int len, struct ethernet_hdr *et)
 	}
 
 	/* Prepare for callback data */
-	cbd.conn = c;
-	cbd.sip = c->ip_remote.s_addr;
-	cbd.sp = tcp->src;
-	cbd.dp = tcp->dst;
-	cbd.pdata = c->pdata;
+	tcp_cbd_init(&cbd, c);
+	c->ts_rx = get_timer(0);
 
 	if (flags & TCP_RST) {
-		if (c->status != SYN_RCVD) {
-			/* The peer has reset the connection */
-			cbd.status = TCP_CB_REMOTE_CLOSED;
-			assert((size_t)c->cb > CONFIG_SYS_SDRAM_BASE);
-			c->cb(&cbd);
-		}
-
+		/* The peer has reset the connection（SYN_RCVD 时应用尚未见到） */
+		tcp_conn_final(c, &cbd, TCP_CB_REMOTE_CLOSED);
 		tcp_conn_del(c);
 		return true;
 	}
@@ -517,10 +565,7 @@ bool receive_tcp(struct ip_hdr *ip, int len, struct ethernet_hdr *et)
 			tcp_send_packet(c, TCP_RST, c->local_seq,
 					    c->peer_seq, NULL, 0);
 
-			cbd.status = TCP_CB_CLOSED;
-			assert((size_t)c->cb > CONFIG_SYS_SDRAM_BASE);
-			c->cb(&cbd);
-
+			tcp_conn_final(c, &cbd, TCP_CB_CLOSED);
 			tcp_conn_del(c);
 			break;
 		}
@@ -548,9 +593,12 @@ bool receive_tcp(struct ip_hdr *ip, int len, struct ethernet_hdr *et)
 
 		c->status = ESTABLISHED;
 
+		c->app_open = 1;
 		cbd.status = TCP_CB_NEW_CONN;
 		assert((size_t)c->cb > CONFIG_SYS_SDRAM_BASE);
 		c->cb(&cbd);
+		if (c->dead)
+			return true;
 
 		if (!data_size)
 			break;
@@ -615,6 +663,8 @@ bool receive_tcp(struct ip_hdr *ip, int len, struct ethernet_hdr *et)
 				cbd.status = TCP_CB_DATA_SENT;
 				assert((size_t)c->cb > CONFIG_SYS_SDRAM_BASE);
 				c->cb(&cbd);
+				if (c->dead)
+					return true;
 			}
 		} else {
 			/*
@@ -651,6 +701,8 @@ bool receive_tcp(struct ip_hdr *ip, int len, struct ethernet_hdr *et)
 			cbd.datalen = data_size;
 			assert((size_t)c->cb > CONFIG_SYS_SDRAM_BASE);
 			c->cb(&cbd);
+			if (c->dead)
+				return true;
 		}
 
 		if (flags & TCP_FIN) {
@@ -667,9 +719,7 @@ bool receive_tcp(struct ip_hdr *ip, int len, struct ethernet_hdr *et)
 			return true;
 
 		c->status = CLOSE_WAIT;
-		cbd.status = TCP_CB_REMOTE_CLOSED;
-		assert((size_t)c->cb > CONFIG_SYS_SDRAM_BASE);
-		c->cb(&cbd);
+		tcp_conn_final(c, &cbd, TCP_CB_REMOTE_CLOSED);
 		tcp_conn_del(c);
 		break;
 	case FIN_WAIT_1:
@@ -687,6 +737,8 @@ bool receive_tcp(struct ip_hdr *ip, int len, struct ethernet_hdr *et)
 		} else if (flags & TCP_FIN) {
 			c->status = CLOSING;
 		}
+		if (c->status != FIN_WAIT_1)
+			c->ts_rexmit = get_timer(0);    /* FIN_WAIT_2/CLOSING 超时起点 */
 		break;
 	case FIN_WAIT_2:
 		if (flags & TCP_FIN)
@@ -731,23 +783,12 @@ static int tcp_rexmit_check(struct tcp_conn *c, struct tcp_cb_data *cbd)
 		tcp_send_packet(c, TCP_RST | TCP_ACK, c->local_seq,
 				c->peer_seq, NULL, 0);
 
-		/* Callback if the connection has established */
-		switch (c->status) {
-		case ESTABLISHED:
-			cbd->status = TCP_CB_REMOTE_CLOSED;
-			cbd->timedout = true;
-			assert((size_t)c->cb > CONFIG_SYS_SDRAM_BASE);
-			c->cb(cbd);
-			break;
-		case FIN_WAIT_1:
-		case CLOSE_WAIT:
-			cbd->status = TCP_CB_CLOSED;
-			assert((size_t)c->cb > CONFIG_SYS_SDRAM_BASE);
-			c->cb(cbd);
-			break;
-		default:;
-		}
-
+		/* Callback if the connection has established
+		 * （SYN_RCVD：app_open=0，不回调） */
+		cbd->timedout = true;
+		tcp_conn_final(c, cbd,
+			       c->status == FIN_WAIT_1 ? TCP_CB_CLOSED :
+							 TCP_CB_REMOTE_CLOSED);
 		tcp_conn_del(c);
 		return -1;
 	}
@@ -785,11 +826,8 @@ static int tcp_connect_rexmit_check(struct tcp_conn *c,
 		tcp_send_packet(c, TCP_RST, c->local_seq, c->peer_seq,
 				    NULL, 0);
 
-		cbd->status = TCP_CB_REMOTE_CLOSED;
 		cbd->timedout = true;
-		assert((size_t)c->cb > CONFIG_SYS_SDRAM_BASE);
-		c->cb(cbd);
-
+		tcp_conn_final(c, cbd, TCP_CB_REMOTE_CLOSED);
 		tcp_conn_del(c);
 		return -1;
 	}
@@ -867,6 +905,13 @@ static void tcp_conn_check(struct tcp_conn *c)
 
 		break;
 	case ESTABLISHED:
+		if (c->idle_ms && !c->txlen && !c->close_flag &&
+		    get_timer(c->ts_rx) > c->idle_ms) {
+			tcp_send_packet(c, TCP_RST | TCP_ACK, c->local_seq,
+					c->peer_seq, NULL, 0);
+			tcp_conn_del(c);    /* 回收时补 CLOSED */
+			return;
+		}
 		sendseq = c->local_seq;
 
 		datalen_sent = tcp_seq_sub(c->local_seq, c->local_seq_last);
@@ -1029,11 +1074,18 @@ static void tcp_conn_check(struct tcp_conn *c)
 		}
 
 		break;
+	case FIN_WAIT_2:
+	case CLOSING:
+		/* 对端不发 FIN/ACK（掉线）时回收 */
+		if (get_timer(c->ts_rexmit) > TCP_FIN_WAIT_TIMEOUT) {
+			tcp_send_packet(c, TCP_RST | TCP_ACK, c->local_seq,
+					c->peer_seq, NULL, 0);
+			tcp_conn_del(c);
+		}
+		break;
 	case TIME_WAIT:
 		tcp_send_packet_ctrl(c, TCP_ACK);
-		cbd.status = TCP_CB_CLOSED;
-		assert((size_t)c->cb > CONFIG_SYS_SDRAM_BASE);
-		c->cb(&cbd);
+		tcp_conn_final(c, &cbd, TCP_CB_CLOSED);
 		tcp_conn_del(c);
 		break;
 	default:
@@ -1047,11 +1099,18 @@ int tcp_periodic_check(void)
 	struct tcp_conn *c;
 	int num = 0;
 
+	tcp_conn_reap();
+
 	list_for_each_safe(lh, n, &conn_head) {
 		c = list_entry(lh, struct tcp_conn, node);
-		tcp_conn_check(c);
-		num++;
+		if (!c->dead)
+			tcp_conn_check(c);
 	}
+
+	tcp_conn_reap();
+
+	list_for_each_safe(lh, n, &conn_head)
+		num++;
 
 	if (list_empty(&listen_head))
 		tcp_stop = 1;
@@ -1160,7 +1219,7 @@ int tcp_send_data(const void *conn, const void *data, u32 size)
 	struct tcp_conn *c = (struct tcp_conn *)conn;
 	u32 datalen_acked;
 
-	if (!c || !data || !size)
+	if (!c || c->dead || !data || !size)
 		return -EINVAL;
 
 	if (c->close_flag)
@@ -1185,6 +1244,9 @@ int tcp_close_conn(const void *conn, int rst)
 
 	if (!c)
 		return -EINVAL;
+
+	if (c->dead)
+		return 0;
 
 	if (rst) {
 		tcp_send_packet(c, TCP_RST | TCP_ACK, c->local_seq,
@@ -1227,5 +1289,13 @@ int tcp_conn_is_alive(const void *conn)
 {
 	struct tcp_conn *c = (struct tcp_conn *)conn;
 
-	return c->status == ESTABLISHED;
+	return !c->dead && c->status == ESTABLISHED;
+}
+
+void tcp_conn_set_idle_timeout(const void *conn, unsigned int ms)
+{
+	struct tcp_conn *c = (struct tcp_conn *)conn;
+
+	if (c && !c->dead)
+		c->idle_ms = ms;
 }

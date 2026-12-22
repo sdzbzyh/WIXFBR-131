@@ -15,6 +15,7 @@ SRC_DIR="$BUILD_DIR/src"
 TOOLCHAIN="$BUILD_DIR/toolchain"
 PREFIX="$BUILD_DIR/target/usr"
 NPROC="$(nproc 2>/dev/null || echo 2)"
+PATCH_DIR="$(cd "$(dirname "$0")" && pwd)/patches"
 
 command -v cmake >/dev/null || { echo "FATAL: cmake not found (pip install cmake)" >&2; exit 1; }
 
@@ -78,6 +79,12 @@ build_one() {
             exit 1
         }
 }
+
+# local fixes for the 2.6.29 device kernel (idempotent)
+for p in "$PATCH_DIR"/ubus-*.patch; do
+    patch -d "$SRC_DIR/ubus" -p1 -R -s -f --dry-run < "$p" >/dev/null 2>&1 ||
+        patch -d "$SRC_DIR/ubus" -p1 -s -f < "$p"
+done
 
 build_one json-c -DBUILD_SHARED_LIBS=OFF -DBUILD_STATIC_LIBS=ON -DDISABLE_WERROR=ON
 build_one libubox -DBUILD_LUA=OFF -DBUILD_EXAMPLES=OFF

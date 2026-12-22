@@ -47,6 +47,32 @@ static void failsafe_http_reply_text(struct httpd_response *response, int code,
 	response->info.content_type = "text/plain";
 }
 
+/* WIXFBR-131：env 写入同样走 PIN 写门（failsafe_beceem.c）。 */
+extern int ubkk_write_unlocked(void);
+
+static int env_write_blocked(struct httpd_response *response)
+{
+	if (ubkk_write_unlocked())
+		return 0;
+	failsafe_http_reply_text(response, 403,
+		"写入已锁定：先打开 /unlock 输入串口上的 4 位 PIN / locked: open /unlock");
+	return 1;
+}
+
+/* 变量名/值不得含控制字符；名不得含空格或 '=' */
+static int env_text_ok(const char *s, int is_name)
+{
+	for (; *s; s++) {
+		unsigned char c = (unsigned char)*s;
+
+		if (c < 0x20 || c == 0x7f)
+			return 0;
+		if (is_name && (c == ' ' || c == '='))
+			return 0;
+	}
+	return 1;
+}
+
 static int failsafe_env_get_form_value(struct httpd_request *request,
 	const char *key, char **out, size_t max_len, bool allow_empty)
 {
@@ -183,6 +209,9 @@ static void env_set_handler(enum httpd_uri_handler_status status,
 		return;
 	}
 
+	if (env_write_blocked(response))
+		return;
+
 	ret = failsafe_env_get_form_value(request, "name", &name,
 		ENV_NAME_MAX_LEN, false);
 	if (ret) {
@@ -198,15 +227,22 @@ static void env_set_handler(enum httpd_uri_handler_status status,
 		return;
 	}
 
+	if (!env_text_ok(name, 1) || !env_text_ok(value, 0)) {
+		free(name);
+		free(value);
+		failsafe_http_reply_text(response, 400, "bad name/value");
+		return;
+	}
+
 	current_value = getenv(name);
-	if (!current_value || strcmp(current_value, value))
-		if (!setenv(name, value))
-			changed = true;
+	ret = 0;
+	if (!current_value || strcmp(current_value, value)) {
+		ret = setenv(name, value);
+		changed = !ret;
+	}
 
 	if (changed)
 		ret = saveenv();
-	else
-		ret = 0;
 
 	free(name);
 	free(value);
@@ -231,6 +267,9 @@ static void env_unset_handler(enum httpd_uri_handler_status status,
 		failsafe_http_reply_text(response, 405, "method");
 		return;
 	}
+
+	if (env_write_blocked(response))
+		return;
 
 	ret = failsafe_env_get_form_value(request, "name", &name,
 		ENV_NAME_MAX_LEN, false);
@@ -257,8 +296,6 @@ static void env_reset_all_handler(enum httpd_uri_handler_status status,
 		struct httpd_request *request,
 		struct httpd_response *response)
 {
-	int ret;
-
 	if (status != HTTP_CB_NEW)
 		return;
 
@@ -267,13 +304,11 @@ static void env_reset_all_handler(enum httpd_uri_handler_status status,
 		return;
 	}
 
-	set_default_env(NULL);
-	ret = saveenv();
-
-	if (!ret)
-		failsafe_http_reply_text(response, 200, "ok");
-	else
-		failsafe_http_reply_text(response, 500, "save failed");
+	/* 厂商内置默认环境只有 bootargs 等寥寥几项：重置会丢掉 MAC、序列号、
+	 * 证书和 bootcmd，设备将无法正常启动。本机不提供。 */
+	failsafe_http_reply_text(response, 500,
+		"已禁用：本机没有出厂默认环境，重置会删掉 MAC/序列号/启动脚本；"
+		"请用 env 分区备份做恢复 / reset disabled");
 }
 
 static void env_reset_single_handler(enum httpd_uri_handler_status status,
@@ -291,6 +326,9 @@ static void env_reset_single_handler(enum httpd_uri_handler_status status,
 		failsafe_http_reply_text(response, 405, "method");
 		return;
 	}
+
+	if (env_write_blocked(response))
+		return;
 
 	ret = failsafe_env_get_form_value(request, "name", &name,
 		ENV_NAME_MAX_LEN, false);
@@ -329,9 +367,7 @@ static void env_restore_handler(enum httpd_uri_handler_status status,
 		struct httpd_response *response)
 {
 	struct httpd_form_value *envfile;
-    uint32_t crc;
-    env_t *envptr;
-	bool success = false;
+	int changed;
 
 	if (status != HTTP_CB_NEW)
 		return;
@@ -341,27 +377,27 @@ static void env_restore_handler(enum httpd_uri_handler_status status,
 		return;
 	}
 
+	if (env_write_blocked(response))
+		return;
+
 	envfile = httpd_request_find_value(request, "envfile");
 	if (!envfile || !envfile->data) {
 		failsafe_http_reply_text(response, 400, "bad file");
 		return;
 	}
 
-    envptr = (env_t *)envfile->data;
-    memcpy(&crc, &envptr->crc, sizeof(crc));
-    if (crc32(0, envptr->data, ENV_SIZE) != crc) {
-        failsafe_http_reply_text(response, 400, "bad crc");
-        return;
-    }
+	changed = ubkk_env_restore(envfile->data, envfile->size);
+	if (changed == -1) {
+		failsafe_http_reply_text(response, 400,
+			"不是本机 env 分区备份（256KiB，CRC 校验失败）/ not an env backup");
+		return;
+	}
 
-	if (env_import(envfile->data, 0))
-		if (!saveenv())
-			success = true;
-
-	if (success)
-		failsafe_http_reply_text(response, 200, "ok");
-	else
+	printf("[uBootKit] env restore: %d variable(s) changed\n", changed);
+	if (changed < 0 || (changed > 0 && saveenv()))
 		failsafe_http_reply_text(response, 500, "restore failed");
+	else
+		failsafe_http_reply_text(response, 200, "ok");
 }
 
 void env_register_uri_handlers(struct httpd_instance *inst)

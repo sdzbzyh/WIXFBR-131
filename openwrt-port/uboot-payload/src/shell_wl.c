@@ -15,7 +15,7 @@
 cmd_tbl_t ubkk_wl_cmds[] = {
     { .name = "help",     .usage = "help — 列出白名单命令" },
     { .name = "version",  .usage = "version — 载荷与设备信息" },
-    { .name = "printenv", .usage = "printenv — 环境变量列表(已存 blob+实时值)" },
+    { .name = "printenv", .usage = "printenv — 环境变量列表(厂商 RAM env)" },
     { .name = "get",      .usage = "get <name> — 读单个环境变量(实时)" },
     { .name = "echo",     .usage = "echo <text> — 回显文本" },
     { .name = "status",   .usage = "status — 载荷运行状态" },
@@ -27,65 +27,7 @@ extern u32 ubkk_ticks_now(void);
 int ubkk_cap_suspend(void);
 void ubkk_cap_resume(int o);
 
-/* ---- 环境 blob 解析（env 分区双槽：0xF80000=A，0xFA0000=B）。
- * 2026-12-18 实机：fw_setenv 写后厂商报 "USE ENV0(flash address=0x00fa0000)"
- * ——活化槽动态化。策略：B（后写）非空优先，A 兜底；输出行注所用槽可诊断。
- * 布局宽容：前 4 字节非可打印则视为 crc 头跳过。值再经 VA_getenv 取实时。 */
-static int env_parse_buf(unsigned char *buf, unsigned int len,
-                         void (*cb)(const char *, const char *, void *), void *ctx) {
-    unsigned char *p = buf, *end = buf + len;
-    int n = 0;
-    if (p + 4 < end && (p[0] < 0x20 || p[0] > 0x7e)) p += 4;
-    while (p < end && *p) {
-        unsigned char *eq = p, *v;
-        char name[128];
-        unsigned int nl;
-        while (eq < end && *eq && *eq != '=') eq++;
-        if (eq >= end || *eq != '=') break;
-        nl = (unsigned int)(eq - p);
-        if (!nl || nl >= sizeof(name)) break;
-        memcpy(name, p, nl);
-        name[nl] = 0;
-        v = eq + 1;
-        {
-            const char *live = getenv(name);
-            cb(name, live ? live : (const char *)v, ctx);
-            n++;
-        }
-        p = v + strlen((const char *)v) + 1;
-        if (p < end && *p == 0) break;
-    }
-    return n;
-}
-
-int ubkk_env_pairs(void (*cb)(const char *name, const char *val, void *ctx), void *ctx) {
-    static unsigned char *blob;
-    static int slot;   /* 0=A 1=B 2=none */
-    unsigned int n = 0;
-
-    if (!blob) {
-        int cap_old;
-        blob = malloc(131072);
-        if (!blob) return 0;
-        cap_old = ubkk_cap_suspend();   /* sf 输出不进捕获，防白名单自锁 */
-        if (run_command("sf probe 0 0 0", 0)) { ubkk_cap_resume(cap_old); return 0; }
-        {
-            char cmd[64];
-            snprintf(cmd, sizeof(cmd), "sf read %#x 0xF80000 0x10000", (int)(u32)blob);
-            if (run_command(cmd, 0)) { ubkk_cap_resume(cap_old); return 0; }
-            snprintf(cmd, sizeof(cmd), "sf read %#x 0xFA0000 0x10000", (int)(u32)(blob + 65536));
-            if (run_command(cmd, 0)) { ubkk_cap_resume(cap_old); return 0; }
-        }
-        ubkk_cap_resume(cap_old);
-    }
-    /* B（后写活化槽）优先；空则 A 兜底 */
-    n = (unsigned int)env_parse_buf(blob + 65536, 65536, cb, ctx);
-    if (n) { slot = 1; return (int)n; }
-    n = (unsigned int)env_parse_buf(blob, 65536, cb, ctx);
-    if (n) { slot = 0; return (int)n; }
-    slot = 2;
-    return 0;
-}
+extern int ubkk_env_pairs(void (*cb)(const char *, const char *, void *), void *);
 
 /* ---- 命令实现（输出走 printf→可捕获） ---- */
 static void wl_env_cb(const char *name, const char *val, void *ctx) {
@@ -111,7 +53,7 @@ static int wl_version(void) {
 
 static int wl_printenv(void) {
     int n = ubkk_env_pairs(wl_env_cb, 0);
-    printf("(%d vars from env blob dual-slot 0xFA0000/0xF80000; live values via get)\n", n);
+    printf("(%d vars, vendor RAM env)\n", n);
     return 0;
 }
 

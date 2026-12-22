@@ -24,6 +24,7 @@ int ubkk_cap_suspend(void);
 void ubkk_cap_resume(int o);
 void *malloc(size_t n);
 void free(void *p);
+static int vendor_cmd(int argc, char **argv);
 
 /* ================= mini libc ================= */
 void *memcpy(void *d, const void *s, size_t n) {
@@ -224,13 +225,15 @@ int puts(const char *s) {
         while (*s) outc(0, 0, *s++);
         return 0;
     }
-    /* VA_puts=中段错位禁用（2026-12-18）；走已实证的 printf 通路（U-Boot puts 语义=补换行） */
-    printf("%s\n", s);
+    /* VA_puts=中段错位禁用（2026-12-18）；直呼厂商 printf（U-Boot puts 语义=补换行）。
+     * 这里不能写 printf("%s\n", s)：clang 会把它改写回 puts(s) → 原地死循环
+     * （任何无参 printf("…\n") 都会落到本函数）。 */
+    vacall2((const void *)VA_printf, (int)"%s\n", (int)s);
     return 0;
 }
 int putc(int c) {
     if (g_cap_on) { outc(0, 0, (char)c); return c; }
-    printf("%c", c);
+    vacall2((const void *)VA_printf, (int)"%c", c);
     return c;
 }
 int getc(void) { return -1; }   /* 载荷不读串口（telnetd 走 TCP） */
@@ -277,139 +280,275 @@ void udelay(unsigned long us) {
         ;
 }
 
-/* ================= env（本地双槽解析；VA_getenv/setenv 错位禁用 2026-12-18） =================
- * env 分区双槽：0xFA0000=B（实机活化槽）/0xF80000=A，各 64KiB。
- * 布局宽容：前 4 字节非可打印则视为 crc 头跳过；其后 "name=value\0" 串至 \0\0。
- * 取值走本地缓存；写值除更新缓存外再经命令表 setenv 同步厂商 RAM env
- * （供其后厂商命令（sf/tftp 等）读 fileaddr/filesize 等变量）。 */
-static char g_env_names[64][28] = {{0}};
-static char g_env_vals[64][80] = {{0}};
-static int g_env_n = -1; /* -1=未载入；>=0=已载入条数（0=空/失败） */
+/* ================= env：直读厂商 RAM env（U-Boot 1.3.4） =================
+ * 厂商 env_t *env_ptr @0x9DC33F24 = {crc32(4), flags(1), data[0x1FFFB]}：
+ * do_setenv/printenv/saveenv 操作的就是它（U7.bin 反汇编实证）。
+ *  读 = 直接遍历 data（与控制台 printenv 同源，无条数/长度截断）；
+ *  写 = 直呼厂商 setenv 处理器，argv 直传（不经字符串拼接/拆分），crc 由厂商自更；
+ *  落盘 = 厂商 saveenv。
+ * 找不到合法的 env_ptr 时退为 flash 活化副本的只读快照（此时拒绝一切写）。 */
+#define VA_ENV_PTR_VAR   0x9DC33F24u
+#define VENV_DATA_SIZE   0x1FFFBu
+#define VENV_BLOB_SIZE   0x20000u
 
-static void env_parse_into(unsigned char *buf, unsigned int len) {
-    unsigned int i = 0;
-    /* U-Boot 冗余 env 扇区：crc32(4B)+flags(1B)+数据@5（2026-12-23 U7.bin
-     * 双槽离线定谳：旧跳 4=flags 混入首条键名；flags==0 时首字节 NUL=误判空槽） */
-    if (len > 5 && (buf[0] < 32 || buf[0] > 126)) i = 5;
-    while (i < len && g_env_n < 64) {
-        unsigned int s = i;
-        unsigned int eq = 0;
-        while (i < len && buf[i]) { if (buf[i] == '=' && !eq) eq = i; i++; }
-        if (i == s) break; /* 空串=结尾 */
-        if (eq && eq - s < 28 && i - eq - 1 < 80) {
-            unsigned int k;
-            for (k = 0; k < eq - s; k++) g_env_names[g_env_n][k] = (char)buf[s + k];
-            g_env_names[g_env_n][eq - s] = 0;
-            for (k = 0; k < i - eq - 1; k++) g_env_vals[g_env_n][k] = (char)buf[eq + 1 + k];
-            g_env_vals[g_env_n][i - eq - 1] = 0;
-            g_env_n++;
-        }
-        i++;
-    }
+extern unsigned int crc32(unsigned int crc, const void *buf, unsigned int len);
+
+static char *g_env = 0;       /* data[] 起点 */
+static int g_env_state = 0;   /* 0=未探测 1=厂商 live env 2=只读快照 -1=不可用 */
+
+static int env_blob_ok(const u8 *b) {
+    u32 crc = ((u32)b[0] << 24) | ((u32)b[1] << 16) | ((u32)b[2] << 8) | b[3];
+    return crc32(0, b + 5, VENV_DATA_SIZE) == crc;
 }
 
-/* 扇区 flags 字节（crc 后第 5 字节）：==1 活化槽（2026-12-23 U7.bin 定谳：
- * A@0xF80000=0x01 活化，B@0xFA0000=0x00 废）；二进制头缺失回 -1。 */
-static int env_blob_flags(const unsigned char *buf, int len) {
-    if (len > 5 && (buf[0] < 32 || buf[0] > 126)) return buf[4];
-    return -1;
+/* 厂商 gd（k0 寄存器）->env_addr，U-Boot 1.3.4 布局偏移 0x18 */
+static u32 gd_env_addr(void) {
+    u32 gdp;
+    asm volatile("move %0, $26" : "=r"(gdp));
+    if (gdp < 0x80000000u || gdp >= 0xC0000000u || (gdp & 3u)) return 0;
+    return *(volatile u32 *)(gdp + 0x18u);
 }
+
 static void env_load(void) {
-    unsigned char *blob;
-    int cap;
-    if (g_env_n >= 0) return;
-    g_env_n = 0; /* 先置 0：解析期 shell_wl 的 live getenv 不得递归重入 */
-    blob = (unsigned char *)malloc(131072);
+    u32 p;
+    u8 *blob;
+    if (g_env_state) return;
+    g_env_state = -1; /* 先置：探测期内的重入直接落空 */
+    p = *(volatile u32 *)VA_ENV_PTR_VAR;
+    if (p >= 0x80000000u && p < 0xC0000000u && !(p & 3u) &&
+        (env_blob_ok((const u8 *)p) || gd_env_addr() == p + 5u)) {
+        g_env = (char *)(p + 5);
+        g_env_state = 1;
+        return;
+    }
+    printf("[uBootKit] vendor env_ptr=%#x invalid — env read-only from flash\n", (int)p);
+    blob = (u8 *)malloc(VENV_BLOB_SIZE * 2u);
     if (!blob) return;
-    cap = ubkk_cap_suspend();
     {
         char cmd[80];
-        /* 2026-12-19 实机定谳：sf read 前必须 sf probe 选中器件，否则
-         * 'No SPI flash selected'→env 空→net_ip=0→ARP 全哑（v4.8 自探） */
-        run_command("sf probe 0 0 0", 0);
-        sprintf(cmd, "sf read %#x 0xF80000 0x10000", (int)(u32)blob);
-        run_command(cmd, 0);
-        sprintf(cmd, "sf read %#x 0xFA0000 0x10000", (int)(u32)(blob + 65536));
-        run_command(cmd, 0);
-    }
-    /* 槽选择：flags==1 活化槽优先（旧"B 优先"记法已由 U7.bin 双槽推翻）；
-     * 无活化标记则 A 主槽优先，互为兜底。 */
-    {
-        int fa = env_blob_flags(blob, 65536), fb = env_blob_flags(blob + 65536, 65536);
-        unsigned char *prim = (fb == 1 && fa != 1) ? blob + 65536 : blob;
-        unsigned char *secd = (prim == blob) ? blob + 65536 : blob;
-        env_parse_into(prim, 65536);
-        if (g_env_n == 0) env_parse_into(secd, 65536);
-    }
-    ubkk_cap_resume(cap);
-    free(blob);
-}
-
-char *getenv(const char *name) {
-    int i;
-    if (!name) return 0;
-    env_load();
-    for (i = 0; i < g_env_n; i++)
-        if (!strcmp(g_env_names[i], name)) return g_env_vals[i];
-    return 0;
-}
-
-int setenv(const char *name, const char *value) {
-    int i;
-    char cmd[128];
-    if (!name || !value) return 1;
-    env_load();
-    for (i = 0; i < g_env_n; i++) {
-        if (!strcmp(g_env_names[i], name)) break;
-    }
-    if (i == g_env_n) {
-        if (g_env_n >= 64) return 1; /* 表满：拒绝（64 项对救援场景充裕） */
-        strncpy(g_env_names[i], name, sizeof(g_env_names[0]) - 1);
-        g_env_names[i][sizeof(g_env_names[0]) - 1] = 0;
-        g_env_n++;
-    }
-    strncpy(g_env_vals[i], value, sizeof(g_env_vals[0]) - 1);
-    g_env_vals[i][sizeof(g_env_vals[0]) - 1] = 0;
-    /* 同步厂商 RAM env（命令表真入口；写 FLASH 仍归 saveenv，载荷永不触发） */
-    {
         int cap = ubkk_cap_suspend();
-        sprintf(cmd, "setenv %s %s", name, value);
+        run_command("sf probe 0 0 0", 0);
+        snprintf(cmd, sizeof(cmd), "sf read %#x 0xF80000 0x20000", (int)(u32)blob);
+        run_command(cmd, 0);
+        snprintf(cmd, sizeof(cmd), "sf read %#x 0xFA0000 0x20000", (int)(u32)(blob + VENV_BLOB_SIZE));
         run_command(cmd, 0);
         ubkk_cap_resume(cap);
     }
+    {
+        int a = env_blob_ok(blob), b = env_blob_ok(blob + VENV_BLOB_SIZE);
+        u8 *pick = (b && (!a || blob[VENV_BLOB_SIZE + 4] == 1)) ? blob + VENV_BLOB_SIZE : blob;
+        if (a || b) {
+            g_env = (char *)(pick + 5);
+            g_env_state = 2;
+            return;
+        }
+    }
+    free(blob);
+}
+
+/* cur=0 取首条；返回 0 = 结束/越界 */
+static const char *env_next(const char *cur) {
+    const char *end = g_env + VENV_DATA_SIZE;
+    const char *p = g_env;
+    if (cur) {
+        p = cur;
+        while (p < end && *p) p++;
+        p++;
+    }
+    if (p >= end || !*p) return 0;
+    return p;
+}
+
+char *getenv(const char *name) {
+    const char *e;
+    size_t n;
+    if (!name || !*name) return 0;
+    env_load();
+    if (g_env_state <= 0) return 0;
+    n = strlen(name);
+    for (e = env_next(0); e; e = env_next(e))
+        if (!strncmp(e, name, n) && e[n] == '=') return (char *)(e + n + 1);
     return 0;
 }
 
-/* ================= 堆（0x9E200000，载荷窗内 3MiB，bump 分配） ================= */
+/* 每条回调 (name, value)；name 超长（>127）截断显示。返回条数。 */
+int ubkk_env_pairs(void (*cb)(const char *name, const char *val, void *ctx), void *ctx) {
+    const char *e;
+    int count = 0;
+    env_load();
+    if (g_env_state <= 0) return 0;
+    for (e = env_next(0); e; e = env_next(e)) {
+        char name[128];
+        const char *eq = strchr(e, '=');
+        size_t nl = eq ? (size_t)(eq - e) : strlen(e);
+        if (nl >= sizeof(name)) nl = sizeof(name) - 1;
+        memcpy(name, e, nl);
+        name[nl] = 0;
+        cb(name, eq ? eq + 1 : "", ctx);
+        count++;
+    }
+    return count;
+}
+
+int ubkk_env_writable(void) {
+    env_load();
+    return g_env_state == 1;
+}
+
+static u32 env_used(void) {
+    const char *e, *last = 0;
+    for (e = env_next(0); e; e = env_next(e)) last = e;
+    return last ? (u32)(last - g_env) + (u32)strlen(last) + 1u : 0u;
+}
+
+/* value=0 删除。厂商约定：溢出时先删旧值再报错，故在此预检。
+ * baudrate 拒改：厂商处理器会阻塞等串口回车。 */
+int setenv(const char *name, const char *value) {
+    const char *old;
+    char *argv[4];
+    int rc, cap;
+    if (!name || !*name || strchr(name, '=') || strchr(name, ' ')) return 1;
+    if (!strcmp(name, "baudrate")) {
+        printf("[uBootKit] refusing to change baudrate (vendor waits for ENTER on serial)\n");
+        return 1;
+    }
+    env_load();
+    if (g_env_state != 1) {
+        printf("[uBootKit] env is read-only — setenv %s refused\n", name);
+        return 1;
+    }
+    old = getenv(name);
+    if (value) {
+        u32 used = env_used(), add = (u32)(strlen(name) + strlen(value) + 2);
+        if (old) used -= (u32)(strlen(name) + strlen(old) + 2);
+        if (used + add + 1u > VENV_DATA_SIZE) {
+            printf("[uBootKit] env full — setenv %s refused\n", name);
+            return 1;
+        }
+    } else if (!old) {
+        return 0;
+    }
+    argv[0] = (char *)"setenv";
+    argv[1] = (char *)name;
+    argv[2] = (char *)value;
+    argv[3] = 0;
+    cap = ubkk_cap_suspend();
+    rc = vendor_cmd(value ? 3 : 2, argv);
+    ubkk_cap_resume(cap);
+    return rc;
+}
+
+/* ================= 堆（0x9E200000–0x9E500000：首次适配 + 空闲块合并） =================
+ * 块头 16B {size(含头), tag}；用户区 16B 对齐。旧 bump 堆 free() 为空操作：
+ * /env/list 每次占 512KiB，第 6 次起全部 500（模拟器复现）。 */
 #define HEAP_BASE 0x9E200000u
 #define HEAP_SIZE 0x00300000u
-static u32 g_heap_ptr = HEAP_BASE;
-static u32 g_heap_end = HEAP_BASE + HEAP_SIZE;
+#define HTAG_USED 0x55534544u
+#define HTAG_FREE 0x46524545u
+struct hblk { u32 size; u32 tag; u32 pad[2]; };
+static int g_heap_ready = 0;
+
+#define HNEXT(h) ((struct hblk *)((u8 *)(h) + (h)->size))
+
 void *malloc(size_t n) {
-    u32 p;
-    n = (n + 15u) & ~15u;
-    if (!n) n = 16;
-    if (g_heap_ptr + n > g_heap_end) return 0;
-    p = g_heap_ptr;
-    g_heap_ptr += n;
-    return (void *)p;
+    struct hblk *h, *nx, *end = (struct hblk *)(HEAP_BASE + HEAP_SIZE);
+    u32 need;
+    if (!g_heap_ready) {
+        h = (struct hblk *)HEAP_BASE;
+        h->size = HEAP_SIZE;
+        h->tag = HTAG_FREE;
+        g_heap_ready = 1;
+    }
+    if (n > HEAP_SIZE) return 0;
+    need = (((u32)n + 15u) & ~15u) + 16u;
+    if (need < 32u) need = 32u;
+    for (h = (struct hblk *)HEAP_BASE; h < end; h = HNEXT(h)) {
+        if (h->size < 16u || (h->size & 15u) || (h->tag != HTAG_USED && h->tag != HTAG_FREE)) {
+            printf("[uBootKit] heap corrupted at %p\n", h);
+            return 0;
+        }
+        if (h->tag != HTAG_FREE) continue;
+        for (nx = HNEXT(h); nx < end && nx->tag == HTAG_FREE && nx->size >= 16u; nx = HNEXT(h))
+            h->size += nx->size;
+        if (h->size < need) continue;
+        if (h->size - need >= 32u) {
+            nx = (struct hblk *)((u8 *)h + need);
+            nx->size = h->size - need;
+            nx->tag = HTAG_FREE;
+            h->size = need;
+        }
+        h->tag = HTAG_USED;
+        return h + 1;
+    }
+    return 0;
 }
-void free(void *p) { (void)p; }          /* bump 堆不回收（救援载荷生命周期短） */
+void free(void *p) {
+    struct hblk *h;
+    if (!p) return;
+    h = (struct hblk *)p - 1;
+    if ((u32)h < HEAP_BASE || (u32)h >= HEAP_BASE + HEAP_SIZE || h->tag != HTAG_USED) {
+        printf("[uBootKit] bad free %p\n", p);
+        return;
+    }
+    h->tag = HTAG_FREE;
+}
 void *calloc(size_t n, size_t s) {
-    void *p = malloc(n * s);
+    void *p;
+    if (s && n > HEAP_SIZE / s) return 0;
+    p = malloc(n * s);
     if (p) memset(p, 0, n * s);
     return p;
 }
 void *realloc(void *p, size_t n) {
-    void *q = malloc(n);
-    if (q && p) memcpy(q, p, n); /* 保守拷贝 n 字节（原块大小未知，调用方按需） */
+    u32 old;
+    void *q;
+    if (!p) return malloc(n);
+    if (!n) { free(p); return 0; }
+    old = ((struct hblk *)p - 1)->size - 16u;
+    if (n <= old) return p;
+    q = malloc(n);
+    if (q) {
+        memcpy(q, p, old);
+        free(p);
+    }
     return q;
 }
 
 /* ================= run_command → find_cmd+handler（§十六） ================= */
-typedef int (*cmd_handler_t)(const void *row, int flag, int argc, char **argv);
-
 #define CMD_BUF_MAX 192
+
+/* 厂商 get_timer 把 CP0 Compare 当"下一毫秒界"的状态量；服务环为静默
+ * timer 中断把 Compare 前推半圈，厂商时间会停摆约 13s 后猛跳（sf 超时误报）。
+ * 呼厂商命令前复位为 Count+1ms（同厂商 reset_timer）。 */
+static void vendor_timer_resume(void) {
+    u32 c;
+    asm volatile("mfc0 %0, $9" : "=r"(c));
+    c += 160000u;
+    asm volatile("mtc0 %0, $11" :: "r"(c));
+}
+
+/* 厂商命令（sf/eth）返回后复臂 MAC 并清 WP-up 软门。原由 RX 钩在每次厂商
+ * udelay 时做同样的事；钩已移除（它改写 5 个厂商 GOT 槽且返回控制台后仍指向
+ * 载荷内存）。 */
+void ubkk_mac_rearm(void) {
+    *(volatile u32 *)0xAF006050u |= 0x8100u;
+    *(volatile u32 *)0x9DC2DFB0u = 0;
+}
+
+static int vendor_cmd(int argc, char **argv) {
+    const void *row = (const void *)vacall1((const void *)VA_find_cmd, (int)argv[0]);
+    int rc;
+    if (!row) {
+        printf("Unknown command '%s' - try 'help'\n", argv[0]);
+        return 1;
+    }
+    vendor_timer_resume();
+    /* vacall：厂商 PIC 处理器改写 $gp/$t9，本程序又把 $gp 当暂存器用 */
+    rc = vacall4((const void *)*(volatile u32 *)((const char *)row + CMDTBL_CMD_OFF),
+                 (int)row, 0, argc, (int)argv);
+    ubkk_mac_rearm();
+    return rc;
+}
 
 static int rc_split(char *buf, char **argv, int max) {
     int argc = 0;
@@ -442,22 +581,30 @@ int run_command(const char *cmd, int flag) {
     line[sizeof(line) - 1] = 0;
     argc = rc_split(line, argv, 12);
     if (!argc) return 0;
-    {
-        const void *row = (const void *)vacall1((const void *)VA_find_cmd, (int)argv[0]);
-        if (!row) {
-            printf("Unknown command '%s' - try 'help'\n", argv[0]);
-            return 1;
-        }
-        return ((cmd_handler_t)(*(volatile int *)((const char *)row + CMDTBL_CMD_OFF)))(
-            row, 0, argc, argv);
-    }
+    return vendor_cmd(argc, argv);
+}
+
+/* 厂商 saveenv（落盘到冗余扇区） */
+int ubkk_saveenv(void) {
+    char *argv[2];
+    int rc, cap;
+    env_load();
+    if (g_env_state != 1) return 1;
+    argv[0] = (char *)"saveenv";
+    argv[1] = 0;
+    cap = ubkk_cap_suspend();
+    rc = vendor_cmd(1, argv);
+    ubkk_cap_resume(cap);
+    return rc;
 }
 
 /* ================= net 核心（签名对齐 u-boot-2016/net/net.c） ================= */
 struct in_addr net_ip, net_netmask, net_gateway, net_server_ip, net_dns_server;
 u8 net_ethaddr[6], net_null_ethaddr[6] = {0, 0, 0, 0, 0, 0};
 u8 net_bcast_ethaddr[6] = {0xff, 0xff, 0xff, 0xff, 0xff, 0xff};
-static u8 g_tx_buf[1600];
+/* 必须对齐：IP/UDP 头按 16/32 位访问；曾随 .bss 布局落到奇地址，
+ * DHCP 应答算校验和即地址错异常（模拟器定位）。 */
+static u8 g_tx_buf[1600] __attribute__((aligned(16)));
 u8 *net_tx_packet = g_tx_buf;
 u16 net_our_vlan = 0xffff; /* VLAN_NONE */
 
@@ -838,11 +985,15 @@ int strcasecmp(const char *a, const char *b) {
         if (ca != cb || !ca) return ca - cb;
     }
 }
-/* 上传/暂存安全窗：0xBE600000–0xBF200000（厂商 tftp 载入区,12MiB=fs0 整分区)；
- * 另留 0x9E500000–0x9E700000 小窗（回读校验 scratch,避开载荷 0x9E000000 与堆 0x9E200000–0x9E500000）。 */
+/* 上传安全窗：0xBE600000–0xBF200000（厂商 tftp 载入区,12MiB=fs0 整分区）。
+ * 整片 fs0 的 multipart 请求比 12MiB 多几百字节，故准许从窗底下方 64KiB 起收
+ * （phys 0x1E5F0000，本载荷与厂商都不用）。另留 0x9E500000–0x9E700000 小窗
+ * （回读校验 scratch，避开载荷 0x9E000000 与堆 0x9E200000–0x9E500000）。
+ * 用减法比较：addr+size 会回绕。 */
 int is_memory_region_available(unsigned long addr, unsigned long size) {
-    if (addr >= 0xBE600000ul && addr + size <= 0xBF200000ul) return 1;
-    return (addr >= 0x9E500000ul) && (addr + size <= 0x9E700000ul);
+    if (addr >= 0xBE600000ul - 0x10000ul && addr < 0xBF200000ul)
+        return size <= 0xBF200000ul - addr;
+    return addr >= 0x9E500000ul && addr < 0x9E700000ul && size <= 0x9E700000ul - addr;
 }
 
 /* ================= 编译器运行时 ================= */

@@ -34,9 +34,10 @@ unsigned int crc32(unsigned int crc, const void *buf, unsigned int len) {
     return crc ^ 0xFFFFFFFFu;
 }
 
-/* ---- saveenv：命令表（vendor 自研 saveenv；不存在则报错→UI 提示 save failed） ---- */
+/* ---- saveenv：厂商命令表 saveenv（netglue） ---- */
 int saveenv(void) {
-    return run_command("saveenv", 0);
+    extern int ubkk_saveenv(void);
+    return ubkk_saveenv();
 }
 
 /* ---- getenv_default：Beceem 无编译默认表；返回 NULL→UI 406 no default ---- */
@@ -73,40 +74,50 @@ int env_export(env_t *env) {
     return 0;
 }
 
-/* ---- env_import：blob → setenv 重建。
- * 注意：vendor env_restore_handler 写作 `if (env_import(...)) if(!saveenv()) success=true;`
- * 即“真值=成功”——本 shim 顺应其约定：成功返 1、失败返 0（u-boot 原版为 0=成功，已记档）。 */
-int env_import(const void *buf, int check) {
-    const unsigned char *p = (const unsigned char *)buf;
-    const unsigned char *end = p + 4 + ENV_SIZE;
-    int count = 0;
-    (void)check;
-    if (!p) return 0;
-    p += 4;                    /* 跳过 crc */
-    while (p < end && *p) {
-        const unsigned char *eq = p;
-        const unsigned char *v;
-        char name[128];
-        unsigned int nl;
-        while (eq < end && *eq && *eq != '=') eq++;
-        if (eq >= end || *eq != '=') break;
-        nl = (unsigned int)(eq - p);
-        if (!nl || nl >= sizeof(name)) return 0;
-        memcpy(name, p, nl);
-        name[nl] = '\0';
-        v = eq + 1;
-        setenv(name, (const char *)v);
-        count++;
-        p = v + strlen((const char *)v) + 1;
-        if (p < end && *p == '\0') break;   /* \0\0 终止 */
-    }
-    return count > 0;
+/* ---- 恢复：接受本机 env 分区备份（256KiB=A+B 两副本，或单副本 128KiB）。
+ * 副本格式 crc32(4)+flags(1)+data(0x1FFFB)（厂商 U-Boot 1.3.4 冗余 env）。
+ * 合并语义：只增改备份里有的变量，绝不删除；serial#/baudrate 跳过。
+ * 返回写入条数（0=无变化）；-1=无合法副本；-2=某条 setenv 失败。 ---- */
+#define COPY_SIZE 0x20000u
+#define COPY_DATA (COPY_SIZE - 5u)
+
+static int copy_ok(const unsigned char *b) {
+    unsigned int crc = ((unsigned int)b[0] << 24) | ((unsigned int)b[1] << 16) |
+                       ((unsigned int)b[2] << 8) | b[3];
+    return crc32(0, b + 5, COPY_DATA) == crc;
 }
 
-/* set_default_env：vendor env.c reset/all 用。Beceem 默认化走命令表
- * `env default -a`（命令存在性=首启验证项 VV-ENV-1）。 */
-void set_default_env(const char *s) {
-    (void)s;
-    printf("[ubkk] set_default_env -> env default -a\n");
-    run_command("env default -a", 0);
+int ubkk_env_restore(const void *buf, unsigned int size) {
+    const unsigned char *p = (const unsigned char *)buf, *use = 0, *d, *end;
+    int a = 0, b = 0, count = 0;
+    if (size != COPY_SIZE && size != COPY_SIZE * 2u) return -1;
+    a = copy_ok(p);
+    if (size == COPY_SIZE * 2u) b = copy_ok(p + COPY_SIZE);
+    if (b && (!a || p[COPY_SIZE + 4] == 1)) use = p + COPY_SIZE;
+    else if (a) use = p;
+    if (!use) return -1;
+    d = use + 5;
+    end = use + COPY_SIZE;
+    while (d < end && *d) {
+        const unsigned char *eq = d, *nxt;
+        char name[128];
+        unsigned int nl;
+        const char *cur;
+        while (eq < end && *eq && *eq != '=') eq++;
+        for (nxt = eq; nxt < end && *nxt; nxt++) ;
+        if (nxt >= end) break;
+        nl = (unsigned int)(eq - d);
+        if (*eq == '=' && nl && nl < sizeof(name)) {
+            memcpy(name, d, nl);
+            name[nl] = '\0';
+            cur = getenv(name);
+            if (strcmp(name, "serial#") && strcmp(name, "baudrate") &&
+                (!cur || strcmp(cur, (const char *)eq + 1))) {
+                if (setenv(name, (const char *)eq + 1)) return -2;
+                count++;
+            }
+        }
+        d = nxt + 1;
+    }
+    return count;
 }

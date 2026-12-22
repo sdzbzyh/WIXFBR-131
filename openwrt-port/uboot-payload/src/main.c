@@ -3,7 +3,7 @@
  * 自测链：printf → find_cmd → 处理器直呼 → eth 探测 → CP0 计时（ABI 冒烟）。
  * 服务：net_init → eth_halt/init → tcp_start → httpd(:80)/telnetd(:23)/dhcpd →
  *       泵环 eth_rx()+tcp_periodic_check()（接线模型照 uBootKit failsafe.c）。
- * 收包钩子：vendor NetReceive gp-slot 旋绕待 RE 钩挂（net_hook_try_install）。 */
+ * 收包：直读厂商 RX 描述符环（net_poll_direct），不挂任何厂商钩子。 */
 #include "va_table.h"
 #include "vacall.h"
 #include <common.h>
@@ -24,7 +24,6 @@ typedef int (*cmd_handler_t)(const void *row, int flag, int argc, char **argv);
 #define P4(fmt, a, b, c, d) vacall6((const void*)VA_printf, (int)(fmt), (int)(a), (int)(b), (int)(c), (int)(d), 0)
 #define P5(fmt, a, b, c, d, e) vacall6((const void*)VA_printf, (int)(fmt), (int)(a), (int)(b), (int)(c), (int)(d), (int)(e))
 
-extern void net_hook_try_install(void);
 extern void ubkk_wdt_stop(void);
 extern int run_command(const char *cmd, int flag);
 extern int eth_getdev(void), eth_halt(void), eth_init(void), eth_rx(void);
@@ -155,7 +154,7 @@ int __attribute__((section(".text.ubkk_main"))) ubkk_main(void) {
     /* 停硬件看门狗（厂商 wd_set(0) 同式：0xAF000030 bit3 清零；3520 芯片）。
      * 防服务期间被 53s 复位打断 /upload 写流程；回 bootcmd 后 bootmngr 自会再臂。 */
     ubkk_wdt_stop();
-    P0("\n[uBootKit] ubkk.bin v4.15 @0x9E000000 — ABI self-test\n");
+    P0("\n[uBootKit] ubkk.bin v4.16 @0x9E000000 — ABI self-test\n");
     P2("[uBootKit] printf passthrough OK (VA %#x, gp=%#x)\n", VA_printf, (int)g_ubkk_vendor_gp);
 
     /* 1a) find_cmd 表界/行形/码字只读自证（表界矛盾+入口双址对照定谳） */
@@ -186,16 +185,9 @@ int __attribute__((section(".text.ubkk_main"))) ubkk_main(void) {
         const void *row_pe = (const void *)vacall1((const void *)VA_find_cmd, (int)name_pe);
         P1("[uBootKit] find_cmd(\"printenv\") = %#x\n", (int)row_pe);
 
-        /* 2) 全链定谳：run_command("printenv") = find_cmd→handler→do_printenv
-         * （复刻 /reboot→reset 同款派发链；输出厂商 env 列表自证） */
-        if (row_pe && va_ok((u32)row_pe)) {
-            int h = *(volatile int *)((const char *)row_pe + CMDTBL_CMD_OFF);
-            int rc;
-            P1("[uBootKit] printenv handler = %#x\n", h);
-            P0("[uBootKit] call run_command(\"printenv\") ...\n");
-            rc = run_command("printenv", 0);
-            P1("[uBootKit] run_command(printenv) rc=%d\n", rc);
-        }
+        /* 不在串口 dump 全量 env：其中有设备私钥/序列号，串口日志常被转贴。 */
+        if (row_pe && va_ok((u32)row_pe))
+            P1("[uBootKit] printenv handler = %#x\n", *(volatile int *)((const char *)row_pe + CMDTBL_CMD_OFF));
     }
 
     /* 3) eth 探测（只读+分层：SB 锚→dev**→dev*→vtable，再 idempotent eth_halt） */
@@ -256,9 +248,6 @@ int __attribute__((section(".text.ubkk_main"))) ubkk_main(void) {
         P1("[uBootKit] mac-ctl=0x%08x\n", mc);
         P1("[uBootKit] phy-st=0x%08x\n", ps);
     }
-    P0("[uBootKit] step: rx hook\n");
-    net_hook_try_install(); /* NetReceive gp-slot 旋绕（待 RE 钩挂则提示） */
-
     P0("[uBootKit] step: tcp start\n");
     tcp_reset_all_conn();
     tcp_start();
@@ -313,13 +302,14 @@ int __attribute__((section(".text.ubkk_main"))) ubkk_main(void) {
     P0("[uBootKit] wp-safe: magic cleared, 0xBFC00000 stubbed, irq45 stalled\n");
 
     /* 泵环带逃生窗（2026-12-19 实机教训：裸死循环=控制台一去不返）：
-     * ① tcp_done 正常退出；② 30 分钟服务窗自动退出回 bootcmd；reset 兜底。
-     * CP0 u32@160MHz 每 ~26.8s 回绕——逐圈差值检测回绕累计（27s/圈，~1% 早退无害）。 */
-    P0("[uBootKit] service loop (eth_rx + tcp_periodic_check; 30min window)\n");
+     * ① tcp_done 正常退出；② 连续 30 分钟没有任何 TCP 流量 → 回 bootcmd；
+     * reset 兜底。按空闲计时，上传/刷写中途不会被切断。
+     * CP0 u32@160MHz 每 ~26.8s 回绕——逐圈差值累加（长阻塞漏拍只会推迟退出）。 */
+    P0("[uBootKit] service loop (eth_rx + tcp_periodic_check; exit after 30min idle)\n");
     {
-        u32 last = ubkk_ticks(), acc = 0, secs = 0, now, why = 0, hb = 0;
-        extern int rxq_pop(unsigned char **out, int *len);
-        extern void net_rx_input(unsigned char *pkt, int len);
+        u32 last = ubkk_ticks(), acc = 0, idle = 0, up = 0, now, why = 0;
+        char ipbuf[16];
+        ip_to_string(net_ip, ipbuf);
         for (;;) {
             /* 复臂（2026-12-22 v4.12 收敛）：MAC 位 15|8 仅在 TX 空闲
              * （0xAF002094==0）时置位——自清位每圈触发会冲掉在途 TX（实机
@@ -346,35 +336,36 @@ int __attribute__((section(".text.ubkk_main"))) ubkk_main(void) {
                 int n = 0, got;
                 extern int net_poll_direct(unsigned char *out, int outmax);
                 while ((got = net_poll_direct(frame, 1536)) > 0) {
+                    if (got >= 34 && frame[12] == 0x08 && frame[13] == 0x00 && frame[23] == 6)
+                        idle = 0;
                     net_rx_input(frame, got); n++;
                 }
                 static int drain_logs = 0;
-                /* 只留前几轮痕迹：115200 串口上每轮三行≈10ms 阻塞，长传输会拖慢 */
+                /* 只留前几轮痕迹：115200 串口上每行都阻塞，长传输会拖慢 */
                 if (n && drain_logs < 8) {
                     drain_logs++;
                     P1("[uBootKit] rx drain: %d frame(s) fed\n", n);
-                    P0("[uBootKit] post-drain A -> tcp check\n");
-                    now = 0xA77Au;   /* 标记本轮有帧（B 标记用） */
                 }
             }
             if (tcp_periodic_check()) { why = 1; break; }
-            if (now == 0xA77Au) P0("[uBootKit] post-drain B -> ticks/heartbeat\n");
             now = ubkk_ticks();
             /* mod-2^32 差累加：recv 阻塞跨越回绕不丢时（2026-12-19 勘误：旧
              * now<last 判回绕在长阻塞下漏拍→30min 窗冻结+心跳永不现） */
             acc += (now - last);
             last = now;
-            while (acc >= 160000000u) { acc -= 160000000u; secs++; }
-            if (secs >= (hb + 1) * 2u) {   /* 2s 心跳（2026-12-22：判死点用，稳后可回 54s） */
-                hb++;
-                P1("[uBootKit] service alive #%u (Web http://192.168.15.1; 30min 后归还控制台)\n", hb);
+            while (acc >= 160000000u) {
+                acc -= 160000000u;
+                idle++;
+                if (++up % 60u == 0u)
+                    P2("[uBootKit] service alive %u min (Web http://%s; 空闲 30 分钟归还控制台)\n",
+                       up / 60u, (int)ipbuf);
             }
-            if (secs >= 1800u) { why = 2; break; }
+            if (idle >= 1800u) { why = 2; break; }
         }
         if (why == 1)
             P0("[uBootKit] tcp_done — cleanup and return to bootcmd\n");
         else
-            P0("[uBootKit] service window (30min) elapsed — return to bootcmd (reset 兜底)\n");
+            P0("[uBootKit] 30min idle — return to bootcmd (reset 兜底)\n");
     }
     eth_halt();
     return 0;

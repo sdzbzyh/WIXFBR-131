@@ -1,111 +1,81 @@
 'use strict';
 'require view';
-'require ui';
+'require rpc';
 
-// WIXFBR-131 设备信息：直连本机 uBootKit CGI（/cgi-bin/ubk/*）读取设备状态，
-// 并显示/切换 uBootKit 写入开关（ubootkit.main.*）。全部为同源 fetch，不走 ubus。
+// This vendor image has no procd system ubus object; read kernel facts via rpcd.
+var readFile = rpc.declare({ object: 'file', method: 'read', params: [ 'path' ], expect: { data: '' } });
 
-function fetchJSON(url) {
-	return fetch(url, { cache: 'no-store' }).then(function (r) {
-		return r.json();
-	});
+function read(path) {
+	return readFile(path).then(function (res) { return res.data || ''; }).catch(function () { return ''; });
 }
 
 function row(label, value) {
 	return E('tr', { 'class': 'tr' }, [
 		E('td', { 'class': 'td left', 'style': 'width:33%' }, label),
-		E('td', { 'class': 'td left' }, value == null ? '-' : String(value))
+		E('td', { 'class': 'td left' }, value == null || value === '' ? '-' : String(value))
 	]);
 }
 
 function card(title, rows) {
-	return E('div', { 'class': 'cbi-section'}, [
+	return E('div', { 'class': 'cbi-section' }, [
 		E('h3', {}, title),
 		E('table', { 'class': 'table' }, rows)
 	]);
 }
 
+function parseMtd(data) {
+	return (data || '').split('\n').slice(1).map(function (line) {
+		var m = line.match(/^mtd(\d+):\s*([0-9a-fA-F]+)\s+[0-9a-fA-F]+\s+"([^"]+)"/);
+		return m ? { index: m[1], size: parseInt(m[2], 16), name: m[3] } : null;
+	}).filter(Boolean);
+}
+
+function memValue(data, key) {
+	var m = (data || '').match(new RegExp('^' + key + ':\\s+(\\d+)', 'm'));
+	return m ? Math.round(parseInt(m[1], 10) / 1024) + ' MiB' : null;
+}
+
 return view.extend({
 	load: function () {
 		return Promise.all([
-			fetchJSON('/cgi-bin/ubk/sysinfo').catch(function () { return null; }),
-			fetchJSON('/cgi-bin/ubk/api/gate').catch(function () { return null; }),
-			fetchJSON('/cgi-bin/ubk/network/info').catch(function () { return null; })
+			read('/proc/sys/kernel/hostname'),
+			read('/proc/version'),
+			read('/proc/uptime'),
+			read('/proc/meminfo'),
+			read('/proc/mtd')
 		]);
 	},
 
 	render: function (data) {
-		var info = data[0] && data[0].status === 'success' ? data[0].info : null;
-		var gates = data[1] && data[1].status === 'success' ? data[1].info : null;
-		var net = data[2] && data[2].status === 'success' ? data[2].info : null;
-		var body = [];
-
-		if (!info) {
-			body.push(E('p', {}, _('无法读取 /cgi-bin/ubk/sysinfo（uhttpd 或 CGI 未运行）。')));
-		} else {
-			var b = info.board || {};
-			body.push(card(_('设备'), [
+		var uptime = parseFloat((data[2] || '').split(' ')[0]);
+		var partitions = parseMtd(data[4]);
+		var body = [
+			card(_('设备'), [
 				row(_('型号'), 'WIXFBR-131'),
-				row(_('主机名'), b.hostname),
-				row(_('CPU'), b.cpu + ' (BogoMIPS ' + b.bogomips + ')'),
-				row(_('内存'), Math.round((b.mem_total_kb || 0) / 1024) + ' MiB（可用 ' +
-					Math.round((b.mem_free_kb || 0) / 1024) + ' MiB）'),
-				row(_('运行时长'), Math.round((b.uptime_s || 0) / 60) + ' 分钟'),
-				row(_('内核'), b.kernel),
-				row(_('U-Boot'), b.uboot)
-			]));
-			var parts = info.partitions || [];
+				row(_('主机名'), (data[0] || '').trim()),
+				row(_('内核'), (data[1] || '').trim()),
+				row(_('运行时长'), isFinite(uptime) ? Math.floor(uptime / 60) + ' 分钟' : null)
+			]),
+			card(_('内存'), [
+				row(_('总量'), memValue(data[3], 'MemTotal')),
+				row(_('可用'), memValue(data[3], 'MemAvailable') || memValue(data[3], 'MemFree'))
+			])
+		];
+
+		if (partitions.length)
 			body.push(card(_('闪存分区'), [
 				E('tr', { 'class': 'tr' }, [
 					E('td', { 'class': 'td left' }, 'MTD'),
-					E('td', { 'class': 'td left' }, '名称'),
-					E('td', { 'class': 'td left' }, '大小')
+					E('td', { 'class': 'td left' }, _('名称')),
+					E('td', { 'class': 'td left' }, _('大小'))
 				])
-			].concat(parts.map(function (p) {
+			].concat(partitions.map(function (p) {
 				return E('tr', { 'class': 'tr' }, [
 					E('td', { 'class': 'td left' }, 'mtd' + p.index),
 					E('td', { 'class': 'td left' }, p.name),
 					E('td', { 'class': 'td left' }, (p.size / 1048576).toFixed(2) + ' MiB')
 				]);
 			}))));
-		}
-
-		if (net) {
-			body.push(card(_('网络'), [
-				row(_('接口'), net.iface),
-				row(_('IPv4'), net.ipaddr + '/' + net.netmask),
-				row(_('网关'), net.gatewayip),
-				row(_('MAC'), net.mac)
-			]));
-		}
-
-		if (gates) {
-			var toggles = [
-				['write', _('固件/备份写入（plan→token→apply）')],
-				['env_write', _('U-Boot 环境变量写入')],
-				['webterm_shell', _('Web 终端完整 shell')]
-			].map(function (t) {
-				var on = gates[t[0]] === '1';
-				return E('tr', { 'class': 'tr' }, [
-					E('td', { 'class': 'td left', 'style': 'width:50%' }, t[1]),
-					E('td', { 'class': 'td left' }, [
-						E('button', {
-							'class': 'btn cbi-button ' + (on ? 'cbi-button-negative' : 'cbi-button-positive'),
-							'click': function (ev) {
-								var btn = ev.target;
-								btn.disabled = true;
-								fetch('/cgi-bin/ubk/api/gate', {
-									method: 'POST',
-									headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-									body: 'name=' + t[0] + '&value=' + (on ? '0' : '1')
-								}).then(function () { location.reload(); });
-							}
-						}, on ? _('已启用（点击关闭）') : _('已关闭（点击启用）'))
-					])
-				]);
-			});
-			body.push(card(_('uBootKit 安全开关（默认全部关闭）'), toggles));
-		}
 
 		return E('div', {}, body);
 	}

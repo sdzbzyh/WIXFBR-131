@@ -137,7 +137,6 @@ int do_reset(void *cmdtp, int flag, int argc, char *const argv[]);
 
 #ifdef COMPAT_COMMON_EXTRAS
 char *strdup(const char *s);
-void set_default_env(const char *s);
 #endif
 
 #ifdef COMPAT_COMMON_EXTRAS

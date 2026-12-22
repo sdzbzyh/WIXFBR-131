@@ -18,12 +18,12 @@ return view.extend({
 			E('h3', {}, _('入口方式')),
 			E('ul', {}, [
 				E('li', {}, _(
-					'上电 failsafe 窗口：设备启动早期 uBootKit 载荷驻留窗口，' +
-					'浏览器访问本机 80 端口的 U-Boot failsafe 页面（届时 Linux 未启动）。'
+					'当前启动周期内的 failsafe：仅当 U-Boot 已启动 uBootKit 载荷并进入其维护服务时，' +
+					'浏览器才可访问 U-Boot 页面；不是每次上电都会自动开放的窗口。'
 				)),
 				E('li', {}, _(
-					'TFTP 盲救：tftp 0x9E000000 ubkk.bin; go（串口或网络引导，' +
-					'无需拆焊即可更新 / 修复 bootloader。'
+					'TFTP 加载：在可用的 U-Boot 命令行中先下载载荷，再执行 go 0x9E000000。' +
+					'当前镜像不会改写厂商 U-Boot 分区，因此不代表可更新或修复 bootloader。'
 				))
 			])),
 			E('h3', {}, _('安全须知')),

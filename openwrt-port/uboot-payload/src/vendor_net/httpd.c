@@ -76,6 +76,10 @@ struct httpd_tcp_pdata {
 	struct httpd_response response;
 
 	int resp_std_cnt;
+
+	char *query;          /* GET 查询串（'?' 之后） */
+	u32 err_code;         /* 非 0：收完请求体后回该错误（不落盘） */
+	int shared_buf;       /* 请求体在公共上传缓冲区 */
 };
 
 struct http_response_code {
@@ -102,6 +106,10 @@ u32 upload_id = (u32) -1;
 static int is_uploading;
 static LIST_HEAD(inst_head);
 
+/* 空闲连接回收（浏览器预连接/掉线的上传方）；netglue tcp.c 实现 */
+#define HTTPD_IDLE_MS 60000u
+void tcp_conn_set_idle_timeout(const void *conn, unsigned int ms);
+
 static void httpd_tcp_callback(struct tcp_cb_data *cbd);
 static void httpd_std_err_response(struct tcp_cb_data *cbd, u32 code);
 
@@ -109,10 +117,18 @@ static void *httpd_get_upload_buffer_ptr(size_t size)
 {
 	uintptr_t load_addr;
 
+	/* 调用方传 payload_size+1：回绕为 0 或荒谬值一律拒绝 */
+	if (!size || size > 0x1000000u)
+		return NULL;
+
 	if (gd->ram_size >= SZ_512M)
 		load_addr = CONFIG_SYS_SDRAM_BASE + SZ_256M;
 	else
 		load_addr = IPQ_TFTP_MIN_ADDR;
+
+	/* 整片 fs0 的请求略超 12MiB 窗：向下借 64KiB（窗检查见 netglue） */
+	if (size > 0xBF200000u - IPQ_TFTP_MIN_ADDR)
+		load_addr -= 0x10000u;
 
 	if (!is_memory_region_available(load_addr, size)) {
         puts("Error: file size too large\n");
@@ -516,8 +532,10 @@ static int httpd_recv_hdr(struct httpd_instance *inst,
 
 	/* find ? and remove query string */
 	p = strchr(uri_ptr, '?');
-	if (p)
+	if (p) {
 		*p = 0;
+		pdata->query = p + 1;
+	}
 
 	if (strcmp(uri_ptr, "/syslog/poll")) {
 		handle_start_led_state();
@@ -568,48 +586,73 @@ static int httpd_recv_hdr(struct httpd_instance *inst,
 			debug("    Content-Type: boundary=\"%s\"\n", b_ptr);
 		}
 
-		if (hdr_size + pdata->payload_size < sizeof(pdata->buf)) {
+		if (pdata->payload_size < sizeof(pdata->buf) - hdr_size) {
 			pdata->upload_size = pdata->bufsize - hdr_size;
+			if (pdata->upload_size > pdata->payload_size)
+				pdata->upload_size = pdata->payload_size;
 			if (!strcmp(pdata->uri, "/upload") ||
 				!strcmp(pdata->uri, "/console/upload")) {
 				/* 需要保存到空闲内存区域的数据 */
-				pdata->upload_ptr = httpd_get_upload_buffer_ptr(pdata->payload_size);
-				if (pdata->upload_ptr == NULL) {
-					tcp_close_conn(cbd->conn, 1);
-					return 1;
+				if (is_uploading) {
+					pdata->err_code = 503;
+					pdata->upload_ptr = NULL;
+				} else {
+					pdata->upload_ptr = httpd_get_upload_buffer_ptr(pdata->payload_size + 1);
+					if (pdata->upload_ptr == NULL) {
+						pdata->err_code = 413;
+					} else {
+						pdata->shared_buf = 1;
+						memcpy(pdata->upload_ptr, pdata->buf + hdr_size,
+						       pdata->upload_size);
+					}
 				}
-				memcpy(pdata->upload_ptr, pdata->buf + hdr_size, pdata->upload_size);
 			} else {
 				/* 其他数据，直接保存在当前缓冲区中 */
 				pdata->upload_ptr = pdata->buf + hdr_size;
 			}
 		} else {
-			/* upload payload must be put into unused ram region */
+			/* upload payload must be put into unused ram region.
+			 * 已收的请求体 = 缓冲区内的尾部 + 本段放不下的部分
+			 * （请求头可能跨多个 TCP 段，不能按本段偏移 hdr_size 取）。 */
+			u32 in_buf = pdata->bufsize - hdr_size;
+			u32 rest = cbd->datalen - size_rcvd;
+
+			pdata->upload_ptr = NULL;
 			if (is_uploading) {
 				printf("Only one upload can be performed\n");
-				tcp_close_conn(cbd->conn, 1);
-				return 1;
+				pdata->err_code = 503;
+			} else {
+				/* generate new upload identifier */
+				upload_id = rand();
+
+				/* calculate new cache address */
+				pdata->upload_ptr = httpd_get_upload_buffer_ptr(pdata->payload_size + 1);
+				if (pdata->upload_ptr == NULL)
+					pdata->err_code = 413;
+				else
+					pdata->shared_buf = 1;
 			}
 
-			/* generate new upload identifier */
-			upload_id = rand();
-
-			/* calculate new cache address */
-			pdata->upload_ptr = httpd_get_upload_buffer_ptr(pdata->payload_size);
-			if (pdata->upload_ptr == NULL) {
-				tcp_close_conn(cbd->conn, 1);
-				return 1;
+			if (in_buf > pdata->payload_size)
+				in_buf = pdata->payload_size;
+			if (rest > pdata->payload_size - in_buf)
+				rest = pdata->payload_size - in_buf;
+			if (pdata->upload_ptr) {
+				memcpy(pdata->upload_ptr, pdata->buf + hdr_size, in_buf);
+				memcpy(pdata->upload_ptr + in_buf,
+				       (char *)cbd->data + size_rcvd, rest);
 			}
-
-			pdata->upload_size = cbd->datalen - hdr_size;
-			/* copy received parts to new cache */
-			memcpy(pdata->upload_ptr, cbd->data + hdr_size, pdata->upload_size);
+			pdata->upload_size = in_buf + rest;
 		}
 
 		httpd_debug("pdata->upload_ptr = 0x%lx\n", (ulong)pdata->upload_ptr);
 
 		if (pdata->upload_size == pdata->payload_size) {
 			/* upload completed */
+			if (pdata->err_code) {
+				err_code = pdata->err_code;
+				goto bad_request;
+			}
 			flush_cache((ulong)pdata->upload_ptr, pdata->payload_size);
 			pdata->upload_ptr[pdata->payload_size] = 0;
 			pdata->status = HTTPD_S_FULL_RCVD;
@@ -618,9 +661,11 @@ static int httpd_recv_hdr(struct httpd_instance *inst,
 			pdata->upload_start = get_timer(0);
 			/* switch status for further receving */
 			pdata->status = HTTPD_S_PAYLOAD_RECVING;
-			/* uploading mark */
-			pdata->is_uploading = 1;
-			is_uploading = 1;
+			/* uploading mark（只对占用公共缓冲区的请求） */
+			if (pdata->shared_buf) {
+				pdata->is_uploading = 1;
+				is_uploading = 1;
+			}
 			/*
 			 * payload of current packet has been fully received,
 			 * stop going to next status.
@@ -647,7 +692,8 @@ static int httpd_recv_payload(struct httpd_instance *inst,
 	u32 size_recv;
 
 	size_recv = min(pdata->payload_size - pdata->upload_size, cbd->datalen);
-	memcpy(pdata->upload_ptr + pdata->upload_size, cbd->data, size_recv);
+	if (pdata->upload_ptr)
+		memcpy(pdata->upload_ptr + pdata->upload_size, cbd->data, size_recv);
 	pdata->upload_size += size_recv;
 
 	if (pdata->upload_size == pdata->payload_size) {
@@ -658,12 +704,18 @@ static int httpd_recv_payload(struct httpd_instance *inst,
 			print_size(pdata->upload_size / upload_duration * 1000, "/s\n");
 		}
 #endif
+		/* remove uploading mark */
+		if (pdata->is_uploading) {
+			pdata->is_uploading = 0;
+			is_uploading = 0;
+		}
+		if (pdata->err_code) {
+			httpd_std_err_response(cbd, pdata->err_code);
+			return 1;
+		}
 		flush_cache((ulong)pdata->upload_ptr, pdata->payload_size);
 		pdata->upload_ptr[pdata->payload_size] = 0;
 		pdata->status = HTTPD_S_FULL_RCVD;
-		/* remove uploading mark */
-		pdata->is_uploading = 0;
-		is_uploading = 0;
 		return 0;
 	}
 
@@ -731,6 +783,10 @@ static int httpd_parse_post_data(struct tcp_cb_data *cbd)
 	if (req->method != HTTP_POST || pdata->payload_size <= 0)
 		return 0;
 
+	/* 无 multipart Content-Type（如裸 POST）：没有表单字段 */
+	if (!pdata->boundary || !pdata->upload_ptr)
+		return 0;
+
 	boundarylen = strlen(pdata->boundary);
 	boundary = malloc(boundarylen + 3);
 	if (!boundary) {
@@ -749,7 +805,7 @@ static int httpd_parse_post_data(struct tcp_cb_data *cbd)
 	payload_end = pdata->upload_ptr + pdata->payload_size;
 	do {
 		p += boundarylen;
-		if (strncmp(p, "\r\n", 2))
+		if (p + 2 > payload_end || strncmp(p, "\r\n", 2))
 			break;
 
 		p += 2;
@@ -790,10 +846,11 @@ static int httpd_parse_post_data(struct tcp_cb_data *cbd)
 		name_ptr = strstr(formdata[i], name_str);
 		filename_ptr = strstr(formdata[i], filename_str);
 
-		if (name_ptr) {
-			name_ptr += sizeof(name_str) - 1;
-			val->name = name_extract(name_ptr);
-		}
+		/* 无 name 的部分不入表（按名查找会解引用空指针） */
+		if (!name_ptr)
+			continue;
+		name_ptr += sizeof(name_str) - 1;
+		val->name = name_extract(name_ptr);
 
 		if (filename_ptr) {
 			filename_ptr += sizeof(filename_str) - 1;
@@ -818,6 +875,60 @@ static int httpd_parse_post_data(struct tcp_cb_data *cbd)
 	return 0;
 }
 
+static int hexval(char c)
+{
+	if (c >= '0' && c <= '9')
+		return c - '0';
+	if (c >= 'a' && c <= 'f')
+		return c - 'a' + 10;
+	if (c >= 'A' && c <= 'F')
+		return c - 'A' + 10;
+	return -1;
+}
+
+/* 原地 URL 解码 */
+static void url_decode(char *s)
+{
+	char *d = s;
+
+	for (; *s; s++) {
+		if (*s == '+') {
+			*d++ = ' ';
+		} else if (*s == '%' && hexval(s[1]) >= 0 && hexval(s[2]) >= 0) {
+			*d++ = (char)(hexval(s[1]) * 16 + hexval(s[2]));
+			s += 2;
+		} else {
+			*d++ = *s;
+		}
+	}
+	*d = 0;
+}
+
+/* GET ?k=v&… 作为表单字段提供给处理器（如 /unlock?pin=1234） */
+static void httpd_parse_query(struct httpd_request *req, char *q)
+{
+	while (q && *q && req->form.count < MAX_HTTP_FORM_VALUE_ITEMS) {
+		struct httpd_form_value *val = &req->form.values[req->form.count];
+		char *next = strchr(q, '&');
+		char *eq;
+
+		if (next)
+			*next++ = 0;
+		eq = strchr(q, '=');
+		if (eq) {
+			*eq++ = 0;
+			url_decode(eq);
+		}
+		url_decode(q);
+		val->name = q;
+		val->data = eq ? eq : "";
+		val->filename = NULL;
+		val->size = strlen(val->data);
+		req->form.count++;
+		q = next;
+	}
+}
+
 static int httpd_handle_request(struct httpd_instance *inst,
 				 struct tcp_cb_data *cbd)
 {
@@ -839,6 +950,9 @@ static int httpd_handle_request(struct httpd_instance *inst,
 		parse_post_data_later = true;
 	else
 		parse_post_data_later = false;
+
+	if (req->method == HTTP_GET && pdata->query)
+		httpd_parse_query(req, pdata->query);
 
 	if (!parse_post_data_later) {
 		if (httpd_parse_post_data(cbd)) {
@@ -870,9 +984,14 @@ static int httpd_handle_request(struct httpd_instance *inst,
 		tcp_send_data(cbd->conn, pdata->buf, size);
 		pdata->resp_std_cnt = 0;
 	} else {
-		/* send first response data */
-		tcp_send_data(cbd->conn, pdata->response.data,
-			      pdata->response.size);
+		/* send first response data（空数据发不出也收不到 DATA_SENT：直接关） */
+		if (!pdata->response.size ||
+		    tcp_send_data(cbd->conn, pdata->response.data,
+				  pdata->response.size)) {
+			tcp_close_conn(cbd->conn, 0);
+			pdata->status = HTTPD_S_CLOSING;
+			return 1;
+		}
 	}
 
 	if (parse_post_data_later)
@@ -914,7 +1033,7 @@ static void httpd_tx(struct httpd_instance *inst, struct tcp_cb_data *cbd)
 	struct httpd_response *resp = &pdata->response;
 
 	if (resp->status == HTTP_RESP_STD) {
-		if (pdata->resp_std_cnt == 0) {
+		if (pdata->resp_std_cnt == 0 && pdata->response.size) {
 			/* send response payload */
 			tcp_send_data(cbd->conn, pdata->response.data,
 				      pdata->response.size);
@@ -941,7 +1060,7 @@ static void httpd_tx(struct httpd_instance *inst, struct tcp_cb_data *cbd)
 	assert((size_t)req->urih->cb > CONFIG_SYS_SDRAM_BASE);
 	req->urih->cb(HTTP_CB_RESPONDING, req, &pdata->response);
 
-	if (pdata->response.status == HTTP_RESP_NONE) {
+	if (pdata->response.status == HTTP_RESP_NONE || !pdata->response.size) {
 		tcp_close_conn(cbd->conn, 0);
 		pdata->status = HTTPD_S_CLOSING;
 	} else {
@@ -954,8 +1073,13 @@ static void httpd_tx(struct httpd_instance *inst, struct tcp_cb_data *cbd)
 static void httpd_cleanup(struct httpd_instance *inst, struct tcp_cb_data *cbd)
 {
 	struct httpd_tcp_pdata *pdata = cbd->pdata;
-	struct httpd_request *req = &pdata->request;
-	struct httpd_response *resp = &pdata->response;
+	struct httpd_request *req;
+	struct httpd_response *resp;
+
+	if (!pdata)          /* NEW_CONN 时内存不足即复位的连接 */
+		return;
+	req = &pdata->request;
+	resp = &pdata->response;
 
     /* 释放动态分配的解压缓冲区 */
     if (resp->gunzip_buffer) {
@@ -994,6 +1118,7 @@ static void httpd_tcp_callback(struct tcp_cb_data *cbd)
 		}
 
 		tcp_conn_set_pdata(cbd->conn, cbd->pdata);
+		tcp_conn_set_idle_timeout(cbd->conn, HTTPD_IDLE_MS);
 	}
 
 	switch (cbd->status) {

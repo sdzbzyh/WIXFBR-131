@@ -64,6 +64,7 @@ struct tcp_hdr {
 #define TCP_CONNECT_INIT_DELAY		500
 #define TCP_REXMIT_MAX_SEG_DELAY	60000
 #define TCP_REXMIT_MAX_CONN_DELAY	300000
+#define TCP_FIN_WAIT_TIMEOUT		10000
 
 /* TCP state */
 enum tcp_state {

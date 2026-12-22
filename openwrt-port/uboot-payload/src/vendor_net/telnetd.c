@@ -185,7 +185,7 @@ static char *telnetd_normalize_output(const char *src, size_t len, size_t *out_l
 	if (!src || !len)
 		return NULL;
 
-	dst = malloc(len * 2 + 1);
+	dst = malloc(len * 2 + 3);   /* 前导 CRLF + 每字节至多 2（真 free 后越界会踩块头） */
 	if (!dst)
 		return NULL;
 
