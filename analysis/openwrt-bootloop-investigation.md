@@ -24,7 +24,21 @@ The boot-count sequence is a useful independent clue: the first pass reports `bo
 
 The vendor watchdog module is a heartbeat monitor, not just a conventional `/dev/watchdog` timer: `analysis/elf-inventory.json` and `strings analysis/extracted/.../watchdog.ko` identify `verify_heartbeat_np/wp/firmware`, `hbfail_limit`, and reboot-on-heartbeat-fail messages. `openwrt.rc` currently tries to feed `/dev/watchdog` every ten seconds, but that cannot be assumed to satisfy the driver's NP/WP/firmware shared-register heartbeat checks. Thus the existing feeder is not evidence that the watchdog reset risk was handled.
 
-The user also confirms that an earlier attempt reached a LuCI login screen. So the sysinit/NFS gate is a source-backed risk and fits the current trace, but cannot by itself explain every prior run. We must preserve that known-good milestone and compare the exact image/version and boot-selection state used then against the current attempt. Between the committed v7.21 artifact and v7.22, `/etc/inittab` is unchanged; current changes affecting boot include rpcd/ubusd/ACL configuration and a few OpenWrt service-start details, while the vendor `setup_np.msh` stays identical.
+## Artifact comparison from the user-confirmed TFTP history
+
+The user confirms: the loop followed TFTP writing the `U7-openwrt-rootfs.bin` artifact from Actions run `51039151472` (v7.21, run head `5212c0c`); the earlier image that reached LuCI was v7.15, whose version banner was stale (`v7.12`). The CI-committed v7.15 rootfs was recovered from commit `6f1faef`; its SHA-256 is `f260d9edf0ef00cb0fdf90b77c22847be44e377676b4343ebddf105aeb568780` (11,051,008 bytes). The v7.21 rootfs from the run output, preserved in `fbcc788`, has SHA-256 `41b9de46360242fac9a40176c67b3fb342b7d0283f301db2a497fadf45cc4a48` (11,055,104 bytes).
+
+Extracted SquashFS member comparison shows only these five paths differ between those CI rootfs artifacts:
+
+- `etc/openwrt.rc` — ubus socket/rpcd/uhttpd startup configuration changed at v7.18;
+- `etc/shadow` — added;
+- `ubkk.bin` — updated payload file (not automatically executed by Linux);
+- `usr/share/rpcd/acl.d/zz-open.json` — added;
+- `usr/share/ucode/luci/dispatcher.uc` — changed LuCI session fallback.
+
+`/etc/inittab` and `/setup_np.msh` are byte-identical between v7.15 and v7.21. Therefore the vendor NFS-gate theory alone does not explain why the known-good v7.15 reaches `openwrt.rc` but the reported v7.21 run appears not to. The cause must be sought in the changed startup file or in how the v7.21 artifact was transferred/selected/read back. The log's missing marker is not sufficient proof that it never executed. The v7.18 socket change in `/etc/openwrt.rc` is the only changed file in this comparison that directly participates in startup; prioritize an exact line-by-line startup-control-flow review there. Do not alter the vendor init ordering until this delta is tested.
+
+The user also confirms that an earlier attempt reached a LuCI login screen. Preserve that known-good milestone. Between v7.21 and v7.22, `/etc/inittab` is unchanged and `/setup_np.msh` remains identical; v7.22 primarily reverts the v7.18 ubus socket mismatch and hardens anonymous RPC access.
 
 ## Next diagnostic and repair sequence (no flash until recovery is agreed)
 
