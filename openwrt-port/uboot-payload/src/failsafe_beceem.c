@@ -53,7 +53,8 @@ static void sysinfo_handler(enum httpd_uri_handler_status status,
     static char buf[1024];
     int i, n = 0;
     (void)req;
-    if (status != HTTP_CB_RESPONDING) return;
+    /* 框架先回调 NEW 取响应（仍无响应即关连接）；RESPONDING 只用于 CUSTOM 流式 */
+    if (status != HTTP_CB_NEW) return;
     n += snprintf(buf + n, sizeof(buf) - n,
         "{\"devices\":{\"spi\":{\"present\":true,\"size\":16777216}},"
         "\"partitions\":{\"smem\":{\"present\":true,\"parts\":[");

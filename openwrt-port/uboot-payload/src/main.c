@@ -51,6 +51,17 @@ static void home_cb(enum httpd_uri_handler_status status,
     resp->size = sizeof(g_home_html) - 1;
 }
 
+/* 硬件单播过滤地址须等于本机宣告的 MAC，否则 ARP（广播）通而单播 TCP 全丢。
+ * 厂商 eth_init 填的是 flash 里的 MAC，未必等于 env lanaddr。写法同 Linux bcmlan
+ * （0xAF002840=mac[2..5]，0xAF002844=mac[0..1]；Linux 加载驱动时自行重写）。 */
+static void set_rx_filter(void) {
+    printf("[uBootKit] hw rx-filter mac was=%04x%08x (now = mac above)\n",
+           *(volatile u32 *)0xAF002844u & 0xffffu, *(volatile u32 *)0xAF002840u);
+    *(volatile u32 *)0xAF002840u = ((u32)net_ethaddr[2] << 24) | ((u32)net_ethaddr[3] << 16) |
+                                   ((u32)net_ethaddr[4] << 8) | net_ethaddr[5];
+    *(volatile u32 *)0xAF002844u = ((u32)net_ethaddr[0] << 8) | net_ethaddr[1];
+}
+
 static void net_config_from_env(void) {
     const char *v;
     v = getenv("ipaddr");
@@ -144,7 +155,7 @@ int __attribute__((section(".text.ubkk_main"))) ubkk_main(void) {
     /* 停硬件看门狗（厂商 wd_set(0) 同式：0xAF000030 bit3 清零；3520 芯片）。
      * 防服务期间被 53s 复位打断 /upload 写流程；回 bootcmd 后 bootmngr 自会再臂。 */
     ubkk_wdt_stop();
-    P0("\n[uBootKit] ubkk.bin @0x9E000000 — ABI self-test\n");
+    P0("\n[uBootKit] ubkk.bin v4.15 @0x9E000000 — ABI self-test\n");
     P2("[uBootKit] printf passthrough OK (VA %#x, gp=%#x)\n", VA_printf, (int)g_ubkk_vendor_gp);
 
     /* 1a) find_cmd 表界/行形/码字只读自证（表界矛盾+入口双址对照定谳） */
@@ -227,6 +238,7 @@ int __attribute__((section(".text.ubkk_main"))) ubkk_main(void) {
                 net_ethaddr[3], net_ethaddr[4], net_ethaddr[5]);
         P1("%s", (int)line);
     }
+    set_rx_filter();
 
     P0("[uBootKit] step: engine inherit (no re-init — tftp 实证态)\n");
     net_init();
@@ -317,6 +329,7 @@ int __attribute__((section(".text.ubkk_main"))) ubkk_main(void) {
             if (*(volatile u32 *)0x9DC2DFB0u) {
                 *(volatile u32 *)0x9DC2DFB0u = 0;
                 eth_init();
+                set_rx_filter();   /* eth_init 会把过滤地址写回 flash MAC */
                 P0("[uBootKit] wimax-up gate cleared — mac rearmed\n");
             }
             {
@@ -326,13 +339,19 @@ int __attribute__((section(".text.ubkk_main"))) ubkk_main(void) {
                 asm volatile("mtc0 %0, $11" :: "r"(cc));
             }
             {
-                static unsigned char fbuf[1536];
+                /* 帧从偏移 2 起放：14B 以太头之后的 IP/TCP 头落 4 字节边界
+                 * （U-Boot 无非对齐异常修复，裸 lw 读错位字段=死机）。 */
+                static unsigned char fbuf[2 + 1536] __attribute__((aligned(4)));
+                unsigned char *frame = fbuf + 2;
                 int n = 0, got;
                 extern int net_poll_direct(unsigned char *out, int outmax);
-                while ((got = net_poll_direct(fbuf, (int)sizeof(fbuf))) > 0) {
-                    net_rx_input(fbuf, got); n++;
+                while ((got = net_poll_direct(frame, 1536)) > 0) {
+                    net_rx_input(frame, got); n++;
                 }
-                if (n) {
+                static int drain_logs = 0;
+                /* 只留前几轮痕迹：115200 串口上每轮三行≈10ms 阻塞，长传输会拖慢 */
+                if (n && drain_logs < 8) {
+                    drain_logs++;
                     P1("[uBootKit] rx drain: %d frame(s) fed\n", n);
                     P0("[uBootKit] post-drain A -> tcp check\n");
                     now = 0xA77Au;   /* 标记本轮有帧（B 标记用） */

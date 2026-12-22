@@ -29,7 +29,9 @@ struct tcp_hdr {
 	__be16 wnd;
 	__be16 chksum;
 	__be16 urg;
-};
+} __attribute__((packed));
+/* packed：TCP 头落在帧偏移 34（未必 4 对齐）。非 packed 时 clang 对 seq 发裸 lw
+ * → MIPS 地址错异常（首个 SYN 即死，2026-12-22 模拟器定位 tcp_conn_create）。 */
 
 #define TCP_HDR_SIZE		(sizeof(struct tcp_hdr))
 

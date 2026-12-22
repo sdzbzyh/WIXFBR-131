@@ -1122,7 +1122,9 @@ static int tcp_send_packet_opt(struct tcp_conn *c, u16 flags, u32 seq, u32 ack,
 		arp_request();
 		return 0;	/* waiting */
 	} else {
-		return eth_send(net_tx_packet, pkt_hdr_size + payload_len);
+		/* 与 ARP/DHCP 同走直驱环。勿改回 eth_send（厂商 send）：它另有一套 TX
+		 * 索引，直驱发过帧后即落后，混用同一环帧可能永不上线（读码推断）。 */
+		return net_send_packet(net_tx_packet, pkt_hdr_size + payload_len);
 	}
 }
 

@@ -130,10 +130,11 @@ void net_clear_handlers(void);
 void net_set_state(enum net_loop_state s); /* NetLoop 状态桩 */
 int net_update_ether(struct ethernet_hdr *et, u8 *addr, u32 prot);
 
-/* 未对齐 32 位读（net.h 原件：memcpy，网络字节序返回） */
-static inline u32 net_read_u32(u32 *from) {
+/* 未对齐 32 位读（memcpy，网络字节序返回）。形参用 void*：传 packed 结构成员
+ * 地址时不触发 -Waddress-of-packed-member 告警。 */
+static inline u32 net_read_u32(const void *from) {
     u32 l;
-    memcpy((void *)&l, (void *)from, sizeof(l));
+    memcpy(&l, from, sizeof(l));
     return l;
 }
 

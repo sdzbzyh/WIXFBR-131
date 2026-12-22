@@ -251,12 +251,26 @@ int call_func_capture(ubk_cap_fn_t fn, void *arg, char *buf,
 const char version_string[] = U_BOOT_VERSION;
 
 /* ================= CP0 计时（160 tick/µs 实证） ================= */
-static u32 g_ticks_base = 0;
+/* get_timer 按 U-Boot 约定返回毫秒（厂商 get_timer@0x9dc00eec 同为 160000
+ * tick/ms）；tcp/arp/httpd 的超时常量全是 ms。差值累加跨 CP0 的 26.8s 回绕：
+ * 有连接时服务环每圈读取（远短于回绕）；空闲期漏掉的回绕只影响绝对值，
+ * 不影响任何超时区间。 */
+#define TICKS_PER_MS 160000u
+static u32 g_ticks_last = 0;
+static u32 g_ticks_rem = 0;
+static unsigned long g_ms = 0;
 u32 ubkk_ticks_now(void) { return cp0_count(); }
-void reset_timer(void) { g_ticks_base = cp0_count(); }
-unsigned long get_timer(unsigned long base) {
-    return (unsigned long)((cp0_count() - g_ticks_base) / 160U) - base;
+static unsigned long ubkk_ms_now(void) {
+    u32 now = cp0_count();
+    u32 d = now - g_ticks_last;
+    g_ticks_last = now;
+    g_ms += d / TICKS_PER_MS;
+    g_ticks_rem += d % TICKS_PER_MS;
+    if (g_ticks_rem >= TICKS_PER_MS) { g_ticks_rem -= TICKS_PER_MS; g_ms++; }
+    return g_ms;
 }
+void reset_timer(void) { (void)ubkk_ms_now(); g_ms = 0; g_ticks_rem = 0; }
+unsigned long get_timer(unsigned long base) { return ubkk_ms_now() - base; }
 void udelay(unsigned long us) {
     u32 t0 = cp0_count();
     while ((u32)(cp0_count() - t0) < (u32)us * 160U)
@@ -665,6 +679,23 @@ int net_xmit_direct(const u8 *pkt, int len) {
             *(volatile u32 *)REG_TXRUN |= 1u;
         }
     }
+    /* 等引擎消费完本帧（desc[20] 回写 0x40，v4.13 实机读回）：单帧在途 = tftp
+     * 同款节奏。TCP 连发否则会绕过 40 项环覆写未发描述符。超时 5ms 不死等。 */
+    {
+        volatile u8 *st = (volatile u8 *)desc + 20;
+        u32 start = cp0_count();
+        static int s_late = 0;
+        while (!(*st & 0x40u)) {
+            if (cp0_count() - start > 5u * TICKS_PER_MS) {
+                if (s_late < 3) {
+                    s_late++;
+                    printf("[uBootKit] tx: idx=%u not consumed after 5ms (desc[20]=%02x)\n",
+                           (int)idx, *st);
+                }
+                break;
+            }
+        }
+    }
     if (s_probe < 4) {
         u32 t0, t1;
         s_probe++;
@@ -685,17 +716,16 @@ int net_poll_direct(u8 *out, int outmax) {
     if ((p[20] & 0xf0u) != 0xB0u) return 0;
     len = ((u32)p[10] << 8) | p[11];
     buf = ((u32)p[4] << 24) | ((u32)p[5] << 16) | ((u32)p[6] << 8) | p[7];
-    /* 重臂先行（与厂商 recv 同序：收→臂→推进；rmw8=厂商 lbu+sb 复刻） */
+    len = (len >= 4u) ? len - 4u : 0u;                /* 去 FCS */
+    if (buf < 0x80000000u || buf >= 0xC0000000u) len = 0;    /* 缓冲指针 sanity */
+    if (len > 1522u) len = 1522u;
+    if ((int)len > outmax) len = (u32)outmax;
+    for (i = 0; i < len; i++) out[i] = ((volatile u8 *)buf)[i];
+    /* 拷完再重臂（厂商 recv 同序：拷→臂→推进；先臂则引擎可在拷贝中覆写缓冲） */
     rmw8(p + 8, 0); rmw8(p + 9, 0); rmw8(p + 20, 0);
     rmw8(p + 10, 0x06); rmw8(p + 11, 0x40);
     rmw8(p + 21, 0); rmw8(p + 22, 0); rmw8(p + 23, 0);
     s_rx_idx = (idx + 1u) % RING_N;
-    if (len >= 4u) len -= 4u;                         /* 去 FCS */
-    else return 0;
-    if (buf < 0x80000000u || buf >= 0xC0000000u) return 0;   /* 缓冲指针 sanity */
-    if (len > 1522u) len = 1522u;
-    if ((int)len > outmax) len = (u32)outmax;
-    for (i = 0; i < len; i++) out[i] = ((volatile u8 *)buf)[i];
     return (int)len;
 }
 
@@ -735,8 +765,14 @@ void ip_to_string(struct in_addr x, char *s) {
 
 /* ================= 收包分发（eth 帧入栈） ================= */
 void net_rx_input(u8 *pkt, int len) {
+    static int s_rx_log = 0;
     struct ethernet_hdr *et = (struct ethernet_hdr *)pkt;
     u16 prot = ntohs(et->et_protlen);
+    if (s_rx_log < 10 && len >= 14) {   /* 首 10 帧留痕（对照 tx #n 行诊断链路） */
+        s_rx_log++;
+        printf("[uBootKit] rx #%d %dB proto=%04x dst=%02x:%02x:%02x:%02x:%02x:%02x\n",
+               s_rx_log, len, prot, pkt[0], pkt[1], pkt[2], pkt[3], pkt[4], pkt[5]);
+    }
     if (prot == PROT_ARP) {
         /* 真 arp.c 的入口 */
         extern void arp_receive(struct ethernet_hdr *et, struct ip_udp_hdr *ip, int len);
@@ -746,9 +782,15 @@ void net_rx_input(u8 *pkt, int len) {
     if (prot == PROT_IP) {
         struct ip_hdr *ip = (struct ip_hdr *)(pkt + ETHER_HDR_SIZE);
         int ihl = (ip->ip_hl_v & 0xf) * 4;
+        int iplen;
+        if (len < ETHER_HDR_SIZE + 20) return;
+        /* 长度以 IP 总长为准：短帧带以太填充（纯 ACK 54B→线上 60B），按帧长算则
+         * TCP 校验和必错、ACK 全丢（上游 net.c 同样先截到 ip_len）。 */
+        iplen = ntohs(ip->ip_len);
+        if (ihl < 20 || iplen < ihl || iplen > len - ETHER_HDR_SIZE) return;
         if (ip->ip_p == IPPROTO_TCP) {
             extern bool receive_tcp(struct ip_hdr *ip, int len, struct ethernet_hdr *et);
-            receive_tcp(ip, len - ETHER_HDR_SIZE, et);
+            receive_tcp(ip, iplen, et);
             return;
         }
         if (ip->ip_p == IPPROTO_UDP) {
