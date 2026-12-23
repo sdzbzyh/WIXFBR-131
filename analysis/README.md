@@ -1,6 +1,6 @@
 # U7.bin / U9.bin 静态分析与解包记录
 
-> 当前实施范围按用户指示切换为 U7-only；暂停对 U9 的新分析/读取/解包/比较/修改，直至用户明确恢复。U7 全面拆解、实机证据分层、可落地移植方案及下一轮交接清单见 [`U7-移植拆解与交接.md`](U7-移植拆解与交接.md)。U7 Linux/Buildroot/OpenWrt 路线比较见 [`u7-os-options.md`](u7-os-options.md)，移植阶段与约束见 [`openwrt-u7-porting.md`](openwrt-u7-porting.md)。OpenWrt 移植的实现工程、Stage 1 候选镜像与复现构建见 [`../openwrt-port/README.md`](../openwrt-port/README.md)。
+> 当前实施范围按用户指示切换为 U7-only；暂停对 U9 的新分析/读取/解包/比较/修改，直至用户明确恢复。U7 全面拆解、实机证据分层、可落地移植方案及下一轮交接清单见 [`U7-移植拆解与交接.md`](U7-移植拆解与交接.md)；LuCI 页面/RPC 能力判断与菜单收敛建议见 [`U7-LuCI-能力矩阵.md`](U7-LuCI-能力矩阵.md)；候选镜像重建的哈希、工具链与验证结果见 [`U7-候选镜像重建与验证.md`](U7-候选镜像重建与验证.md)。U7 Linux/Buildroot/OpenWrt 路线比较见 [`u7-os-options.md`](u7-os-options.md)，移植阶段与约束见 [`openwrt-u7-porting.md`](openwrt-u7-porting.md)。OpenWrt 移植的实现工程、Stage 1 候选镜像与复现构建见 [`../openwrt-port/README.md`](../openwrt-port/README.md)。
 
 ## 结论
 
